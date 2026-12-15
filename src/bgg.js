@@ -83,7 +83,7 @@ export async function cargarCredencial() {
     bgg.ruta = ruta
     bgg.error = token
       ? ''
-      : 'No hay ningún token de BGG en el almacén del servidor: guárdalo aquí abajo (queda en playgamic/bgg.json).'
+      : 'No hay ningún token de BGG en el almacén del servidor (playgamic/bgg.json).'
   } catch (e) {
     bgg.error = `No se ha podido leer la credencial de BGG: ${e.message || 'error desconocido'}.`
   } finally {
@@ -91,15 +91,6 @@ export async function cargarCredencial() {
   }
 }
 
-export async function guardarToken(token) {
-  const limpio = String(token || '').trim()
-  if (!limpio) throw new Error('El token está vacío.')
-  await escribirJson('servidor', RUTA_BGG, { v: 1, token: limpio, actualizado: new Date().toISOString() })
-  bgg.token = limpio
-  bgg.ruta = RUTA_BGG
-  bgg.prueba = ''
-  bgg.error = ''
-}
 
 // BGG pide no más de una petición por segundo: se encadenan las llamadas.
 let turno = Promise.resolve()
@@ -115,7 +106,7 @@ function esperarTurno() {
 }
 
 async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
-  if (!bgg.token) throw new Error('No hay token de BGG configurado (se pone en Ajustes).')
+  if (!bgg.token) throw new Error('No hay token de BGG en el almacén del servidor.')
   await esperarTurno()
   const url = new URL(BASE + recurso)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))

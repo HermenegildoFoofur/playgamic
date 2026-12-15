@@ -3,30 +3,14 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado } from '../estado.js'
 import { rs, NOMBRES, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar } from '../rs.js'
-import { bgg, cargarCredencial, guardarToken, probarToken } from '../bgg.js'
+import { bgg, cargarCredencial, probarToken } from '../bgg.js'
 import { buscarLugares } from '../lugares.js'
 
-const tokenBgg = ref('')
-const guardandoBgg = ref(false)
-const errorBgg = ref('')
 const servidorConectado = computed(() => Boolean(rs.almacenes.servidor?.token))
 
 onMounted(async () => {
   await cargarCredencial()
 })
-
-async function guardarBgg() {
-  errorBgg.value = ''
-  guardandoBgg.value = true
-  try {
-    await guardarToken(tokenBgg.value)
-    tokenBgg.value = ''
-  } catch (e) {
-    errorBgg.value = e.message || 'No se ha podido guardar el token.'
-  } finally {
-    guardandoBgg.value = false
-  }
-}
 
 async function probarBgg() {
   await probarToken()
@@ -116,13 +100,13 @@ function quitar(ambito) {
     <div class="caja">
       <h2 class="text-lg font-bold">BoardGameGeek</h2>
       <p class="ayuda">
-        El token de acceso a la API de BGG se guarda en el almacén del servidor
-        (<span class="mono">playgamic/bgg.json</span>), nunca en el repositorio. Con él la app busca juegos e importa
-        tu colección de BGG directamente desde el navegador.
+        La credencial de la API de BGG se lee siempre del almacén del servidor
+        (<span class="mono">playgamic/bgg.json</span>); no se pide ni se escribe desde esta interfaz. Con ella la app
+        busca juegos e importa tu colección de BGG directamente desde el navegador.
       </p>
 
       <p v-if="!servidorConectado" class="mt-3 text-sm text-tenue">
-        Conecta el almacén del servidor para poder leer y guardar el token.
+        Conecta el almacén del servidor para poder leer la credencial.
       </p>
 
       <template v-else>
@@ -137,23 +121,7 @@ function quitar(ambito) {
         </p>
         <p v-if="bgg.error" class="mt-2 text-sm text-peligro">{{ bgg.error }}</p>
 
-        <label class="etiqueta mt-3" for="bgg-token">Token de la API de BGG</label>
-        <input
-          id="bgg-token"
-          v-model="tokenBgg"
-          class="campo mono"
-          type="password"
-          autocomplete="off"
-          placeholder="Pega aquí el token de boardgamegeek.com/applications"
-        />
-
-        <div class="mt-3 flex flex-wrap gap-3">
-          <button
-            type="button"
-            class="boton-principal"
-            :disabled="guardandoBgg || !tokenBgg.trim()"
-            @click="guardarBgg"
-          >{{ guardandoBgg ? 'Guardando…' : 'Guardar token en el almacén' }}</button>
+        <div class="mt-3">
           <button
             type="button"
             class="boton-suave"
@@ -161,7 +129,6 @@ function quitar(ambito) {
             @click="probarBgg"
           >{{ bgg.probando ? 'Probando…' : 'Probar' }}</button>
         </div>
-        <p v-if="errorBgg" class="mt-2 text-sm text-peligro">{{ errorBgg }}</p>
         <p
           v-if="bgg.prueba"
           class="mt-2 text-sm"
@@ -169,8 +136,8 @@ function quitar(ambito) {
         >{{ bgg.prueba }}</p>
 
         <p class="ayuda mt-2">
-          Quien tenga permiso de lectura en el almacén del servidor puede leer este token: es el precio de no tener
-          servidor propio. Si se filtra, se regenera en BGG y se cambia aquí.
+          Quien tenga permiso de lectura en el almacén del servidor puede leer este documento. Si se filtra, se
+          regenera en BGG y se sustituye el documento en el almacén.
         </p>
       </template>
     </div>

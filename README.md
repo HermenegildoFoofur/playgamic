@@ -20,7 +20,7 @@ anónimas. El token no está en el repositorio: se guarda como documento
 `playgamic/bgg.json` en el almacén compartido del servidor y la app lo lee de ahí
 para llamar a BGG desde el navegador (BGG sí manda cabeceras CORS). Quien tenga
 permiso de lectura en ese almacén puede leer el token; si se filtra, se regenera
-en BGG y se sustituye en Ajustes. Las lista de juegos de cada persona viven en su
+en BGG y se sustituye el documento en el almacén. Las lista de juegos de cada persona viven en su
 almacén, en `playgamic/juegos.json`.
 
 ## Conexión con remoteStorage

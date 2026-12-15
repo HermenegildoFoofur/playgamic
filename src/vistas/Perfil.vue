@@ -408,7 +408,8 @@ onBeforeUnmount(() => {
       </p>
 
       <p v-if="!bgg.token" class="mt-3 text-sm text-tenue">
-        Sin credencial de BGG todavía: pásala en Ajustes para poder buscar juegos e importar tu colección.
+        Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu
+        colección.
       </p>
 
       <template v-else>
