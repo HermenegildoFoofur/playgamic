@@ -133,6 +133,20 @@ watch(consulta, () => {
   }
 })
 
+// El título se rellena solo con los juegos elegidos mientras no lo escribas tú.
+const tituloAutomatico = ref('')
+
+watch(
+  () => form.juegos.map((j) => j.nombre).join(' + '),
+  (nombres) => {
+    const actual = form.titulo.trim()
+    if (!actual || actual === tituloAutomatico.value) {
+      form.titulo = nombres
+      tituloAutomatico.value = nombres
+    }
+  }
+)
+
 async function buscarJuegos() {
   const q = consulta.value.trim()
   if (q.length < 2) {
@@ -216,7 +230,7 @@ async function crear() {
   if (guardando.value) return
   error.value = ''
   if (!form.titulo.trim()) {
-    error.value = 'Pon un título a la partida.'
+    error.value = 'Elige algún juego o escribe un título para la partida.'
     return
   }
   if (!lugar.elegido) {
@@ -265,63 +279,6 @@ onMounted(() => {
     <p class="ayuda mt-1">Se publica en tu almacén (parte pública) y se anota la referencia en el índice.</p>
 
     <form class="mt-4 pila-ancha" @submit.prevent="crear">
-      <div>
-        <label class="etiqueta" for="c-titulo">Título</label>
-        <input id="c-titulo" v-model="form.titulo" class="campo" required placeholder="Noche de ligeros en tu barrio" />
-      </div>
-
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label class="etiqueta" for="c-fecha">Fecha</label>
-          <input id="c-fecha" v-model="form.fecha" class="campo" type="date" required />
-        </div>
-        <div>
-          <label class="etiqueta" for="c-hora">Hora</label>
-          <input id="c-hora" v-model="form.hora" class="campo" type="time" required />
-        </div>
-      </div>
-
-      <div>
-        <span class="etiqueta">Lugar o dirección</span>
-        <div v-if="lugar.elegido" class="pila">
-          <p class="text-sm">
-            <span class="pastilla pastilla-bien">elegido</span>
-            <span class="ml-2 break-words">{{ lugar.elegido.corto }}</span>
-          </p>
-          <button type="button" class="boton-suave w-full sm:w-auto" @click="lugar.elegido = null">
-            Buscar otro lugar
-          </button>
-        </div>
-        <template v-else>
-          <div class="flex flex-wrap gap-3">
-            <input
-              id="c-lugar"
-              v-model="lugar.texto"
-              class="campo min-w-0 flex-1"
-              type="search"
-              placeholder="Calle, plaza, bar o ciudad…"
-              @keyup.enter.prevent="buscarLugar"
-            />
-            <button type="button" class="boton-suave" :disabled="lugar.buscando" @click="buscarLugar">
-              {{ lugar.buscando ? 'Buscando…' : 'Buscar lugar' }}
-            </button>
-          </div>
-          <p class="ayuda">Se busca en OpenStreetMap. Elige uno de los resultados para fijar el sitio.</p>
-          <p v-if="lugar.error" class="mt-2 text-sm text-peligro">{{ lugar.error }}</p>
-          <ul v-if="lugar.resultados.length" class="mt-3 pila">
-            <li v-for="(r, i) in lugar.resultados" :key="i" class="border-t border-borde pt-2">
-              <button type="button" class="w-full text-left" @click="elegirLugar(r)">
-                <span class="block text-sm text-texto break-words">{{ r.corto }}</span>
-                <span class="block text-xs text-tenue break-words">{{ r.nombre }}</span>
-              </button>
-            </li>
-          </ul>
-          <p v-else-if="lugar.buscado && !lugar.buscando" class="mt-2 text-sm text-tenue">
-            Ningún sitio con ese nombre. Prueba con la calle y la ciudad.
-          </p>
-        </template>
-      </div>
-
       <div>
         <label class="etiqueta" for="c-juego">Juegos</label>
         <div class="flex flex-wrap gap-3">
@@ -407,6 +364,64 @@ onMounted(() => {
             </li>
           </ul>
           <p v-else class="mt-2 text-sm text-tenue">Ningún juego con ese nombre.</p>
+        </template>
+      </div>
+
+      <div>
+        <label class="etiqueta" for="c-titulo">Título</label>
+        <input id="c-titulo" v-model="form.titulo" class="campo" placeholder="Se pone solo con los juegos que elijas" />
+        <p class="ayuda">Si lo dejas vacío, se rellena con el nombre de los juegos elegidos; puedes cambiarlo.</p>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="etiqueta" for="c-fecha">Fecha</label>
+          <input id="c-fecha" v-model="form.fecha" class="campo" type="date" required />
+        </div>
+        <div>
+          <label class="etiqueta" for="c-hora">Hora</label>
+          <input id="c-hora" v-model="form.hora" class="campo" type="time" required />
+        </div>
+      </div>
+
+      <div>
+        <span class="etiqueta">Lugar o dirección</span>
+        <div v-if="lugar.elegido" class="pila">
+          <p class="text-sm">
+            <span class="pastilla pastilla-bien">elegido</span>
+            <span class="ml-2 break-words">{{ lugar.elegido.corto }}</span>
+          </p>
+          <button type="button" class="boton-suave w-full sm:w-auto" @click="lugar.elegido = null">
+            Buscar otro lugar
+          </button>
+        </div>
+        <template v-else>
+          <div class="flex flex-wrap gap-3">
+            <input
+              id="c-lugar"
+              v-model="lugar.texto"
+              class="campo min-w-0 flex-1"
+              type="search"
+              placeholder="Calle, plaza, bar o ciudad…"
+              @keyup.enter.prevent="buscarLugar"
+            />
+            <button type="button" class="boton-suave" :disabled="lugar.buscando" @click="buscarLugar">
+              {{ lugar.buscando ? 'Buscando…' : 'Buscar lugar' }}
+            </button>
+          </div>
+          <p class="ayuda">Se busca en OpenStreetMap. Elige uno de los resultados para fijar el sitio.</p>
+          <p v-if="lugar.error" class="mt-2 text-sm text-peligro">{{ lugar.error }}</p>
+          <ul v-if="lugar.resultados.length" class="mt-3 pila">
+            <li v-for="(r, i) in lugar.resultados" :key="i" class="border-t border-borde pt-2">
+              <button type="button" class="w-full text-left" @click="elegirLugar(r)">
+                <span class="block text-sm text-texto break-words">{{ r.corto }}</span>
+                <span class="block text-xs text-tenue break-words">{{ r.nombre }}</span>
+              </button>
+            </li>
+          </ul>
+          <p v-else-if="lugar.buscado && !lugar.buscando" class="mt-2 text-sm text-tenue">
+            Ningún sitio con ese nombre. Prueba con la calle y la ciudad.
+          </p>
         </template>
       </div>
 
