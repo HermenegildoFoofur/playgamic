@@ -67,8 +67,15 @@ const secciones = [
       <RouterView />
     </main>
 
-    <footer class="mx-auto max-w-3xl px-4 pb-8 text-xs text-tenue">
-      Playgamic v0.5.2 · software libre (AGPL-3.0)
+    <footer class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-8 text-xs text-tenue">
+      <span>Playgamic v0.5.3 · software libre (AGPL-3.0)</span>
+      <span aria-hidden="true">·</span>
+      <a
+        class="boton-enlace"
+        href="https://github.com/HermenegildoFoofur/playgamic"
+        target="_blank"
+        rel="noopener"
+      >Código en GitHub</a>
     </footer>
   </div>
 </template>
