@@ -5,10 +5,13 @@ pero sin base de datos central: el perfil de cada persona vive en su propio
 [remoteStorage](https://remotestorage.io/) y las partidas se publican en la
 carpeta pública de su almacén, donde las lee el índice que cada cual elija.
 
-Estado: **paso 4**: asistente de conexión con remoteStorage (almacén del usuario y
-almacén del servidor), perfil editable (nombre, ciudad y avatar) y juegos de mesa
-desde BoardGameGeek (búsqueda, colección y listas "tengo" / "quiero jugar").
-Las partidas siguen siendo datos de ejemplo.
+Estado: **paso 5**: conexión con remoteStorage (almacén del usuario y almacén del
+servidor), perfil editable (nombre, ciudad y avatar), juegos de mesa desde
+BoardGameGeek (búsqueda, colección y listas "tengo" / "quiero jugar" / "no quiero
+jugar") y partidas reales guardadas en el almacén del servidor, una por documento
+en `playgamic/partidas/<id>.json`. Al crear una partida se eligen juegos de tus
+listas o categorías; al buscar se puede filtrar por mis juegos o los que quiero
+jugar, y las partidas con juegos de tu lista "no quiero jugar" salen al final.
 
 ## BoardGameGeek
 

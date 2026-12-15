@@ -1,7 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { estado, partidas, distanciaKm, formatearFecha, plazas } from '../estado.js'
+import { estado, distanciaKm, formatearFecha, plazas } from '../estado.js'
+import { rs, leerJson } from '../rs.js'
+import { partidas, cargarPartidas, guardarPartida } from '../partidas.js'
 
 const ruta = useRoute()
 const p = computed(() => partidas.find((x) => x.id === ruta.params.id))
@@ -9,16 +11,48 @@ const distancia = computed(() =>
   p.value ? distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.value.lat, p.value.lng) : 0
 )
 
-function apuntarse() {
-  if (!p.value) return
-  const i = p.value.apuntados.indexOf('Tú')
-  if (i >= 0) p.value.apuntados.splice(i, 1)
-  else if (p.value.apuntados.length < p.value.maximo) p.value.apuntados.push('Tú')
+const cargando = ref(true)
+const error = ref('')
+const guardando = ref(false)
+const miNombre = ref('Tú')
+
+async function cargarPerfil() {
+  if (!rs.almacenes.usuario?.token) return
+  try {
+    const { documento } = await leerJson('usuario', 'playgamic/perfil.json')
+    if (documento && typeof documento.nombre === 'string' && documento.nombre.trim()) miNombre.value = documento.nombre.trim()
+  } catch (e) { /* se queda el nombre genérico */ }
 }
+
+async function apuntarse() {
+  if (!p.value || guardando.value) return
+  const nombre = miNombre.value
+  const i = p.value.apuntados.indexOf(nombre)
+  if (i >= 0) p.value.apuntados.splice(i, 1)
+  else if (p.value.apuntados.length < p.value.maximo) p.value.apuntados.push(nombre)
+  else return
+  guardando.value = true
+  try {
+    await guardarPartida(p.value)
+    error.value = ''
+  } catch (e) {
+    error.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+  } finally {
+    guardando.value = false
+  }
+}
+
+onMounted(async () => {
+  await cargarPartidas()
+  await cargarPerfil()
+  cargando.value = false
+})
 </script>
 
 <template>
-  <section v-if="p" class="pila-ancha">
+  <section v-if="cargando" class="caja text-center text-sm text-tenue">Cargando la partida…</section>
+
+  <section v-else-if="p" class="pila-ancha">
     <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
 
     <article class="caja">
@@ -37,7 +71,7 @@ function apuntarse() {
 
       <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
       <p class="mt-3 text-xs text-tenue">
-        Organiza {{ p.anfitrion }} ({{ p.direccionAnfitrion }})
+        Organiza {{ p.anfitrion || 'alguien' }}<span v-if="p.direccionAnfitrion"> ({{ p.direccionAnfitrion }})</span>
       </p>
     </article>
 
@@ -45,19 +79,20 @@ function apuntarse() {
       <h2 class="text-lg font-bold">Jugadores ({{ p.apuntados.length }} de {{ p.maximo }})</h2>
       <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <span v-for="n in p.apuntados" :key="n" class="pastilla" :class="{ 'pastilla-bien': n === 'Tú' }">{{ n }}</span>
+        <span v-for="n in p.apuntados" :key="n" class="pastilla" :class="{ 'pastilla-bien': n === miNombre }">{{ n }}</span>
         <span v-for="i in plazas(p)" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
       </div>
 
       <button
         class="mt-4 w-full sm:w-auto"
-        :class="p.apuntados.includes('Tú') ? 'boton-suave' : 'boton-principal'"
-        :disabled="!p.apuntados.includes('Tú') && plazas(p) === 0"
+        :class="p.apuntados.includes(miNombre) ? 'boton-suave' : 'boton-principal'"
+        :disabled="guardando || (!p.apuntados.includes(miNombre) && plazas(p) === 0)"
         @click="apuntarse"
       >
-        {{ p.apuntados.includes('Tú') ? 'Quitarme de la partida' : (plazas(p) ? 'Me apunto' : 'Completa') }}
+        {{ p.apuntados.includes(miNombre) ? 'Quitarme de la partida' : (plazas(p) ? 'Me apunto' : 'Completa') }}
       </button>
-      <p class="ayuda mt-2">Por ahora es una demostración: al apuntarte solo cambia esta pestaña.</p>
+      <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
+      <p class="ayuda mt-2">Apuntarse guarda la partida en el almacén del servidor.</p>
     </article>
   </section>
 

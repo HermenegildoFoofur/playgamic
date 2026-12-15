@@ -26,7 +26,7 @@ const avatarNuevoUrl = ref('')
 const inicial = computed(() => (perfil.nombre || '').trim().charAt(0).toUpperCase() || '?')
 
 // Juegos: se guardan en el almacén del usuario.
-const juegos = reactive({ tengo: [], quieroJugar: [] })
+const juegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const juegosError = ref('')
 
 // BGG: token en el almacén del servidor; búsqueda e importación desde el navegador.
@@ -56,6 +56,7 @@ async function guardarJuegos() {
       v: 1,
       tengo: juegos.tengo,
       quieroJugar: juegos.quieroJugar,
+      noQuieroJugar: juegos.noQuieroJugar,
       actualizado: new Date().toISOString(),
     })
     juegosError.value = ''
@@ -193,6 +194,7 @@ async function cargarPerfil() {
     if (docJuegos && typeof docJuegos === 'object') {
       juegos.tengo = limpiarLista(docJuegos.tengo)
       juegos.quieroJugar = limpiarLista(docJuegos.quieroJugar)
+      juegos.noQuieroJugar = limpiarLista(docJuegos.noQuieroJugar)
     }
     try {
       usuarioBgg.value = localStorage.getItem('playgamic:bgg-usuario') || ''
@@ -428,6 +430,12 @@ onBeforeUnmount(() => {
               :disabled="tiene(juegos.quieroJugar, j.id)"
               @click="anyadir('quieroJugar', j)"
             >{{ tiene(juegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
+            <button
+              type="button"
+              class="boton-suave px-2 py-1 text-xs"
+              :disabled="tiene(juegos.noQuieroJugar, j.id)"
+              @click="anyadir('noQuieroJugar', j)"
+            >{{ tiene(juegos.noQuieroJugar, j.id) ? 'Ya está' : '+ No quiero' }}</button>
           </li>
         </ul>
         <p v-else-if="buscado && !buscandoBgg" class="mt-2 text-sm text-tenue">
@@ -498,6 +506,25 @@ onBeforeUnmount(() => {
             class="ml-1 text-peligro"
             :aria-label="`Quitar ${j.nombre}`"
             @click="quitar('quieroJugar', j.id)"
+          >×</button>
+        </span>
+      </div>
+    </div>
+
+    <div class="caja">
+      <h2 class="text-lg font-bold">Juegos que NO quiero jugar ({{ juegos.noQuieroJugar.length }})</h2>
+      <p class="ayuda">
+        Las partidas que ofrezcan alguno de estos juegos salen al final en la búsqueda, sin desaparecer.
+      </p>
+      <p v-if="!juegos.noQuieroJugar.length" class="mt-2 text-sm text-tenue">Todavía no has añadido ninguno.</p>
+      <div v-else class="mt-3 flex flex-wrap gap-2">
+        <span v-for="j in juegos.noQuieroJugar" :key="j.id" class="pastilla pastilla-mal">
+          {{ j.nombre }}
+          <button
+            type="button"
+            class="ml-1"
+            :aria-label="`Quitar ${j.nombre}`"
+            @click="quitar('noQuieroJugar', j.id)"
           >×</button>
         </span>
       </div>
