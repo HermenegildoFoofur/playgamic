@@ -5,30 +5,46 @@ pero sin base de datos central: el perfil de cada persona vive en su propio
 [remoteStorage](https://remotestorage.io/) y las partidas se publican en la
 carpeta pública de su almacén, donde las lee el índice que cada cual elija.
 
-Estado: **paso 5**: conexión con remoteStorage (almacén del usuario y almacén del
-servidor), perfil editable (nombre, ciudad y avatar), juegos de mesa desde
-BoardGameGeek (búsqueda, colección y listas "tengo" / "quiero jugar" / "no quiero
-jugar") y partidas reales guardadas en el almacén del servidor, una por documento
-en `playgamic/partidas/<id>.json`. Al crear una partida se eligen juegos de tus
-listas o categorías; al buscar se puede filtrar por mis juegos o los que quiero
-jugar, y las partidas con juegos de tu lista "no quiero jugar" salen al final.
+Estado: **paso 6**: perfil público (nombre, ciudad, avatar), listas de juegos y
+partidas en la parte pública del almacén de cada persona; el indexador guarda solo
+el índice de usuarios y las referencias a las partidas. Lugares con OpenStreetMap,
+juegos desde BoardGameGeek (búsqueda, colección y listas "tengo" / "quiero jugar" /
+"no quiero jugar") y apuntes como documentos aparte.
+
+## Dónde vive cada dato (sin duplicar)
+
+En el almacén de cada persona, bajo `public/playgamic/` (lectura sin token):
+
+- `jugador.json`: tarjeta pública (nombre, ciudad).
+- `avatar.jpg`: foto de perfil.
+- `juegos.json`: listas "tengo", "quiero jugar" y "no quiero jugar", con su prioridad.
+- `partidas/<id>.json`: cada partida, escrita solo por quien la organiza.
+
+En el almacén del servidor (`playgamic@remotestorage.eines.net`), con permiso:
+
+- `playgamic/usuarios/<usuario>.json`: índice de usuarios.
+- `playgamic/indice/<id>.json`: referencia a la partida (autor, id y ruta pública).
+- `playgamic/apuntes/<idPartida>/<usuario>.json`: cada "me apunto", escrito por quien se apunta.
+- `playgamic/bgg.json`: token de la API de BGG.
+
+Los nombres y avatares de los jugadores se resuelven leyendo su tarjeta pública al
+mostrar la partida; no se copian en cada partida.
 
 ## BoardGameGeek
 
 La API XML2 de BGG exige un token de aplicación registrada y no admite llamadas
 anónimas. El token no está en el repositorio: se guarda como documento
-`playgamic/bgg.json` en el almacén compartido del servidor y la app lo lee de ahí
+`playgamic/bgg.json` en el almacén del servidor y la app lo lee de ahí
 para llamar a BGG desde el navegador (BGG sí manda cabeceras CORS). Quien tenga
 permiso de lectura en ese almacén puede leer el token; si se filtra, se regenera
-en BGG y se sustituye el documento en el almacén. Las lista de juegos de cada persona viven en su
-almacén, en `playgamic/juegos.json`.
+en BGG y se sustituye el documento en el almacén.
 
 ## Conexión con remoteStorage
 
 Al entrar sin almacenes configurados, la app pide dos direcciones:
 
 1. **Almacén del usuario** (`usuario@servidor`): ahí vivirá el perfil.
-2. **Almacén del servidor** (por defecto `playgamic@remotestorage.eines.net`): ahí se publican las partidas.
+2. **Almacén del servidor** (por defecto `playgamic@remotestorage.eines.net`): el indexador (usuarios, referencias a partidas y apuntes).
 
 Para cada uno se descubre el servidor con WebFinger (`/.well-known/webfinger`),
 se pide permiso con *authorization code* + PKCE (S256) para la carpeta

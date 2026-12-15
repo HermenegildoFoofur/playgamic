@@ -2,12 +2,12 @@
 import { computed, onMounted, reactive, ref, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado } from '../estado.js'
-import { rs, leerJson, escribirJson, leerBinario, escribirBinario } from '../rs.js'
+import { rs } from '../rs.js'
 import { bgg, cargarCredencial, buscar as buscarBgg, coleccion as coleccionBgg } from '../bgg.js'
-
-const RUTA_PERFIL = 'playgamic/perfil.json'
-const RUTA_AVATAR = 'playgamic/avatar.jpg'
-const RUTA_JUEGOS = 'playgamic/juegos.json'
+import {
+  leerJugador, guardarJugador, leerJuegos, guardarJuegos as guardarJuegosNube, leerAvatar, guardarAvatar, RUTA_AVATAR,
+} from '../publico.js'
+import { registrarUsuario } from '../partidas.js'
 
 const conectado = computed(() => Boolean(rs.almacenes.usuario?.token))
 
@@ -18,6 +18,7 @@ const error = ref('')
 const aviso = ref('')
 
 const perfil = reactive({ nombre: '', ciudad: '', avatar: null })
+const tieneAvatar = ref(false)
 const borrador = reactive({ nombre: '', ciudad: '' })
 const avatarUrl = ref('')
 const avatarNuevo = ref(null) // Blob recortado a 256×256 listo para subir
@@ -70,7 +71,7 @@ function tiene(lista, id) {
 
 async function guardarJuegos() {
   try {
-    await escribirJson('usuario', RUTA_JUEGOS, {
+    await guardarJuegosNube({
       v: 1,
       tengo: juegos.tengo,
       quieroJugar: juegos.quieroJugar,
@@ -193,22 +194,20 @@ async function cargarPerfil() {
   cargando.value = true
   error.value = ''
   try {
-    const { documento } = await leerJson('usuario', RUTA_PERFIL)
+    const documento = await leerJugador()
     if (documento && typeof documento === 'object') {
       perfil.nombre = String(documento.nombre || '')
       perfil.ciudad = String(documento.ciudad || '')
-      perfil.avatar = documento.avatar || null
     }
-    if (perfil.avatar) {
-      const blob = await leerBinario('usuario', perfil.avatar)
-      if (blob) {
-        if (avatarUrl.value) URL.revokeObjectURL(avatarUrl.value)
-        avatarUrl.value = URL.createObjectURL(blob)
-      } else {
-        perfil.avatar = null
-      }
+    const blob = await leerAvatar()
+    if (blob) {
+      if (avatarUrl.value) URL.revokeObjectURL(avatarUrl.value)
+      avatarUrl.value = URL.createObjectURL(blob)
+      tieneAvatar.value = true
+    } else {
+      tieneAvatar.value = false
     }
-    const { documento: docJuegos } = await leerJson('usuario', RUTA_JUEGOS)
+    const docJuegos = await leerJuegos()
     if (docJuegos && typeof docJuegos === 'object') {
       juegos.tengo = limpiarLista(docJuegos.tengo)
       juegos.quieroJugar = limpiarLista(docJuegos.quieroJugar)
@@ -251,23 +250,25 @@ async function guardar() {
   guardando.value = true
   try {
     if (avatarNuevo.value) {
-      await escribirBinario('usuario', RUTA_AVATAR, avatarNuevo.value)
-      perfil.avatar = RUTA_AVATAR
+      await guardarAvatar(avatarNuevo.value)
       if (avatarUrl.value) URL.revokeObjectURL(avatarUrl.value)
       avatarUrl.value = URL.createObjectURL(avatarNuevo.value)
+      tieneAvatar.value = true
       quitarAvatar()
     }
     const documento = {
-      v: 1,
+      v: 2,
       nombre,
       ciudad,
-      avatar: perfil.avatar || null,
+      avatar: tieneAvatar.value ? RUTA_AVATAR : null,
       actualizado: new Date().toISOString(),
     }
-    await escribirJson('usuario', RUTA_PERFIL, documento)
+    await guardarJugador(documento)
     perfil.nombre = nombre
     perfil.ciudad = ciudad
     estado.usuario.nick = nombre
+    // Que el índice de usuarios del indexador me conozca.
+    registrarUsuario(rs.almacenes.usuario?.direccion)
     editando.value = false
     aviso.value = 'Perfil guardado en tu almacén.'
   } catch (e) {
@@ -321,8 +322,9 @@ onBeforeUnmount(() => {
           </div>
 
           <p class="ayuda mt-3">
-            Se guarda en tu almacén, en <span class="mono">playgamic/perfil.json</span> (y el avatar en
-            <span class="mono">playgamic/avatar.jpg</span>).
+            Se guarda en la parte pública de tu almacén:
+            <span class="mono">public/playgamic/jugador.json</span> (y el avatar en
+            <span class="mono">public/playgamic/avatar.jpg</span>). Es lo que ven los demás al mirar una partida.
           </p>
           <p class="ayuda">{{ rs.almacenes.usuario.direccion }}</p>
 
@@ -403,8 +405,8 @@ onBeforeUnmount(() => {
     <div class="caja">
       <h2 class="text-lg font-bold">Juegos de mesa</h2>
       <p class="ayuda">
-        Se guardan en tu almacén, en <span class="mono">playgamic/juegos.json</span>. La búsqueda y la importación
-        usan el token de BGG que está en el almacén del servidor (se pone en Ajustes).
+        Se guardan en la parte pública de tu almacén, en <span class="mono">public/playgamic/juegos.json</span>. La
+        búsqueda y la importación usan el token de BGG que está en el almacén del servidor.
       </p>
 
       <p v-if="!bgg.token" class="mt-3 text-sm text-tenue">

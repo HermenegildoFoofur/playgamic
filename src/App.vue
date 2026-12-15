@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
-import { configurado } from './rs.js'
+import { configurado, rs } from './rs.js'
+import { registrarUsuario } from './partidas.js'
 
 const base = import.meta.env.BASE_URL
 const listo = computed(() => configurado())
@@ -17,6 +18,8 @@ function cambiarTema() {
 
 onMounted(() => {
   document.documentElement.setAttribute('data-theme', tema.value)
+  // Al entrar, la persona queda dada de alta en el índice de usuarios del indexador.
+  if (configurado()) registrarUsuario(rs.almacenes.usuario?.direccion)
 })
 
 const secciones = [
@@ -68,7 +71,7 @@ const secciones = [
     </main>
 
     <footer class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-8 text-xs text-tenue">
-      <span>Playgamic v0.8.0 · software libre (AGPL-3.0)</span>
+      <span>Playgamic v0.9.0 · software libre (AGPL-3.0)</span>
       <span aria-hidden="true">·</span>
       <a
         class="boton-enlace"

@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { estado, distanciaKm, formatearFecha, plazas } from '../estado.js'
-import { rs, leerJson } from '../rs.js'
+import { estado, distanciaKm, formatearFecha } from '../estado.js'
+import { leerJuegos } from '../publico.js'
 import { partidas, partidasEstado, cargarPartidas } from '../partidas.js'
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
@@ -22,9 +22,8 @@ const misNoQuiero = computed(() => misJuegos.noQuieroJugar.map((j) => j.id))
 const hayListas = computed(() => misJuegos.tengo.length > 0 || misJuegos.quieroJugar.length > 0)
 
 async function cargarMisJuegos() {
-  if (!rs.almacenes.usuario?.token) return
   try {
-    const { documento } = await leerJson('usuario', 'playgamic/juegos.json')
+    const documento = await leerJuegos()
     if (documento && typeof documento === 'object') {
       misJuegos.tengo = limpiarLista(documento.tengo)
       misJuegos.quieroJugar = limpiarLista(documento.quieroJugar)
@@ -141,10 +140,7 @@ onMounted(() => {
           <span v-if="p.noQuerido" class="pastilla pastilla-mal">tiene juegos que no quieres</span>
         </div>
 
-        <p class="mt-3 text-xs text-tenue">
-          De {{ p.minimo }} a {{ p.maximo }} jugadores ·
-          <span :class="plazas(p) > 0 ? 'text-exito' : 'text-peligro'">{{ plazas(p) > 0 ? `quedan ${plazas(p)} plazas` : 'completa' }}</span>
-        </p>
+        <p class="mt-3 text-xs text-tenue">De {{ p.minimo }} a {{ p.maximo }} jugadores</p>
 
         <RouterLink :to="`/partida/${p.id}`" class="boton-suave mt-3 w-full">Ver partida</RouterLink>
       </article>

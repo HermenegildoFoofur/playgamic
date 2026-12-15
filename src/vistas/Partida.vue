@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { estado, distanciaKm, formatearFecha, plazas } from '../estado.js'
-import { rs, leerJson } from '../rs.js'
-import { partidas, cargarPartidas, guardarPartida } from '../partidas.js'
-import { miniaturaAvatar } from '../avatar.js'
+import { estado, distanciaKm, formatearFecha } from '../estado.js'
+import { rs } from '../rs.js'
+import { partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse } from '../partidas.js'
+import { tarjetaDe, avatarPublicoDe } from '../publico.js'
 
 const ruta = useRoute()
 const p = computed(() => partidas.find((x) => x.id === ruta.params.id))
@@ -15,28 +15,72 @@ const distancia = computed(() =>
 const cargando = ref(true)
 const error = ref('')
 const guardando = ref(false)
-const miNombre = ref('Tú')
-const miAvatar = ref('')
+const apuntes = ref([])
 
-async function cargarPerfil() {
-  if (!rs.almacenes.usuario?.token) return
-  try {
-    const { documento } = await leerJson('usuario', 'playgamic/perfil.json')
-    if (documento && typeof documento.nombre === 'string' && documento.nombre.trim()) miNombre.value = documento.nombre.trim()
-  } catch (e) { /* se queda el nombre genérico */ }
+const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+
+// direccion → { nombre, avatarUrl }
+const jugadores = reactive({})
+const urlsCreadas = []
+
+const participantes = computed(() => {
+  if (!p.value) return []
+  const lista = []
+  const vista = new Set()
+  for (const d of [p.value.autor, ...apuntes.value.map((a) => a.autor)]) {
+    const k = String(d || '').toLowerCase()
+    if (!k || vista.has(k)) continue
+    vista.add(k)
+    lista.push(k)
+  }
+  return lista
+})
+
+const esAnfitrion = computed(() => Boolean(p.value && p.value.autor && p.value.autor === miDireccion.value))
+const estoyApuntado = computed(() => apuntes.value.some((a) => a.autor === miDireccion.value))
+const plazasLibres = computed(() => Math.max(0, Number(p.value?.maximo || 0) - participantes.value.length))
+
+async function cargarJugador(direccion) {
+  const d = String(direccion || '').toLowerCase()
+  if (jugadores[d]?.cargado) return
+  jugadores[d] = { nombre: '', avatarUrl: '', cargado: false }
+  const [tarjeta, blob] = await Promise.all([tarjetaDe(d), avatarPublicoDe(d)])
+  let avatarUrl = ''
+  if (blob) {
+    avatarUrl = URL.createObjectURL(blob)
+    urlsCreadas.push(avatarUrl)
+  }
+  jugadores[d] = {
+    nombre: (tarjeta && tarjeta.nombre) || d.split('@')[0],
+    avatarUrl,
+    cargado: true,
+  }
 }
 
-async function apuntarse() {
-  if (!p.value || guardando.value) return
-  const nombre = miNombre.value
-  const i = p.value.apuntados.findIndex((x) => x.nombre === nombre)
-  if (i >= 0) p.value.apuntados.splice(i, 1)
-  else if (p.value.apuntados.length < p.value.maximo) p.value.apuntados.push({ nombre, avatar: miAvatar.value })
-  else return
+async function recargarJugadores() {
+  await Promise.all(participantes.value.map((d) => cargarJugador(d)))
+}
+
+async function cargarApuntesDe() {
+  if (!p.value) return
+  apuntes.value = await cargarApuntes(p.value.id)
+  await recargarJugadores()
+}
+
+async function alternarApunte() {
+  if (!p.value || guardando.value || esAnfitrion.value) return
+  if (!miDireccion.value) {
+    error.value = 'Conecta tu almacén de usuario para apuntarte.'
+    return
+  }
+  if (!estoyApuntado.value && plazasLibres.value <= 0) return
   guardando.value = true
+  error.value = ''
   try {
-    await guardarPartida(p.value)
-    error.value = ''
+    if (estoyApuntado.value) await desapuntarse(p.value.id, miDireccion.value)
+    else await apuntarse(p.value.id, miDireccion.value)
+    apuntes.value = await cargarApuntes(p.value.id)
+    await recargarJugadores()
   } catch (e) {
     error.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
   } finally {
@@ -46,9 +90,12 @@ async function apuntarse() {
 
 onMounted(async () => {
   await cargarPartidas()
-  await cargarPerfil()
-  miAvatar.value = await miniaturaAvatar()
+  await cargarApuntesDe()
   cargando.value = false
+})
+
+onBeforeUnmount(() => {
+  for (const u of urlsCreadas) URL.revokeObjectURL(u)
 })
 </script>
 
@@ -74,41 +121,43 @@ onMounted(async () => {
 
       <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
       <p class="mt-3 text-xs text-tenue">
-        Organiza {{ p.anfitrion || 'alguien' }}<span v-if="p.direccionAnfitrion"> ({{ p.direccionAnfitrion }})</span>
+        Organiza {{ jugadores[p.autor]?.nombre || p.autor }}
       </p>
     </article>
 
     <article class="caja">
-      <h2 class="text-lg font-bold">Jugadores ({{ p.apuntados.length }} de {{ p.maximo }})</h2>
+      <h2 class="text-lg font-bold">Jugadores ({{ participantes.length }} de {{ p.maximo }})</h2>
       <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
       <div class="mt-3 flex flex-wrap gap-2">
         <span
-          v-for="(j, i) in p.apuntados"
-          :key="i"
+          v-for="d in participantes"
+          :key="d"
           class="pastilla items-center gap-2 py-1 pl-1 pr-2.5 text-sm"
-          :class="{ 'pastilla-bien': j.nombre === miNombre }"
+          :class="{ 'pastilla-bien': d === miDireccion }"
         >
-          <img v-if="j.avatar" :src="j.avatar" alt="" class="size-7 rounded-full object-cover" />
+          <img v-if="jugadores[d]?.avatarUrl" :src="jugadores[d].avatarUrl" alt="" class="size-7 rounded-full object-cover" />
           <span
             v-else
             class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
             aria-hidden="true"
-          >{{ j.nombre.charAt(0).toUpperCase() }}</span>
-          {{ j.nombre }}
+          >{{ (jugadores[d]?.nombre || d).charAt(0).toUpperCase() }}</span>
+          {{ jugadores[d]?.nombre || d.split('@')[0] }}
         </span>
-        <span v-for="i in plazas(p)" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
+        <span v-for="i in plazasLibres" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
       </div>
 
+      <p v-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
       <button
+        v-else
         class="mt-4 w-full sm:w-auto"
-        :class="p.apuntados.some((x) => x.nombre === miNombre) ? 'boton-suave' : 'boton-principal'"
-        :disabled="guardando || (!p.apuntados.some((x) => x.nombre === miNombre) && plazas(p) === 0)"
-        @click="apuntarse"
+        :class="estoyApuntado ? 'boton-suave' : 'boton-principal'"
+        :disabled="guardando || (!estoyApuntado && plazasLibres === 0)"
+        @click="alternarApunte"
       >
-        {{ p.apuntados.some((x) => x.nombre === miNombre) ? 'Quitarme de la partida' : (plazas(p) ? 'Me apunto' : 'Completa') }}
+        {{ estoyApuntado ? 'Quitarme de la partida' : (plazasLibres ? 'Me apunto' : 'Completa') }}
       </button>
       <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
-      <p class="ayuda mt-2">Apuntarse guarda la partida en el almacén del servidor.</p>
+      <p class="ayuda mt-2">Tu apunte es un documento tuyo en el índice; la partida sigue en el almacén de quien la organiza.</p>
     </article>
   </section>
 

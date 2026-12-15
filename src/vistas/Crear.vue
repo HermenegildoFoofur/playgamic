@@ -1,11 +1,11 @@
 <script setup>
 import { onMounted, reactive, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { rs, leerJson, escribirJson } from '../rs.js'
+import { rs } from '../rs.js'
 import { nuevoId, guardarPartida } from '../partidas.js'
 import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
-import { miniaturaAvatar } from '../avatar.js'
+import { leerJuegos, guardarJuegos } from '../publico.js'
 
 const router = useRouter()
 
@@ -25,9 +25,8 @@ const form = reactive({
 // Lugar buscado en OpenStreetMap.
 const lugar = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '', elegido: null })
 
-// Listas de la persona (playgamic/juegos.json en su almacén).
+// Listas de la persona (public/playgamic/juegos.json en su almacén).
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
-const perfilNombre = ref('')
 const cargandoListas = ref(true)
 const guardando = ref(false)
 const error = ref('')
@@ -54,14 +53,12 @@ async function cargarListas() {
     return
   }
   try {
-    const { documento } = await leerJson('usuario', 'playgamic/juegos.json')
+    const documento = await leerJuegos()
     if (documento && typeof documento === 'object') {
       misJuegos.tengo = limpiarLista(documento.tengo)
       misJuegos.quieroJugar = limpiarLista(documento.quieroJugar)
       misJuegos.noQuieroJugar = limpiarLista(documento.noQuieroJugar)
     }
-    const { documento: perfil } = await leerJson('usuario', 'playgamic/perfil.json')
-    if (perfil && typeof perfil.nombre === 'string') perfilNombre.value = perfil.nombre.trim()
   } catch (e) {
     error.value = `No se han podido leer tus juegos: ${e.message || 'error desconocido'}.`
   } finally {
@@ -86,7 +83,7 @@ function alternarCategoria(c) {
 }
 
 async function guardarListas() {
-  await escribirJson('usuario', 'playgamic/juegos.json', {
+  await guardarJuegos({
     v: 1,
     tengo: misJuegos.tengo,
     quieroJugar: misJuegos.quieroJugar,
@@ -162,9 +159,6 @@ async function crear() {
   }
   guardando.value = true
   const id = nuevoId()
-  const direccion = rs.almacenes.usuario?.direccion || ''
-  const nombre = perfilNombre.value || (direccion ? direccion.split('@')[0] : 'Anónimo')
-  const avatar = await miniaturaAvatar()
   try {
     await guardarPartida({
       id,
@@ -178,9 +172,6 @@ async function crear() {
       categorias: [...form.categorias],
       minimo: form.minimo,
       maximo: form.maximo,
-      apuntados: [{ nombre, avatar }],
-      anfitrion: nombre,
-      direccionAnfitrion: direccion,
       notas: form.notas.trim(),
       creada: new Date().toISOString(),
     })

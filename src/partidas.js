@@ -1,13 +1,32 @@
 import { reactive } from 'vue'
 import { rs, listar, leerJson, escribirJson, borrar } from './rs.js'
+import { leerPublicoJson } from './publico.js'
 
-// Las partidas viven en el almacén del servidor, una por documento:
-// playgamic/partidas/<id>.json. Aquí se cargan, se guardan y se normalizan.
+// Modelo sin duplicar:
+// - La partida vive en la parte pública del almacén de quien la organiza:
+//   public/playgamic/partidas/<id>.json
+// - El indexador (almacén del servidor) solo guarda referencias a partidas
+//   (playgamic/indice/<id>.json) y la lista de usuarios indexados
+//   (playgamic/usuarios/<usuario>.json).
+// - Los apuntes son documentos aparte en el indexador
+//   (playgamic/apuntes/<idPartida>/<usuario>.json): nadie escribe en el
+//   almacén de otro.
 
-const CARPETA = 'playgamic/partidas'
+const CARPETA = 'public/playgamic/partidas'
+const INDICE = 'playgamic/indice'
+const USUARIOS = 'playgamic/usuarios'
+const APUNTES = 'playgamic/apuntes'
 
 export const partidas = reactive([])
 export const partidasEstado = reactive({ cargada: false, cargando: false, error: '' })
+
+// Nombre de documento seguro a partir de una dirección (adela@host → adela_host).
+export function claveUsuario(direccion) {
+  return String(direccion || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+}
 
 export function normalizar(p) {
   return {
@@ -25,19 +44,7 @@ export function normalizar(p) {
     categorias: Array.isArray(p.categorias) ? p.categorias.map(String) : [],
     minimo: Number(p.minimo) || 1,
     maximo: Number(p.maximo) || 1,
-    apuntados: (Array.isArray(p.apuntados) ? p.apuntados : [])
-      .map((x) => {
-        if (typeof x === 'string') return { nombre: x, avatar: '' }
-        if (!x || typeof x !== 'object') return null
-        const nombre = String(x.nombre || '')
-        const avatar = typeof x.avatar === 'string' && x.avatar.startsWith('data:image/') && x.avatar.length <= 60000
-          ? x.avatar
-          : ''
-        return { nombre, avatar }
-      })
-      .filter((x) => x && x.nombre),
-    anfitrion: String(p.anfitrion || ''),
-    direccionAnfitrion: String(p.direccionAnfitrion || ''),
+    autor: String(p.autor || '').toLowerCase(),
     notas: String(p.notas || ''),
     creada: String(p.creada || ''),
   }
@@ -45,6 +52,22 @@ export function normalizar(p) {
 
 export function nuevoId() {
   return `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+// Da de alta a la persona en el índice de usuarios del indexador.
+export async function registrarUsuario(direccion) {
+  const d = String(direccion || '').toLowerCase()
+  if (!rs.almacenes.servidor?.token || !d) return false
+  try {
+    await escribirJson('servidor', `${USUARIOS}/${claveUsuario(d)}.json`, {
+      v: 1,
+      direccion: d,
+      alta: new Date().toISOString(),
+    })
+    return true
+  } catch (e) {
+    return false
+  }
 }
 
 export async function cargarPartidas() {
@@ -55,18 +78,27 @@ export async function cargarPartidas() {
   partidasEstado.cargando = true
   partidasEstado.error = ''
   try {
-    const items = await listar('servidor', CARPETA)
-    const docs = []
+    const items = await listar('servidor', INDICE)
+    const refs = []
     for (const nombre of Object.keys(items)) {
       if (!nombre.endsWith('.json')) continue
       try {
-        const { documento } = await leerJson('servidor', `${CARPETA}/${nombre}`)
-        if (documento && typeof documento === 'object' && documento.id) docs.push(normalizar(documento))
-      } catch (e) { /* un documento roto no tumba la lista */ }
+        const { documento } = await leerJson('servidor', `${INDICE}/${nombre}`)
+        if (documento && documento.autor && documento.id) refs.push(documento)
+      } catch (e) { /* referencia rota: se ignora */ }
+    }
+    const docs = []
+    for (const ref of refs) {
+      const ruta = ref.ruta || `${CARPETA}/${ref.id}.json`
+      // Lectura pública, sin token, del almacén de quien organiza.
+      const doc = await leerPublicoJson(ref.autor, ruta)
+      if (doc && typeof doc === 'object' && doc.id) {
+        docs.push({ ...normalizar(doc), autor: String(doc.autor || ref.autor).toLowerCase() })
+      }
     }
     partidas.splice(0, partidas.length, ...docs)
   } catch (e) {
-    partidasEstado.error = `No se han podido leer las partidas del almacén del servidor: ${e.message || 'error desconocido'}.`
+    partidasEstado.error = `No se han podido leer las partidas del índice: ${e.message || 'error desconocido'}.`
   } finally {
     partidasEstado.cargando = false
     partidasEstado.cargada = true
@@ -76,7 +108,21 @@ export async function cargarPartidas() {
 export async function guardarPartida(p) {
   const doc = normalizar(p)
   if (!doc.id) throw new Error('La partida no tiene identificador.')
-  await escribirJson('servidor', `${CARPETA}/${doc.id}.json`, doc)
+  const direccion = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
+  if (!direccion) throw new Error('No hay almacén de usuario conectado.')
+  doc.autor = direccion
+  // 1. La partida, en la parte pública de mi almacén.
+  await escribirJson('usuario', `${CARPETA}/${doc.id}.json`, doc)
+  // 2. La referencia, en el indexador.
+  await escribirJson('servidor', `${INDICE}/${doc.id}.json`, {
+    v: 1,
+    id: doc.id,
+    autor: doc.autor,
+    ruta: `${CARPETA}/${doc.id}.json`,
+    creada: doc.creada,
+  })
+  // 3. Que el índice de usuarios me conozca.
+  await registrarUsuario(doc.autor)
   const i = partidas.findIndex((x) => x.id === doc.id)
   if (i >= 0) partidas.splice(i, 1, doc)
   else partidas.push(doc)
@@ -84,7 +130,45 @@ export async function guardarPartida(p) {
 }
 
 export async function borrarPartida(id) {
-  await borrar('servidor', `${CARPETA}/${id}.json`)
+  const direccion = rs.almacenes.usuario?.direccion
+  try { await borrar('usuario', `${CARPETA}/${id}.json`) } catch (e) { /* puede no existir */ }
+  try { await borrar('servidor', `${INDICE}/${id}.json`) } catch (e) { /* puede no existir */ }
   const i = partidas.findIndex((x) => x.id === id)
   if (i >= 0) partidas.splice(i, 1)
+  return direccion || ''
+}
+
+// ---- Apuntes (documentos en el indexador, uno por persona y partida) ----
+
+export async function cargarApuntes(partidaId) {
+  if (!rs.almacenes.servidor?.token) return []
+  try {
+    const items = await listar('servidor', `${APUNTES}/${partidaId}`)
+    const lista = []
+    for (const nombre of Object.keys(items)) {
+      if (!nombre.endsWith('.json')) continue
+      try {
+        const { documento } = await leerJson('servidor', `${APUNTES}/${partidaId}/${nombre}`)
+        if (documento && documento.autor) lista.push({ autor: String(documento.autor).toLowerCase(), creado: String(documento.creado || '') })
+      } catch (e) { /* apunte ilegible */ }
+    }
+    return lista
+  } catch (e) {
+    return []
+  }
+}
+
+export async function apuntarse(partidaId, direccion) {
+  const d = String(direccion || '').toLowerCase()
+  await escribirJson('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`, {
+    v: 1,
+    partida: partidaId,
+    autor: d,
+    creado: new Date().toISOString(),
+  })
+}
+
+export async function desapuntarse(partidaId, direccion) {
+  const d = String(direccion || '').toLowerCase()
+  await borrar('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`)
 }
