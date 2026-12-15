@@ -5,9 +5,10 @@ pero sin base de datos central: el perfil de cada persona vive en su propio
 [remoteStorage](https://remotestorage.io/) y las partidas se publican en la
 carpeta pública de su almacén, donde las lee el índice que cada cual elija.
 
-Estado: **paso 2**, esqueleto de la interfaz con datos de ejemplo y asistente de
-conexión con remoteStorage (almacén del usuario y almacén del servidor). Todavía
-no se usan los almacenes para datos reales ni hay conexión con BoardGameGeek.
+Estado: **paso 3**: asistente de conexión con remoteStorage (almacén del usuario y
+almacén del servidor) y perfil editable (nombre, ciudad y avatar) guardado en el
+almacén del usuario. Las partidas siguen siendo datos de ejemplo y no hay conexión
+con BoardGameGeek.
 
 ## Conexión con remoteStorage
 

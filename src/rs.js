@@ -302,3 +302,24 @@ export async function borrar(ambito, ruta) {
   if (!r.ok) throw new Error(`no se puede borrar ${ruta} (HTTP ${r.status})`)
   return { borrado: true }
 }
+
+// Ficheros binarios (avatar, imágenes). Devuelven un Blob o null si no existen.
+export async function leerBinario(ambito, ruta) {
+  const r = await pedir(ambito, 'GET', ruta)
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error(`no se puede leer ${ruta} (HTTP ${r.status})`)
+  return r.blob()
+}
+
+export async function escribirBinario(ambito, ruta, blob) {
+  const r = await pedir(ambito, 'PUT', ruta, { cuerpo: blob, tipo: blob.type || 'application/octet-stream' })
+  if (!r.ok) {
+    let detalle = ''
+    try {
+      const j = await r.json()
+      detalle = j.detalle || j.error || ''
+    } catch (e) { /* sin cuerpo */ }
+    throw new Error(`no se puede guardar ${ruta} (HTTP ${r.status}${detalle ? ': ' + detalle : ''})`)
+  }
+  return { etag: r.headers.get('ETag') }
+}
