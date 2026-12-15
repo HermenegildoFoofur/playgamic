@@ -68,7 +68,7 @@ const secciones = [
     </main>
 
     <footer class="mx-auto max-w-3xl px-4 pb-8 text-xs text-tenue">
-      Playgamic v0.5.0 · software libre (AGPL-3.0)
+      Playgamic v0.5.1 · software libre (AGPL-3.0)
     </footer>
   </div>
 </template>

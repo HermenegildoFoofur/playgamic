@@ -455,6 +455,10 @@ onBeforeUnmount(() => {
       <p v-if="bggError" class="mt-3 text-sm text-peligro">{{ bggError }}</p>
       <p v-if="bggAviso" class="mt-3 text-sm text-exito">{{ bggAviso }}</p>
       <p v-if="juegosError" class="mt-3 text-sm text-peligro">{{ juegosError }}</p>
+      <p class="mt-4 text-xs text-tenue">
+        Datos de juegos:
+        <a class="boton-enlace" href="https://boardgamegeek.com" target="_blank" rel="noopener">Powered by BoardGameGeek</a>
+      </p>
     </div>
 
     <div class="caja">

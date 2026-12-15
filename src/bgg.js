@@ -60,11 +60,22 @@ function esperarTurno() {
   return siguiente
 }
 
-async function peticion(recurso, params = {}) {
+async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
   if (!bgg.token) throw new Error('No hay token de BGG configurado (se pone en Ajustes).')
   await esperarTurno()
   const url = new URL(BASE + recurso)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))
+  // BGG pide minimizar llamadas: cada respuesta se guarda en el navegador.
+  const clave = `playgamic:bgg:${url}`
+  if (ttl > 0) {
+    try {
+      const g = JSON.parse(localStorage.getItem(clave) || 'null')
+      if (g && Date.now() - g.t < ttl && typeof g.texto === 'string') {
+        const xml = new DOMParser().parseFromString(g.texto, 'application/xml')
+        if (!xml.querySelector('parsererror')) return { xml, cacheada: true }
+      }
+    } catch (e) { /* caché ilegible, se pide a BGG */ }
+  }
   let res
   try {
     res = await fetch(url, { headers: { Authorization: `Bearer ${bgg.token}` } })
@@ -81,6 +92,9 @@ async function peticion(recurso, params = {}) {
   const texto = await res.text()
   const xml = new DOMParser().parseFromString(texto, 'application/xml')
   if (xml.querySelector('parsererror')) throw new Error('BGG ha devuelto algo que no se entiende.')
+  if (ttl > 0) {
+    try { localStorage.setItem(clave, JSON.stringify({ t: Date.now(), texto })) } catch (e) { /* sin sitio */ }
+  }
   return { xml }
 }
 
@@ -134,7 +148,7 @@ export async function coleccion(usuario, { intentos = 8, espera = 2500 } = {}) {
   const u = String(usuario || '').trim()
   if (!u) throw new Error('Escribe tu usuario de BoardGameGeek.')
   for (let i = 0; i < intentos; i++) {
-    const r = await peticion('collection', { username: u, own: 1 })
+    const r = await peticion('collection', { username: u, own: 1 }, { ttl: 3600000 })
     if (r.esperando) {
       await new Promise((ok) => setTimeout(ok, espera))
       continue
