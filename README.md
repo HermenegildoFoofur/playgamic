@@ -32,7 +32,7 @@ npm run preview  # sirve dist/
 ```
 index.html            punto de entrada (tema antes de pintar, iconos, manifiesto)
 src/main.js           arranque de Vue
-src/router.js         vistas, con historial de almohadilla (recargar en Pages no da 404)
+src/router.js         vistas con rutas limpias; el build genera 404.html para recargar en Pages
 src/estado.js         estado y partidas de ejemplo
 src/estilos.css       Tailwind 4 y paleta de la casa (claro/oscuro)
 src/vistas/           Buscar, Partida, Crear, Perfil, Ajustes

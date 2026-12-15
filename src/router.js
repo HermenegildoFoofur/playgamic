@@ -1,14 +1,14 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import Buscar from './vistas/Buscar.vue'
 import Partida from './vistas/Partida.vue'
 import Crear from './vistas/Crear.vue'
 import Perfil from './vistas/Perfil.vue'
 import Ajustes from './vistas/Ajustes.vue'
 
-// Historial con almohadilla: en GitHub Pages cualquier ruta profunda da 404
-// al recargar, y así funciona igual en /playgamic/ y en un dominio propio.
+// Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
+// la misma app para que recargar o entrar por un enlace directo no rompa.
 export default createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'buscar', component: Buscar },
     { path: '/partida/:id', name: 'partida', component: Partida },
