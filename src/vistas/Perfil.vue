@@ -3,9 +3,11 @@ import { computed, onMounted, reactive, ref, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado } from '../estado.js'
 import { rs, leerJson, escribirJson, leerBinario, escribirBinario } from '../rs.js'
+import { bgg, cargarCredencial, buscar as buscarBgg, coleccion as coleccionBgg } from '../bgg.js'
 
 const RUTA_PERFIL = 'playgamic/perfil.json'
 const RUTA_AVATAR = 'playgamic/avatar.jpg'
+const RUTA_JUEGOS = 'playgamic/juegos.json'
 
 const conectado = computed(() => Boolean(rs.almacenes.usuario?.token))
 
@@ -22,6 +24,97 @@ const avatarNuevo = ref(null) // Blob recortado a 256×256 listo para subir
 const avatarNuevoUrl = ref('')
 
 const inicial = computed(() => (perfil.nombre || '').trim().charAt(0).toUpperCase() || '?')
+
+// Juegos: se guardan en el almacén del usuario.
+const juegos = reactive({ tengo: [], quieroJugar: [] })
+const juegosError = ref('')
+
+// BGG: token en el almacén del servidor; búsqueda e importación desde el navegador.
+const textoBgg = ref('')
+const resultadosBgg = ref([])
+const buscandoBgg = ref(false)
+const buscado = ref(false)
+const bggError = ref('')
+const usuarioBgg = ref('')
+const importandoBgg = ref(false)
+const bggAviso = ref('')
+
+function limpiarLista(lista) {
+  if (!Array.isArray(lista)) return []
+  return lista
+    .filter((j) => j && Number.isFinite(Number(j.id)) && Number(j.id) > 0 && typeof j.nombre === 'string')
+    .map((j) => ({ id: Number(j.id), nombre: j.nombre }))
+}
+
+function tiene(lista, id) {
+  return lista.some((j) => j.id === id)
+}
+
+async function guardarJuegos() {
+  try {
+    await escribirJson('usuario', RUTA_JUEGOS, {
+      v: 1,
+      tengo: juegos.tengo,
+      quieroJugar: juegos.quieroJugar,
+      actualizado: new Date().toISOString(),
+    })
+    juegosError.value = ''
+  } catch (e) {
+    juegosError.value = `No se han podido guardar tus juegos: ${e.message || 'error desconocido'}.`
+  }
+}
+
+async function anyadir(destino, juego) {
+  if (tiene(juegos[destino], juego.id)) return
+  juegos[destino].push({ id: juego.id, nombre: juego.nombre })
+  await guardarJuegos()
+}
+
+async function quitar(destino, id) {
+  const i = juegos[destino].findIndex((j) => j.id === id)
+  if (i < 0) return
+  juegos[destino].splice(i, 1)
+  await guardarJuegos()
+}
+
+async function buscarJuegos() {
+  bggError.value = ''
+  bggAviso.value = ''
+  buscado.value = false
+  buscandoBgg.value = true
+  try {
+    resultadosBgg.value = await buscarBgg(textoBgg.value)
+    buscado.value = true
+  } catch (e) {
+    resultadosBgg.value = []
+    bggError.value = e.message || 'No se ha podido buscar en BGG.'
+  } finally {
+    buscandoBgg.value = false
+  }
+}
+
+async function importarColeccion() {
+  bggError.value = ''
+  bggAviso.value = ''
+  importandoBgg.value = true
+  try {
+    const lista = await coleccionBgg(usuarioBgg.value)
+    let nuevos = 0
+    for (const j of lista) {
+      if (!tiene(juegos.tengo, j.id)) {
+        juegos.tengo.push({ id: j.id, nombre: j.nombre })
+        nuevos++
+      }
+    }
+    await guardarJuegos()
+    try { localStorage.setItem('playgamic:bgg-usuario', usuarioBgg.value.trim()) } catch (e) { /* nada */ }
+    bggAviso.value = `Colección importada: ${lista.length} juegos, ${nuevos} nuevos en tu lista.`
+  } catch (e) {
+    bggError.value = e.message || 'No se ha podido importar la colección.'
+  } finally {
+    importandoBgg.value = false
+  }
+}
 
 // Recorta la imagen a un cuadrado de 256×256 (centrado) y la pasa a JPEG.
 async function recortarAvatar(file) {
@@ -91,6 +184,14 @@ async function cargarPerfil() {
         perfil.avatar = null
       }
     }
+    const { documento: docJuegos } = await leerJson('usuario', RUTA_JUEGOS)
+    if (docJuegos && typeof docJuegos === 'object') {
+      juegos.tengo = limpiarLista(docJuegos.tengo)
+      juegos.quieroJugar = limpiarLista(docJuegos.quieroJugar)
+    }
+    try {
+      usuarioBgg.value = localStorage.getItem('playgamic:bgg-usuario') || ''
+    } catch (e) { /* nada */ }
   } catch (e) {
     error.value = `No se ha podido leer tu perfil: ${e.message || 'error desconocido'}.`
   } finally {
@@ -151,7 +252,10 @@ async function guardar() {
   }
 }
 
-onMounted(cargarPerfil)
+onMounted(() => {
+  cargarPerfil()
+  cargarCredencial()
+})
 onBeforeUnmount(() => {
   if (avatarUrl.value) URL.revokeObjectURL(avatarUrl.value)
   if (avatarNuevoUrl.value) URL.revokeObjectURL(avatarNuevoUrl.value)
@@ -272,18 +376,118 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">Juegos que tengo</h2>
-      <p class="ayuda">Se importarán de tu colección de BoardGameGeek en el paso 4.</p>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <span v-for="j in estado.usuario.tengo" :key="j.id" class="pastilla">{{ j.nombre }}</span>
+      <h2 class="text-lg font-bold">Juegos de mesa</h2>
+      <p class="ayuda">
+        Se guardan en tu almacén, en <span class="mono">playgamic/juegos.json</span>. La búsqueda y la importación
+        usan el token de BGG que está en el almacén del servidor (se pone en Ajustes).
+      </p>
+
+      <p v-if="!bgg.token" class="mt-3 text-sm text-tenue">
+        Sin credencial de BGG todavía: pásala en Ajustes para poder buscar juegos e importar tu colección.
+      </p>
+
+      <template v-else>
+        <label class="etiqueta mt-4" for="bgg-busca">Buscar juego en BoardGameGeek</label>
+        <div class="flex flex-wrap gap-3">
+          <input
+            id="bgg-busca"
+            v-model="textoBgg"
+            class="campo min-w-0 flex-1"
+            type="search"
+            placeholder="wingspan, catan…"
+            @keyup.enter="buscarJuegos"
+          />
+          <button type="button" class="boton-suave" :disabled="buscandoBgg" @click="buscarJuegos">
+            {{ buscandoBgg ? 'Buscando…' : 'Buscar' }}
+          </button>
+        </div>
+
+        <ul v-if="resultadosBgg.length" class="mt-3 pila">
+          <li
+            v-for="j in resultadosBgg"
+            :key="j.id"
+            class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-borde pt-2"
+          >
+            <span class="min-w-0 flex-1 text-sm break-words">
+              {{ j.nombre }}<span v-if="j.anio" class="text-tenue"> ({{ j.anio }})</span>
+            </span>
+            <button
+              type="button"
+              class="boton-suave px-2 py-1 text-xs"
+              :disabled="tiene(juegos.tengo, j.id)"
+              @click="anyadir('tengo', j)"
+            >{{ tiene(juegos.tengo, j.id) ? 'Ya lo tienes' : '+ Lo tengo' }}</button>
+            <button
+              type="button"
+              class="boton-suave px-2 py-1 text-xs"
+              :disabled="tiene(juegos.quieroJugar, j.id)"
+              @click="anyadir('quieroJugar', j)"
+            >{{ tiene(juegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
+          </li>
+        </ul>
+        <p v-else-if="buscado && !buscandoBgg" class="mt-2 text-sm text-tenue">
+          Ningún juego con ese nombre.
+        </p>
+
+        <p class="etiqueta mt-5">Importar tu colección de BGG</p>
+        <label class="sr-only" for="bgg-usuario">Tu usuario de BoardGameGeek</label>
+        <div class="flex flex-wrap gap-3">
+          <input
+            id="bgg-usuario"
+            v-model="usuarioBgg"
+            class="campo min-w-0 flex-1"
+            placeholder="tu usuario en BoardGameGeek"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            @keyup.enter="importarColeccion"
+          />
+          <button
+            type="button"
+            class="boton-principal"
+            :disabled="importandoBgg || !usuarioBgg.trim()"
+            @click="importarColeccion"
+          >{{ importandoBgg ? 'Importando…' : 'Importar colección' }}</button>
+        </div>
+        <p class="ayuda mt-1">Tu colección en BGG tiene que ser pública. Se añaden a "Juegos que tengo".</p>
+      </template>
+
+      <p v-if="bggError" class="mt-3 text-sm text-peligro">{{ bggError }}</p>
+      <p v-if="bggAviso" class="mt-3 text-sm text-exito">{{ bggAviso }}</p>
+      <p v-if="juegosError" class="mt-3 text-sm text-peligro">{{ juegosError }}</p>
+    </div>
+
+    <div class="caja">
+      <h2 class="text-lg font-bold">Juegos que tengo ({{ juegos.tengo.length }})</h2>
+      <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">Todavía no has añadido ninguno.</p>
+      <div v-else class="mt-3 flex flex-wrap gap-2">
+        <span v-for="j in juegos.tengo" :key="j.id" class="pastilla">
+          {{ j.nombre }}
+          <button
+            type="button"
+            class="ml-1 text-peligro"
+            :aria-label="`Quitar ${j.nombre}`"
+            @click="quitar('tengo', j.id)"
+          >×</button>
+        </span>
       </div>
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">Juegos a los que quiero jugar</h2>
-      <p class="ayuda">Pueden estar en tu colección o no: se buscan en BoardGameGeek por su referencia.</p>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <span v-for="j in estado.usuario.quieroJugar" :key="j.id" class="pastilla">{{ j.nombre }}</span>
+      <h2 class="text-lg font-bold">Juegos a los que quiero jugar ({{ juegos.quieroJugar.length }})</h2>
+      <p v-if="!juegos.quieroJugar.length" class="mt-2 text-sm text-tenue">
+        Todavía no has añadido ninguno. Pueden estar en tu colección o no.
+      </p>
+      <div v-else class="mt-3 flex flex-wrap gap-2">
+        <span v-for="j in juegos.quieroJugar" :key="j.id" class="pastilla">
+          {{ j.nombre }}
+          <button
+            type="button"
+            class="ml-1 text-peligro"
+            :aria-label="`Quitar ${j.nombre}`"
+            @click="quitar('quieroJugar', j.id)"
+          >×</button>
+        </span>
       </div>
     </div>
   </section>

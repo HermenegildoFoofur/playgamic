@@ -5,10 +5,20 @@ pero sin base de datos central: el perfil de cada persona vive en su propio
 [remoteStorage](https://remotestorage.io/) y las partidas se publican en la
 carpeta pública de su almacén, donde las lee el índice que cada cual elija.
 
-Estado: **paso 3**: asistente de conexión con remoteStorage (almacén del usuario y
-almacén del servidor) y perfil editable (nombre, ciudad y avatar) guardado en el
-almacén del usuario. Las partidas siguen siendo datos de ejemplo y no hay conexión
-con BoardGameGeek.
+Estado: **paso 4**: asistente de conexión con remoteStorage (almacén del usuario y
+almacén del servidor), perfil editable (nombre, ciudad y avatar) y juegos de mesa
+desde BoardGameGeek (búsqueda, colección y listas "tengo" / "quiero jugar").
+Las partidas siguen siendo datos de ejemplo.
+
+## BoardGameGeek
+
+La API XML2 de BGG exige un token de aplicación registrada y no admite llamadas
+anónimas. El token no está en el repositorio: se guarda como documento
+`playgamic/bgg.json` en el almacén compartido del servidor y la app lo lee de ahí
+para llamar a BGG desde el navegador (BGG sí manda cabeceras CORS). Quien tenga
+permiso de lectura en ese almacén puede leer el token; si se filtra, se regenera
+en BGG y se sustituye en Ajustes. Las lista de juegos de cada persona viven en su
+almacén, en `playgamic/juegos.json`.
 
 ## Conexión con remoteStorage
 
