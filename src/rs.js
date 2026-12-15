@@ -239,11 +239,12 @@ async function pedir(ambito, metodo, ruta, { cuerpo, tipo, ifMatch, ifNoneMatch,
   return fetch(`${a.href}/${limpia}`, { method: metodo, headers: cabeceras, body: cuerpo })
 }
 
-// GET al almacén que no depende de que existan documentos: comprueba credencial
-// y servidor. 404 en la raíz es un almacén vacío, no un fallo de permiso.
+// GET a la carpeta que la app tiene concedida: comprueba credencial y servidor.
+// 404 en la carpeta es un almacén vacío, no un fallo de permiso. La raíz del
+// almacén no vale: este servidor niega cualquier ruta fuera de un scope.
 export async function probarAlmacen(ambito) {
   try {
-    const r = await pedir(ambito, 'GET', '', { aceptar: 'application/ld+json' })
+    const r = await pedir(ambito, 'GET', `${SCOPE.split(':')[0]}/`, { aceptar: 'application/ld+json' })
     if (r.ok) return { ok: true, estado: r.status }
     if (r.status === 404) return { ok: true, estado: r.status, vacio: true }
     let detalle = ''
