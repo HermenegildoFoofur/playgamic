@@ -30,14 +30,36 @@ En el almacén del servidor (`playgamic@remotestorage.eines.net`), con permiso:
 Los nombres y avatares de los jugadores se resuelven leyendo su tarjeta pública al
 mostrar la partida; no se copian en cada partida.
 
-## BoardGameGeek
+## Tu propio indexador y la credencial de BGG
+
+La app apunta por defecto a `playgamic@remotestorage.eines.net` como almacén del
+servidor (indexador), pero cada persona puede poner otro en «Conectar o cambiar
+almacenes». El indexador es una cuenta de remoteStorage (por ejemplo en RemoteMongo)
+a la que la app pide permiso `playgamic:rw`; en su parte privada guarda solo:
+
+- `playgamic/usuarios/<usuario>.json` — alta de cada persona.
+- `playgamic/indice/<id>.json` — referencia a cada partida (autor, id y ruta pública).
+- `playgamic/apuntes/<idPartida>/<usuario>.json` — un documento por cada «me apunto».
+
+Los datos de cada jugador (perfil, avatar, juegos y partidas) viven en su propio
+almacén, bajo `public/playgamic/`, que debe poder leerse sin token.
 
 La API XML2 de BGG exige un token de aplicación registrada y no admite llamadas
-anónimas. El token no está en el repositorio: se guarda como documento
-`playgamic/bgg.json` en el almacén del servidor y la app lo lee de ahí
-para llamar a BGG desde el navegador (BGG sí manda cabeceras CORS). Quien tenga
-permiso de lectura en ese almacén puede leer el token; si se filtra, se regenera
-en BGG y se sustituye el documento en el almacén.
+anónimas. El token no está en el repositorio: para que la búsqueda y la importación
+de BGG funcionen en tu despliegue, guarda el tuyo en el almacén del servidor como
+`playgamic/bgg.json` con este contenido:
+
+```json
+{ "v": 1, "token": "TU_TOKEN_DE_BGG" }
+```
+
+(también sirve el token en texto plano o en un JSON con las claves `access_token`,
+`api_key`, `key`…; se puede crear desde el panel de RemoteMongo). La app lo lee de
+ahí y llama a BGG directamente desde el navegador (BGG manda cabeceras CORS). Si no
+hay credencial, la búsqueda de juegos solo mira las listas locales de la persona.
+
+Quien tenga permiso de lectura en ese almacén puede leer el token; si se filtra, se
+regenera en BGG y se sustituye el documento en el almacén.
 
 ## Conexión con remoteStorage
 

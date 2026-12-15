@@ -1,18 +1,7 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { reactive } from 'vue'
 import { RouterLink } from 'vue-router'
 import { rs, NOMBRES, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar } from '../rs.js'
-import { bgg, cargarCredencial, probarToken } from '../bgg.js'
-
-const servidorConectado = computed(() => Boolean(rs.almacenes.servidor?.token))
-
-onMounted(async () => {
-  await cargarCredencial()
-})
-
-async function probarBgg() {
-  await probarToken()
-}
 
 const prueba = reactive({ usuario: '', servidor: '' })
 const probando = reactive({ usuario: false, servidor: false })
@@ -72,51 +61,6 @@ function quitar(ambito) {
       </div>
 
       <RouterLink to="/conectar" class="boton-suave mt-4 w-full sm:w-auto">Conectar o cambiar almacenes</RouterLink>
-    </div>
-
-    <div class="caja">
-      <h2 class="text-lg font-bold">BoardGameGeek</h2>
-      <p class="ayuda">
-        La credencial de la API de BGG se lee siempre del almacén del servidor
-        (<span class="mono">playgamic/bgg.json</span>); no se pide ni se escribe desde esta interfaz. Con ella la app
-        busca juegos e importa tu colección de BGG directamente desde el navegador.
-      </p>
-
-      <p v-if="!servidorConectado" class="mt-3 text-sm text-tenue">
-        Conecta el almacén del servidor para poder leer la credencial.
-      </p>
-
-      <template v-else>
-        <p class="mt-3 text-sm">
-          <span class="pastilla" :class="bgg.token ? 'pastilla-bien' : 'pastilla-mal'">
-            {{ bgg.token ? 'configurado' : 'sin token' }}
-          </span>
-          <span v-if="bgg.token" class="mono ml-2">…{{ bgg.token.slice(-4) }}</span>
-        </p>
-        <p v-if="bgg.token && bgg.ruta" class="ayuda mt-1">
-          Leído de <span class="mono">{{ bgg.ruta }}</span> en el almacén del servidor.
-        </p>
-        <p v-if="bgg.error" class="mt-2 text-sm text-peligro">{{ bgg.error }}</p>
-
-        <div class="mt-3">
-          <button
-            type="button"
-            class="boton-suave"
-            :disabled="bgg.probando || !bgg.token"
-            @click="probarBgg"
-          >{{ bgg.probando ? 'Probando…' : 'Probar' }}</button>
-        </div>
-        <p
-          v-if="bgg.prueba"
-          class="mt-2 text-sm"
-          :class="bgg.prueba.startsWith('La credencial funciona') ? 'text-exito' : 'text-peligro'"
-        >{{ bgg.prueba }}</p>
-
-        <p class="ayuda mt-2">
-          Quien tenga permiso de lectura en el almacén del servidor puede leer este documento. Si se filtra, se
-          regenera en BGG y se sustituye el documento en el almacén.
-        </p>
-      </template>
     </div>
 
   </section>
