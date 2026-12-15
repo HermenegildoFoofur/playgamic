@@ -43,7 +43,25 @@ function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
   return lista
     .filter((j) => j && Number.isFinite(Number(j.id)) && Number(j.id) > 0 && typeof j.nombre === 'string')
-    .map((j) => ({ id: Number(j.id), nombre: j.nombre }))
+    .map((j) => ({ id: Number(j.id), nombre: j.nombre, prioridad: Number(j.prioridad) || 0 }))
+}
+
+function ordenar(lista) {
+  return [...lista].sort((a, b) => (b.prioridad || 0) - (a.prioridad || 0))
+}
+
+const tengoOrdenado = computed(() => ordenar(juegos.tengo))
+const quieroOrdenado = computed(() => ordenar(juegos.quieroJugar))
+
+async function mover(lista, id, dir) {
+  const arr = ordenar(juegos[lista])
+  const i = arr.findIndex((j) => j.id === id)
+  const k = i + dir
+  if (i < 0 || k < 0 || k >= arr.length) return
+  ;[arr[i], arr[k]] = [arr[k], arr[i]]
+  const n = arr.length
+  juegos[lista] = arr.map((j, idx) => ({ ...j, prioridad: n - idx }))
+  await guardarJuegos()
 }
 
 function tiene(lista, id) {
@@ -67,7 +85,7 @@ async function guardarJuegos() {
 
 async function anyadir(destino, juego) {
   if (tiene(juegos[destino], juego.id)) return
-  juegos[destino].push({ id: juego.id, nombre: juego.nombre })
+  juegos[destino].push({ id: juego.id, nombre: juego.nombre, prioridad: 0 })
   await guardarJuegos()
 }
 
@@ -108,7 +126,7 @@ async function importarColeccion() {
     let nuevos = 0
     for (const j of lista) {
       if (!tiene(juegos.tengo, j.id)) {
-        juegos.tengo.push({ id: j.id, nombre: j.nombre })
+        juegos.tengo.push({ id: j.id, nombre: j.nombre, prioridad: 0 })
         nuevos++
       }
     }
@@ -479,10 +497,27 @@ onBeforeUnmount(() => {
 
     <div class="caja">
       <h2 class="text-lg font-bold">Juegos que tengo ({{ juegos.tengo.length }})</h2>
+      <p class="ayuda">
+        El orden es tu prioridad: con ↑ ↓ subes o bajas un juego, y al crear una partida salen en este orden.
+      </p>
       <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">Todavía no has añadido ninguno.</p>
       <div v-else class="mt-3 flex flex-wrap gap-2">
-        <span v-for="j in juegos.tengo" :key="j.id" class="pastilla">
+        <span v-for="(j, idx) in tengoOrdenado" :key="j.id" class="pastilla">
           {{ j.nombre }}
+          <button
+            type="button"
+            class="ml-1 text-tenue disabled:opacity-30"
+            :disabled="idx === 0"
+            :aria-label="`Subir ${j.nombre}`"
+            @click="mover('tengo', j.id, -1)"
+          >↑</button>
+          <button
+            type="button"
+            class="text-tenue disabled:opacity-30"
+            :disabled="idx === tengoOrdenado.length - 1"
+            :aria-label="`Bajar ${j.nombre}`"
+            @click="mover('tengo', j.id, 1)"
+          >↓</button>
           <button
             type="button"
             class="ml-1 text-peligro"
@@ -495,12 +530,29 @@ onBeforeUnmount(() => {
 
     <div class="caja">
       <h2 class="text-lg font-bold">Juegos a los que quiero jugar ({{ juegos.quieroJugar.length }})</h2>
+      <p class="ayuda">
+        También con prioridad: ↑ ↓ cambian el orden. Pueden estar en tu colección o no.
+      </p>
       <p v-if="!juegos.quieroJugar.length" class="mt-2 text-sm text-tenue">
-        Todavía no has añadido ninguno. Pueden estar en tu colección o no.
+        Todavía no has añadido ninguno.
       </p>
       <div v-else class="mt-3 flex flex-wrap gap-2">
-        <span v-for="j in juegos.quieroJugar" :key="j.id" class="pastilla">
+        <span v-for="(j, idx) in quieroOrdenado" :key="j.id" class="pastilla">
           {{ j.nombre }}
+          <button
+            type="button"
+            class="ml-1 text-tenue disabled:opacity-30"
+            :disabled="idx === 0"
+            :aria-label="`Subir ${j.nombre}`"
+            @click="mover('quieroJugar', j.id, -1)"
+          >↑</button>
+          <button
+            type="button"
+            class="text-tenue disabled:opacity-30"
+            :disabled="idx === quieroOrdenado.length - 1"
+            :aria-label="`Bajar ${j.nombre}`"
+            @click="mover('quieroJugar', j.id, 1)"
+          >↓</button>
           <button
             type="button"
             class="ml-1 text-peligro"

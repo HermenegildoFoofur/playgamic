@@ -3,23 +3,17 @@ import { onMounted, reactive, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { rs, leerJson, escribirJson } from '../rs.js'
 import { nuevoId, guardarPartida } from '../partidas.js'
+import { buscarLugares } from '../lugares.js'
+import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 
 const router = useRouter()
 
-const sitios = [
-  { nombre: 'Café La Bicicleta, Ruzafa', lat: 39.4632, lng: -0.3735 },
-  { nombre: 'Ludoteca El Carmen', lat: 39.4795, lng: -0.3798 },
-  { nombre: 'Centro Cívico de Benimaclet', lat: 39.4865, lng: -0.3601 },
-  { nombre: 'Casa de la Playa, Cabanyal', lat: 39.4672, lng: -0.3315 },
-  { nombre: 'Local vecinal, Mestalla', lat: 39.4728, lng: -0.3582 },
-]
 const categorias = ['Familiar', 'Fiesta', 'Estrategia', 'Cooperativo', 'Rol', 'Abstracto']
 
 const form = reactive({
   titulo: '',
   fecha: '2026-12-20',
   hora: '18:00',
-  sitio: sitios[0].nombre,
   juegos: [],
   categorias: [],
   minimo: 2,
@@ -27,24 +21,33 @@ const form = reactive({
   notas: '',
 })
 
+// Lugar buscado en OpenStreetMap.
+const lugar = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '', elegido: null })
+
 // Listas de la persona (playgamic/juegos.json en su almacén).
-const misJuegos = reactive({ tengo: [], quieroJugar: [] })
+const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const perfilNombre = ref('')
 const cargandoListas = ref(true)
 const guardando = ref(false)
 const error = ref('')
 
-const sitio = computed(() => sitios.find((s) => s.nombre === form.sitio) || sitios[0])
-const hayJuegos = computed(() => misJuegos.tengo.length > 0 || misJuegos.quieroJugar.length > 0)
+// Búsqueda directa en BGG para añadir a mis listas sin salir de aquí.
+const textoBgg = ref('')
+const resultadosBgg = ref([])
+const buscandoBgg = ref(false)
+const bggError = ref('')
+
+const tengoOrdenado = computed(() => [...misJuegos.tengo].sort((a, b) => (b.prioridad || 0) - (a.prioridad || 0)))
+const quieroOrdenado = computed(() => [...misJuegos.quieroJugar].sort((a, b) => (b.prioridad || 0) - (a.prioridad || 0)))
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
   return lista
     .filter((j) => j && Number.isFinite(Number(j.id)) && Number(j.id) > 0 && typeof j.nombre === 'string')
-    .map((j) => ({ id: Number(j.id), nombre: j.nombre }))
+    .map((j) => ({ id: Number(j.id), nombre: j.nombre, prioridad: Number(j.prioridad) || 0 }))
 }
 
-onMounted(async () => {
+async function cargarListas() {
   if (!rs.almacenes.usuario?.token) {
     cargandoListas.value = false
     return
@@ -54,6 +57,7 @@ onMounted(async () => {
     if (documento && typeof documento === 'object') {
       misJuegos.tengo = limpiarLista(documento.tengo)
       misJuegos.quieroJugar = limpiarLista(documento.quieroJugar)
+      misJuegos.noQuieroJugar = limpiarLista(documento.noQuieroJugar)
     }
     const { documento: perfil } = await leerJson('usuario', 'playgamic/perfil.json')
     if (perfil && typeof perfil.nombre === 'string') perfilNombre.value = perfil.nombre.trim()
@@ -62,7 +66,7 @@ onMounted(async () => {
   } finally {
     cargandoListas.value = false
   }
-})
+}
 
 function seleccionado(id) {
   return form.juegos.some((j) => j.id === id)
@@ -80,11 +84,80 @@ function alternarCategoria(c) {
   else form.categorias.push(c)
 }
 
+async function guardarListas() {
+  await escribirJson('usuario', 'playgamic/juegos.json', {
+    v: 1,
+    tengo: misJuegos.tengo,
+    quieroJugar: misJuegos.quieroJugar,
+    noQuieroJugar: misJuegos.noQuieroJugar,
+    actualizado: new Date().toISOString(),
+  })
+}
+
+function estaEn(lista, id) {
+  return lista.some((j) => j.id === id)
+}
+
+async function anyadirAColeccion(destino, juego) {
+  bggError.value = ''
+  if (estaEn(misJuegos[destino], juego.id)) return
+  misJuegos[destino].push({ id: juego.id, nombre: juego.nombre, prioridad: 0 })
+  try {
+    await guardarListas()
+  } catch (e) {
+    bggError.value = `No se ha podido guardar en tus listas: ${e.message || 'error desconocido'}.`
+    return
+  }
+  // Si lo añado mientras creo la partida, lo dejo marcado para esta partida.
+  if (destino !== 'noQuieroJugar' && !seleccionado(juego.id)) {
+    form.juegos.push({ id: juego.id, nombre: juego.nombre })
+  }
+}
+
+async function buscarEnBgg() {
+  bggError.value = ''
+  buscandoBgg.value = true
+  try {
+    resultadosBgg.value = await buscarBgg(textoBgg.value)
+  } catch (e) {
+    resultadosBgg.value = []
+    bggError.value = e.message || 'No se ha podido buscar en BGG.'
+  } finally {
+    buscandoBgg.value = false
+  }
+}
+
+async function buscarLugar() {
+  lugar.error = ''
+  lugar.buscado = false
+  lugar.buscando = true
+  try {
+    lugar.resultados = await buscarLugares(lugar.texto)
+    lugar.buscado = true
+  } catch (e) {
+    lugar.resultados = []
+    lugar.error = e.message || 'No se ha podido buscar el lugar.'
+  } finally {
+    lugar.buscando = false
+  }
+}
+
+function elegirLugar(r) {
+  lugar.elegido = r
+  lugar.resultados = []
+  lugar.texto = ''
+  lugar.error = ''
+}
+
 async function crear() {
   if (guardando.value) return
   error.value = ''
   if (!form.titulo.trim()) {
     error.value = 'Pon un título a la partida.'
+    return
+  }
+  if (!lugar.elegido) {
+    error.value = 'Busca el lugar o la dirección y elige uno de los resultados.'
     return
   }
   if (form.maximo < form.minimo) {
@@ -101,9 +174,9 @@ async function crear() {
       titulo: form.titulo.trim(),
       fecha: form.fecha,
       hora: form.hora,
-      lugar: form.sitio,
-      lat: sitio.value.lat,
-      lng: sitio.value.lng,
+      lugar: lugar.elegido.corto,
+      lat: lugar.elegido.lat,
+      lng: lugar.elegido.lng,
       juegos: form.juegos.map((j) => ({ id: j.id, nombre: j.nombre })),
       categorias: [...form.categorias],
       minimo: form.minimo,
@@ -121,6 +194,11 @@ async function crear() {
     guardando.value = false
   }
 }
+
+onMounted(() => {
+  cargarListas()
+  cargarCredencial()
+})
 </script>
 
 <template>
@@ -146,20 +224,53 @@ async function crear() {
       </div>
 
       <div>
-        <label class="etiqueta" for="c-sitio">Lugar</label>
-        <select id="c-sitio" v-model="form.sitio" class="campo">
-          <option v-for="s in sitios" :key="s.nombre" :value="s.nombre">{{ s.nombre }}</option>
-        </select>
-        <p class="ayuda">Más adelante se buscará cualquier sitio por nombre (OpenStreetMap).</p>
+        <span class="etiqueta">Lugar o dirección</span>
+        <div v-if="lugar.elegido" class="pila">
+          <p class="text-sm">
+            <span class="pastilla pastilla-bien">elegido</span>
+            <span class="ml-2 break-words">{{ lugar.elegido.corto }}</span>
+          </p>
+          <button type="button" class="boton-suave w-full sm:w-auto" @click="lugar.elegido = null">
+            Buscar otro lugar
+          </button>
+        </div>
+        <template v-else>
+          <div class="flex flex-wrap gap-3">
+            <input
+              id="c-lugar"
+              v-model="lugar.texto"
+              class="campo min-w-0 flex-1"
+              type="search"
+              placeholder="Calle, plaza, bar o ciudad…"
+              @keyup.enter.prevent="buscarLugar"
+            />
+            <button type="button" class="boton-suave" :disabled="lugar.buscando" @click="buscarLugar">
+              {{ lugar.buscando ? 'Buscando…' : 'Buscar lugar' }}
+            </button>
+          </div>
+          <p class="ayuda">Se busca en OpenStreetMap. Elige uno de los resultados para fijar el sitio.</p>
+          <p v-if="lugar.error" class="mt-2 text-sm text-peligro">{{ lugar.error }}</p>
+          <ul v-if="lugar.resultados.length" class="mt-3 pila">
+            <li v-for="(r, i) in lugar.resultados" :key="i" class="border-t border-borde pt-2">
+              <button type="button" class="w-full text-left" @click="elegirLugar(r)">
+                <span class="block text-sm text-texto break-words">{{ r.corto }}</span>
+                <span class="block text-xs text-tenue break-words">{{ r.nombre }}</span>
+              </button>
+            </li>
+          </ul>
+          <p v-else-if="lugar.buscado && !lugar.buscando" class="mt-2 text-sm text-tenue">
+            Ningún sitio con ese nombre. Prueba con la calle y la ciudad.
+          </p>
+        </template>
       </div>
 
       <div>
         <span class="etiqueta">Juegos de tu colección</span>
         <p v-if="cargandoListas" class="ayuda">Leyendo tus juegos del almacén…</p>
         <template v-else>
-          <div v-if="misJuegos.tengo.length" class="flex flex-wrap gap-2">
+          <div v-if="tengoOrdenado.length" class="flex flex-wrap gap-2">
             <button
-              v-for="j in misJuegos.tengo"
+              v-for="j in tengoOrdenado"
               :key="'t' + j.id"
               type="button"
               class="boton-suave px-3 py-1.5 text-sm"
@@ -167,13 +278,13 @@ async function crear() {
               @click="alternar(j)"
             >{{ j.nombre }}</button>
           </div>
-          <p v-else class="ayuda">No tienes juegos en tu colección. Añádelos en Perfil (o importa tu colección de BGG).</p>
+          <p v-else class="ayuda">No tienes juegos en tu colección. Añádelos aquí abajo o en Perfil.</p>
 
-          <template v-if="misJuegos.quieroJugar.length">
+          <template v-if="quieroOrdenado.length">
             <span class="etiqueta mt-4">De los que quieres jugar</span>
             <div class="flex flex-wrap gap-2">
               <button
-                v-for="j in misJuegos.quieroJugar"
+                v-for="j in quieroOrdenado"
                 :key="'q' + j.id"
                 type="button"
                 class="boton-suave px-3 py-1.5 text-sm"
@@ -182,7 +293,58 @@ async function crear() {
               >{{ j.nombre }}</button>
             </div>
           </template>
+          <p v-if="tengoOrdenado.length || quieroOrdenado.length" class="ayuda mt-2">
+            Salen en el orden de tu lista (el primero es tu prioridad más alta).
+          </p>
         </template>
+      </div>
+
+      <div v-if="bgg.token">
+        <span class="etiqueta">Buscar en BoardGameGeek</span>
+        <div class="flex flex-wrap gap-3">
+          <input
+            id="c-bgg"
+            v-model="textoBgg"
+            class="campo min-w-0 flex-1"
+            type="search"
+            placeholder="wingspan, catan…"
+            @keyup.enter.prevent="buscarEnBgg"
+          />
+          <button type="button" class="boton-suave" :disabled="buscandoBgg" @click="buscarEnBgg">
+            {{ buscandoBgg ? 'Buscando…' : 'Buscar en BGG' }}
+          </button>
+        </div>
+        <p class="ayuda">Lo que añadas aquí va a tus listas y queda marcado para esta partida.</p>
+        <p v-if="bggError" class="mt-2 text-sm text-peligro">{{ bggError }}</p>
+        <ul v-if="resultadosBgg.length" class="mt-3 pila">
+          <li
+            v-for="j in resultadosBgg"
+            :key="j.id"
+            class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-borde pt-2"
+          >
+            <span class="min-w-0 flex-1 text-sm break-words">
+              {{ j.nombre }}<span v-if="j.anio" class="text-tenue"> ({{ j.anio }})</span>
+            </span>
+            <button
+              type="button"
+              class="boton-suave px-2 py-1 text-xs"
+              :disabled="estaEn(misJuegos.tengo, j.id)"
+              @click="anyadirAColeccion('tengo', j)"
+            >{{ estaEn(misJuegos.tengo, j.id) ? 'En mi colección' : '+ Tengo' }}</button>
+            <button
+              type="button"
+              class="boton-suave px-2 py-1 text-xs"
+              :disabled="estaEn(misJuegos.quieroJugar, j.id)"
+              @click="anyadirAColeccion('quieroJugar', j)"
+            >{{ estaEn(misJuegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
+            <button
+              type="button"
+              class="boton-suave px-2 py-1 text-xs"
+              :disabled="estaEn(misJuegos.noQuieroJugar, j.id)"
+              @click="anyadirAColeccion('noQuieroJugar', j)"
+            >{{ estaEn(misJuegos.noQuieroJugar, j.id) ? 'Ya está' : '+ No quiero' }}</button>
+          </li>
+        </ul>
       </div>
 
       <div>
