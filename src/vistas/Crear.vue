@@ -106,11 +106,6 @@ async function anyadirAColeccion(destino, juego) {
     await guardarListas()
   } catch (e) {
     bggError.value = `No se ha podido guardar en tus listas: ${e.message || 'error desconocido'}.`
-    return
-  }
-  // Si lo añado mientras creo la partida, lo dejo marcado para esta partida.
-  if (destino !== 'noQuieroJugar' && !seleccionado(juego.id)) {
-    form.juegos.push({ id: juego.id, nombre: juego.nombre })
   }
 }
 
@@ -296,6 +291,9 @@ onMounted(() => {
           <p v-if="tengoOrdenado.length || quieroOrdenado.length" class="ayuda mt-2">
             Salen en el orden de tu lista (el primero es tu prioridad más alta).
           </p>
+          <p v-if="form.juegos.length" class="ayuda mt-2 text-texto">
+            <strong>En esta partida:</strong> {{ form.juegos.map((j) => j.nombre).join(', ') }}
+          </p>
         </template>
       </div>
 
@@ -314,7 +312,10 @@ onMounted(() => {
             {{ buscandoBgg ? 'Buscando…' : 'Buscar en BGG' }}
           </button>
         </div>
-        <p class="ayuda">Lo que añadas aquí va a tus listas y queda marcado para esta partida.</p>
+        <p class="ayuda">
+          «+ A la partida» la elige para esta partida sin tocar tus listas; los demás botones la guardan en tu
+          colección, en los que quieres jugar o en los que no.
+        </p>
         <p v-if="bggError" class="mt-2 text-sm text-peligro">{{ bggError }}</p>
         <ul v-if="resultadosBgg.length" class="mt-3 pila">
           <li
@@ -326,6 +327,12 @@ onMounted(() => {
               {{ j.nombre }}<span v-if="j.anio" class="text-tenue"> ({{ j.anio }})</span>
             </p>
             <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="boton-suave px-3 py-1 text-xs"
+                :class="{ 'boton-activo': seleccionado(j.id) }"
+                @click="alternar(j)"
+              >{{ seleccionado(j.id) ? 'En la partida ✓' : '+ A la partida' }}</button>
               <button
                 type="button"
                 class="boton-suave px-3 py-1 text-xs"
