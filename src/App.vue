@@ -2,6 +2,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { configurado, rs } from './rs.js'
+import { estado } from './estado.js'
+import { leerPerfilUbicaciones } from './ubicaciones.js'
 import { registrarUsuario } from './partidas.js'
 
 const base = import.meta.env.BASE_URL
@@ -19,7 +21,15 @@ function cambiarTema() {
 onMounted(() => {
   document.documentElement.setAttribute('data-theme', tema.value)
   // Al entrar, la persona queda dada de alta en el índice de usuarios del indexador.
-  if (configurado()) registrarUsuario(rs.almacenes.usuario?.direccion)
+  if (configurado()) {
+    registrarUsuario(rs.almacenes.usuario?.direccion)
+    // Último sitio usado para buscar partidas, guardado en el perfil privado.
+    leerPerfilUbicaciones().then((perfil) => {
+      if (perfil.ultima) {
+        estado.ubicacion = { nombre: perfil.ultima.nombre, lat: perfil.ultima.lat, lng: perfil.ultima.lng }
+      }
+    }).catch(() => {})
+  }
 })
 
 const secciones = [
@@ -71,7 +81,7 @@ const secciones = [
     </main>
 
     <footer class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-8 text-xs text-tenue">
-      <span>Playgamic v0.10.1 · software libre (AGPL-3.0)</span>
+      <span>Playgamic v0.11.0 · software libre (AGPL-3.0)</span>
       <span aria-hidden="true">·</span>
       <a
         class="boton-enlace"

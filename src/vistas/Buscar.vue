@@ -4,6 +4,8 @@ import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { leerJuegos } from '../publico.js'
 import { partidas, partidasEstado, cargarPartidas } from '../partidas.js'
+import { buscarLugares } from '../lugares.js'
+import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const filtroJuegos = ref('todos')
@@ -62,9 +64,56 @@ function km(n) {
   return n < 1 ? `${Math.round(n * 1000)} m` : `${n.toFixed(1).replace('.', ',')} km`
 }
 
+// Sitios guardados en el perfil privado; desde aquí se cambia el sitio de búsqueda.
+const sitios = ref([])
+const cambiarSitio = ref(false)
+const ub = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '' })
+
+async function cargarSitios(aplicarUltima = false) {
+  const perfil = await leerPerfilUbicaciones()
+  sitios.value = perfil.ubicaciones
+  if (aplicarUltima && perfil.ultima) {
+    estado.ubicacion = { nombre: perfil.ultima.nombre, lat: perfil.ultima.lat, lng: perfil.ultima.lng }
+  }
+}
+
+async function usarSitio(s) {
+  estado.ubicacion = { nombre: s.nombre, lat: s.lat, lng: s.lng }
+  const perfil = await registrarUbicacion(estado.ubicacion)
+  if (perfil) sitios.value = perfil.ubicaciones
+  cambiarSitio.value = false
+}
+
+async function buscarUbicacion() {
+  ub.error = ''
+  ub.buscado = false
+  ub.buscando = true
+  try {
+    ub.resultados = await buscarLugares(ub.texto)
+    ub.buscado = true
+  } catch (e) {
+    ub.resultados = []
+    ub.error = e.message || 'No se ha podido buscar el lugar.'
+  } finally {
+    ub.buscando = false
+  }
+}
+
+async function usarLugar(r) {
+  estado.ubicacion = { nombre: r.corto, lat: r.lat, lng: r.lng }
+  const perfil = await registrarUbicacion(estado.ubicacion)
+  if (perfil) sitios.value = perfil.ubicaciones
+  ub.resultados = []
+  ub.texto = ''
+  ub.error = ''
+  ub.buscado = false
+  cambiarSitio.value = false
+}
+
 onMounted(() => {
   cargarPartidas()
   cargarMisJuegos()
+  cargarSitios(true)
 })
 </script>
 
@@ -74,8 +123,57 @@ onMounted(() => {
       <h1 class="text-xl font-bold">Partidas cerca de ti</h1>
       <p class="ayuda mt-1">
         Buscando desde <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>. El radio se mide en línea recta
-        desde ahí; el lugar se cambia en Ajustes.
+        desde ahí.
       </p>
+      <button
+        type="button"
+        class="boton-suave mt-2 px-3 py-1.5 text-xs"
+        :aria-expanded="cambiarSitio"
+        @click="cambiarSitio = !cambiarSitio"
+      >{{ cambiarSitio ? 'Cerrar' : 'Cambiar de sitio' }}</button>
+      <div v-if="cambiarSitio" class="mt-3 border-t border-borde pt-3 pila">
+        <div v-if="sitios.length">
+          <p class="etiqueta">Tus sitios</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="s in sitios"
+              :key="s.id"
+              type="button"
+              class="boton-suave px-3 py-1.5 text-xs"
+              @click="usarSitio(s)"
+            >{{ s.nombre }}</button>
+          </div>
+        </div>
+        <div>
+          <label class="etiqueta" for="b-lugar">Otro sitio o dirección</label>
+          <div class="flex flex-wrap gap-3">
+            <input
+              id="b-lugar"
+              v-model="ub.texto"
+              class="campo min-w-0 flex-1"
+              type="search"
+              placeholder="Valencia, plaza del Ayuntamiento…"
+              @keyup.enter.prevent="buscarUbicacion"
+            />
+            <button type="button" class="boton-suave" :disabled="ub.buscando" @click="buscarUbicacion">
+              {{ ub.buscando ? 'Buscando…' : 'Buscar lugar' }}
+            </button>
+          </div>
+          <p class="ayuda">Se busca en OpenStreetMap. El sitio queda como último lugar en tu perfil privado.</p>
+          <p v-if="ub.error" class="mt-2 text-sm text-peligro">{{ ub.error }}</p>
+          <ul v-if="ub.resultados.length" class="mt-3 pila">
+            <li v-for="(r, i) in ub.resultados" :key="i" class="border-t border-borde pt-2">
+              <button type="button" class="w-full text-left" @click="usarLugar(r)">
+                <span class="block text-sm text-texto break-words">{{ r.corto }}</span>
+                <span class="block text-xs text-tenue break-words">{{ r.nombre }}</span>
+              </button>
+            </li>
+          </ul>
+          <p v-else-if="ub.buscado && !ub.buscando" class="mt-2 text-sm text-tenue">
+            Ningún sitio con ese nombre. Prueba con la ciudad también.
+          </p>
+        </div>
+      </div>
 
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <div class="sm:col-span-2">

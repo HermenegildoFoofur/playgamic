@@ -1,10 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { estado } from '../estado.js'
 import { rs, NOMBRES, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar } from '../rs.js'
 import { bgg, cargarCredencial, probarToken } from '../bgg.js'
-import { buscarLugares } from '../lugares.js'
 
 const servidorConectado = computed(() => Boolean(rs.almacenes.servidor?.token))
 
@@ -16,31 +14,8 @@ async function probarBgg() {
   await probarToken()
 }
 
-const busq = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '' })
 const prueba = reactive({ usuario: '', servidor: '' })
 const probando = reactive({ usuario: false, servidor: false })
-
-async function buscarUbicacion() {
-  busq.error = ''
-  busq.buscado = false
-  busq.buscando = true
-  try {
-    busq.resultados = await buscarLugares(busq.texto)
-    busq.buscado = true
-  } catch (e) {
-    busq.resultados = []
-    busq.error = e.message || 'No se ha podido buscar el lugar.'
-  } finally {
-    busq.buscando = false
-  }
-}
-
-function usarLugar(r) {
-  estado.ubicacion = { nombre: r.corto, lat: r.lat, lng: r.lng }
-  busq.resultados = []
-  busq.texto = ''
-  busq.error = ''
-}
 
 async function probar(ambito) {
   probando[ambito] = true
@@ -66,8 +41,10 @@ function quitar(ambito) {
     <div class="caja">
       <h2 class="text-lg font-bold">Almacenes</h2>
       <p class="ayuda">
-        Tu perfil se guarda en tu almacén de usuario y las partidas en el del servidor. Los permisos se dan en la
-        página de cada servidor y puedes retirarlos cuando quieras.
+        Tus datos (perfil, juegos, partidas y tus sitios) están en tu almacén de usuario; el índice de partidas y
+        apuntes, en el del servidor. Los permisos se dan en la página de cada servidor y puedes retirarlos cuando
+        quieras. El sitio desde el que buscas partidas y su historial se guardan en tu perfil privado y se cambian
+        al buscar partidas.
       </p>
 
       <div class="mt-4 pila">
@@ -142,43 +119,5 @@ function quitar(ambito) {
       </template>
     </div>
 
-    <div class="caja">
-      <h2 class="text-lg font-bold">Dónde buscas partidas</h2>
-      <p class="mt-3 text-sm">
-        Buscando desde <strong class="break-words">{{ estado.ubicacion.nombre }}</strong>
-      </p>
-
-      <label class="etiqueta mt-3" for="a-ciudad">Cambiar ciudad, calle o lugar</label>
-      <div class="flex flex-wrap gap-3">
-        <input
-          id="a-ciudad"
-          v-model="busq.texto"
-          class="campo min-w-0 flex-1"
-          type="search"
-          placeholder="Valencia, plaza del Ayuntamiento…"
-          @keyup.enter.prevent="buscarUbicacion"
-        />
-        <button type="button" class="boton-suave" :disabled="busq.buscando" @click="buscarUbicacion">
-          {{ busq.buscando ? 'Buscando…' : 'Buscar lugar' }}
-        </button>
-      </div>
-      <p class="ayuda">Se busca en OpenStreetMap. Las distancias se miden en línea recta desde el lugar elegido.</p>
-      <p v-if="busq.error" class="mt-2 text-sm text-peligro">{{ busq.error }}</p>
-      <ul v-if="busq.resultados.length" class="mt-3 pila">
-        <li v-for="(r, i) in busq.resultados" :key="i" class="border-t border-borde pt-2">
-          <button type="button" class="w-full text-left" @click="usarLugar(r)">
-            <span class="block text-sm text-texto break-words">{{ r.corto }}</span>
-            <span class="block text-xs text-tenue break-words">{{ r.nombre }}</span>
-          </button>
-        </li>
-      </ul>
-      <p v-else-if="busq.buscado && !busq.buscando" class="mt-2 text-sm text-tenue">
-        Ningún sitio con ese nombre. Prueba con la ciudad también.
-      </p>
-
-      <p class="ayuda mt-2">
-        Las partidas se buscarán en <span class="mono">{{ rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO }}</span>.
-      </p>
-    </div>
   </section>
 </template>

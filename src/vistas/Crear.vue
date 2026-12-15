@@ -6,6 +6,7 @@ import { nuevoId, guardarPartida } from '../partidas.js'
 import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { leerJuegos, guardarJuegos } from '../publico.js'
+import { leerUbicaciones, guardarUbicaciones, claveLugar, nuevoIdUbicacion } from '../ubicaciones.js'
 
 const router = useRouter()
 
@@ -24,6 +25,22 @@ const form = reactive({
 
 // Lugar buscado en OpenStreetMap.
 const lugar = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '', elegido: null })
+
+// Sitios guardados en el perfil (privado: playgamic/ubicaciones.json).
+const sitios = ref([])
+
+async function cargarSitios() {
+  try {
+    sitios.value = await leerUbicaciones()
+  } catch (e) { /* sin historial: se busca como siempre */ }
+}
+
+function usarSitio(s) {
+  lugar.elegido = { corto: s.nombre, nombre: s.nombre, lat: s.lat, lng: s.lng }
+  lugar.resultados = []
+  lugar.texto = ''
+  lugar.error = ''
+}
 
 // Listas de la persona (public/playgamic/juegos.json en su almacén).
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
@@ -259,6 +276,14 @@ async function crear() {
       notas: form.notas.trim(),
       creada: new Date().toISOString(),
     })
+    // El sitio queda en el historial privado para reutilizarlo en otras partidas.
+    try {
+      const clave = claveLugar(lugar.elegido.lat, lugar.elegido.lng)
+      if (!sitios.value.some((s) => claveLugar(s.lat, s.lng) === clave)) {
+        sitios.value = [{ id: nuevoIdUbicacion(), nombre: lugar.elegido.corto, lat: lugar.elegido.lat, lng: lugar.elegido.lng }, ...sitios.value]
+        await guardarUbicaciones(sitios.value)
+      }
+    } catch (e) { /* el historial no debe impedir publicar */ }
     router.push(`/partida/${id}`)
   } catch (e) {
     error.value = `No se ha podido publicar la partida: ${e.message || 'error desconocido'}.`
@@ -270,6 +295,7 @@ async function crear() {
 onMounted(() => {
   cargarListas()
   cargarCredencial()
+  cargarSitios()
 })
 </script>
 
@@ -396,6 +422,18 @@ onMounted(() => {
           </button>
         </div>
         <template v-else>
+          <div v-if="sitios.length" class="mb-3">
+            <p class="ayuda mb-2">Tus sitios de siempre (se guardan en tu perfil):</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="s in sitios"
+                :key="s.id"
+                type="button"
+                class="boton-suave px-3 py-1.5 text-xs"
+                @click="usarSitio(s)"
+              >{{ s.nombre }}</button>
+            </div>
+          </div>
           <div class="flex flex-wrap gap-3">
             <input
               id="c-lugar"

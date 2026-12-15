@@ -8,6 +8,10 @@ import {
   leerJugador, guardarJugador, leerJuegos, guardarJuegos as guardarJuegosNube, leerAvatar, guardarAvatar, RUTA_AVATAR,
 } from '../publico.js'
 import { registrarUsuario } from '../partidas.js'
+import { buscarLugares } from '../lugares.js'
+import {
+  leerPerfilUbicaciones, guardarPerfilUbicaciones, nuevoIdUbicacion, claveLugar,
+} from '../ubicaciones.js'
 
 const conectado = computed(() => Boolean(rs.almacenes.usuario?.token))
 
@@ -288,9 +292,105 @@ async function guardar() {
   }
 }
 
+// Lugares guardados (privado: playgamic/ubicaciones.json).
+const sitios = ref([])
+const ultimaSitio = ref(null)
+const sitiosError = ref('')
+const sitiosAviso = ref('')
+const sitioEditando = ref('')
+const sitioNombre = ref('')
+const busqSitio = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '' })
+
+async function cargarSitios() {
+  try {
+    const perfil = await leerPerfilUbicaciones()
+    sitios.value = perfil.ubicaciones
+    ultimaSitio.value = perfil.ultima
+  } catch (e) { /* sin sitios guardados */ }
+}
+
+async function guardarSitios(lista, ultima = ultimaSitio.value) {
+  const perfil = await guardarPerfilUbicaciones({ ultima, ubicaciones: lista })
+  sitios.value = perfil.ubicaciones
+  ultimaSitio.value = perfil.ultima
+}
+
+async function guardarSitioEditado(s) {
+  const nombre = sitioNombre.value.trim()
+  if (!nombre) return
+  sitiosError.value = ''
+  sitiosAviso.value = ''
+  const clave = claveLugar(s.lat, s.lng)
+  const lista = sitios.value.map((u) => (u.id === s.id ? { ...u, nombre } : u))
+  const ultima = ultimaSitio.value && claveLugar(ultimaSitio.value.lat, ultimaSitio.value.lng) === clave
+    ? { ...ultimaSitio.value, nombre }
+    : ultimaSitio.value
+  try {
+    await guardarSitios(lista, ultima)
+    sitioEditando.value = ''
+    sitioNombre.value = ''
+    sitiosAviso.value = 'Sitio actualizado.'
+  } catch (e) {
+    sitiosError.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+  }
+}
+
+async function quitarSitio(s) {
+  sitiosError.value = ''
+  sitiosAviso.value = ''
+  const clave = claveLugar(s.lat, s.lng)
+  const lista = sitios.value.filter((u) => u.id !== s.id)
+  const ultima = ultimaSitio.value && claveLugar(ultimaSitio.value.lat, ultimaSitio.value.lng) === clave
+    ? null
+    : ultimaSitio.value
+  try {
+    await guardarSitios(lista, ultima)
+    sitiosAviso.value = 'Sitio quitado.'
+  } catch (e) {
+    sitiosError.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+  }
+}
+
+async function buscarSitioNuevo() {
+  busqSitio.error = ''
+  busqSitio.buscado = false
+  busqSitio.buscando = true
+  try {
+    busqSitio.resultados = await buscarLugares(busqSitio.texto)
+    busqSitio.buscado = true
+  } catch (e) {
+    busqSitio.resultados = []
+    busqSitio.error = e.message || 'No se ha podido buscar el lugar.'
+  } finally {
+    busqSitio.buscando = false
+  }
+}
+
+async function anyadirSitio(r) {
+  sitiosError.value = ''
+  sitiosAviso.value = ''
+  const clave = claveLugar(r.lat, r.lng)
+  if (sitios.value.some((u) => claveLugar(u.lat, u.lng) === clave)) {
+    busqSitio.error = 'Ese sitio ya está en tu lista.'
+    return
+  }
+  const lista = [{ id: nuevoIdUbicacion(), nombre: r.corto, lat: r.lat, lng: r.lng }, ...sitios.value]
+  try {
+    await guardarSitios(lista)
+    busqSitio.texto = ''
+    busqSitio.resultados = []
+    busqSitio.buscado = false
+    busqSitio.error = ''
+    sitiosAviso.value = 'Sitio añadido.'
+  } catch (e) {
+    sitiosError.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+  }
+}
+
 onMounted(() => {
   cargarPerfil()
   cargarCredencial()
+  cargarSitios()
 })
 onBeforeUnmount(() => {
   if (avatarUrl.value) URL.revokeObjectURL(avatarUrl.value)
@@ -610,6 +710,80 @@ onBeforeUnmount(() => {
           >×</button>
         </span>
       </div>
+    </div>
+
+    <div class="caja">
+      <h2 class="text-lg font-bold">Lugares para partidas (privado)</h2>
+      <p class="ayuda">
+        Se guardan en tu parte privada, en <span class="mono">playgamic/ubicaciones.json</span>. Se proponen al buscar
+        partidas y al crearlas; el último sitio que buscas queda como tu sitio actual. Aquí puedes añadir, renombrar o
+        quitar.
+      </p>
+      <p class="ayuda mt-2">
+        Último sitio usado: <strong class="text-texto">{{ ultimaSitio?.nombre || estado.ubicacion.nombre }}</strong>
+      </p>
+
+      <p v-if="!sitios.length" class="mt-3 text-sm text-tenue">Todavía no hay sitios guardados.</p>
+      <ul v-else class="mt-3 pila">
+        <li v-for="s in sitios" :key="s.id" class="border-t border-borde pt-2">
+          <div v-if="sitioEditando === s.id" class="flex flex-wrap gap-2">
+            <input
+              v-model="sitioNombre"
+              class="campo min-w-0 flex-1"
+              type="text"
+              :aria-label="`Nombre de ${s.nombre}`"
+              @keyup.enter.prevent="guardarSitioEditado(s)"
+            />
+            <button type="button" class="boton-principal px-3 py-1.5 text-xs" @click="guardarSitioEditado(s)">Guardar</button>
+            <button type="button" class="boton-suave px-3 py-1.5 text-xs" @click="sitioEditando = ''; sitioNombre = ''">Cancelar</button>
+          </div>
+          <div v-else class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ s.nombre }}</span>
+            <button
+              type="button"
+              class="boton-suave px-3 py-1 text-xs"
+              :aria-label="`Editar ${s.nombre}`"
+              @click="sitioEditando = s.id; sitioNombre = s.nombre"
+            >Editar</button>
+            <button
+              type="button"
+              class="boton-peligro px-3 py-1 text-xs"
+              :aria-label="`Quitar ${s.nombre}`"
+              @click="quitarSitio(s)"
+            >Quitar</button>
+          </div>
+        </li>
+      </ul>
+
+      <label class="etiqueta mt-4" for="p-sitio">Añadir un sitio</label>
+      <div class="flex flex-wrap gap-3">
+        <input
+          id="p-sitio"
+          v-model="busqSitio.texto"
+          class="campo min-w-0 flex-1"
+          type="search"
+          placeholder="Valencia, plaza del Ayuntamiento…"
+          @keyup.enter.prevent="buscarSitioNuevo"
+        />
+        <button type="button" class="boton-suave" :disabled="busqSitio.buscando" @click="buscarSitioNuevo">
+          {{ busqSitio.buscando ? 'Buscando…' : 'Buscar lugar' }}
+        </button>
+      </div>
+      <p class="ayuda">Se busca en OpenStreetMap; elige uno de los resultados para añadirlo.</p>
+      <p v-if="busqSitio.error" class="mt-2 text-sm text-peligro">{{ busqSitio.error }}</p>
+      <ul v-if="busqSitio.resultados.length" class="mt-3 pila">
+        <li v-for="(r, i) in busqSitio.resultados" :key="i" class="border-t border-borde pt-2">
+          <button type="button" class="w-full text-left" @click="anyadirSitio(r)">
+            <span class="block text-sm text-texto break-words">{{ r.corto }}</span>
+            <span class="block text-xs text-tenue break-words">{{ r.nombre }}</span>
+          </button>
+        </li>
+      </ul>
+      <p v-else-if="busqSitio.buscado && !busqSitio.buscando" class="mt-2 text-sm text-tenue">
+        Ningún sitio con ese nombre. Prueba con la ciudad también.
+      </p>
+      <p v-if="sitiosError" class="mt-2 text-sm text-peligro">{{ sitiosError }}</p>
+      <p v-if="sitiosAviso" class="mt-2 text-sm text-exito">{{ sitiosAviso }}</p>
     </div>
   </section>
 </template>
