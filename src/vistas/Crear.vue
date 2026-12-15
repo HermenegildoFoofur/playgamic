@@ -5,6 +5,7 @@ import { rs, leerJson, escribirJson } from '../rs.js'
 import { nuevoId, guardarPartida } from '../partidas.js'
 import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
+import { miniaturaAvatar } from '../avatar.js'
 
 const router = useRouter()
 
@@ -163,6 +164,7 @@ async function crear() {
   const id = nuevoId()
   const direccion = rs.almacenes.usuario?.direccion || ''
   const nombre = perfilNombre.value || (direccion ? direccion.split('@')[0] : 'Anónimo')
+  const avatar = await miniaturaAvatar()
   try {
     await guardarPartida({
       id,
@@ -176,7 +178,7 @@ async function crear() {
       categorias: [...form.categorias],
       minimo: form.minimo,
       maximo: form.maximo,
-      apuntados: [nombre],
+      apuntados: [{ nombre, avatar }],
       anfitrion: nombre,
       direccionAnfitrion: direccion,
       notas: form.notas.trim(),

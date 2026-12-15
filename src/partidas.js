@@ -25,7 +25,17 @@ export function normalizar(p) {
     categorias: Array.isArray(p.categorias) ? p.categorias.map(String) : [],
     minimo: Number(p.minimo) || 1,
     maximo: Number(p.maximo) || 1,
-    apuntados: Array.isArray(p.apuntados) ? p.apuntados.map(String) : [],
+    apuntados: (Array.isArray(p.apuntados) ? p.apuntados : [])
+      .map((x) => {
+        if (typeof x === 'string') return { nombre: x, avatar: '' }
+        if (!x || typeof x !== 'object') return null
+        const nombre = String(x.nombre || '')
+        const avatar = typeof x.avatar === 'string' && x.avatar.startsWith('data:image/') && x.avatar.length <= 60000
+          ? x.avatar
+          : ''
+        return { nombre, avatar }
+      })
+      .filter((x) => x && x.nombre),
     anfitrion: String(p.anfitrion || ''),
     direccionAnfitrion: String(p.direccionAnfitrion || ''),
     notas: String(p.notas || ''),

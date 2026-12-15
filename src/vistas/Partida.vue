@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { estado, distanciaKm, formatearFecha, plazas } from '../estado.js'
 import { rs, leerJson } from '../rs.js'
 import { partidas, cargarPartidas, guardarPartida } from '../partidas.js'
+import { miniaturaAvatar } from '../avatar.js'
 
 const ruta = useRoute()
 const p = computed(() => partidas.find((x) => x.id === ruta.params.id))
@@ -15,6 +16,7 @@ const cargando = ref(true)
 const error = ref('')
 const guardando = ref(false)
 const miNombre = ref('Tú')
+const miAvatar = ref('')
 
 async function cargarPerfil() {
   if (!rs.almacenes.usuario?.token) return
@@ -27,9 +29,9 @@ async function cargarPerfil() {
 async function apuntarse() {
   if (!p.value || guardando.value) return
   const nombre = miNombre.value
-  const i = p.value.apuntados.indexOf(nombre)
+  const i = p.value.apuntados.findIndex((x) => x.nombre === nombre)
   if (i >= 0) p.value.apuntados.splice(i, 1)
-  else if (p.value.apuntados.length < p.value.maximo) p.value.apuntados.push(nombre)
+  else if (p.value.apuntados.length < p.value.maximo) p.value.apuntados.push({ nombre, avatar: miAvatar.value })
   else return
   guardando.value = true
   try {
@@ -45,6 +47,7 @@ async function apuntarse() {
 onMounted(async () => {
   await cargarPartidas()
   await cargarPerfil()
+  miAvatar.value = await miniaturaAvatar()
   cargando.value = false
 })
 </script>
@@ -79,17 +82,30 @@ onMounted(async () => {
       <h2 class="text-lg font-bold">Jugadores ({{ p.apuntados.length }} de {{ p.maximo }})</h2>
       <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <span v-for="n in p.apuntados" :key="n" class="pastilla" :class="{ 'pastilla-bien': n === miNombre }">{{ n }}</span>
+        <span
+          v-for="(j, i) in p.apuntados"
+          :key="i"
+          class="pastilla items-center gap-2 py-1 pl-1 pr-2.5 text-sm"
+          :class="{ 'pastilla-bien': j.nombre === miNombre }"
+        >
+          <img v-if="j.avatar" :src="j.avatar" alt="" class="size-7 rounded-full object-cover" />
+          <span
+            v-else
+            class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
+            aria-hidden="true"
+          >{{ j.nombre.charAt(0).toUpperCase() }}</span>
+          {{ j.nombre }}
+        </span>
         <span v-for="i in plazas(p)" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
       </div>
 
       <button
         class="mt-4 w-full sm:w-auto"
-        :class="p.apuntados.includes(miNombre) ? 'boton-suave' : 'boton-principal'"
-        :disabled="guardando || (!p.apuntados.includes(miNombre) && plazas(p) === 0)"
+        :class="p.apuntados.some((x) => x.nombre === miNombre) ? 'boton-suave' : 'boton-principal'"
+        :disabled="guardando || (!p.apuntados.some((x) => x.nombre === miNombre) && plazas(p) === 0)"
         @click="apuntarse"
       >
-        {{ p.apuntados.includes(miNombre) ? 'Quitarme de la partida' : (plazas(p) ? 'Me apunto' : 'Completa') }}
+        {{ p.apuntados.some((x) => x.nombre === miNombre) ? 'Quitarme de la partida' : (plazas(p) ? 'Me apunto' : 'Completa') }}
       </button>
       <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
       <p class="ayuda mt-2">Apuntarse guarda la partida en el almacén del servidor.</p>
