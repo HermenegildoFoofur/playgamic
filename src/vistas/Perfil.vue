@@ -69,6 +69,16 @@ function tiene(lista, id) {
   return lista.some((j) => j.id === id)
 }
 
+const enQuiero = (id) => juegos.quieroJugar.some((j) => j.id === id)
+
+// Poner un juego de "tengo" también en "quiero jugar" (o quitarlo de ahí).
+async function alternarQuiero(juego) {
+  const i = juegos.quieroJugar.findIndex((j) => j.id === juego.id)
+  if (i >= 0) juegos.quieroJugar.splice(i, 1)
+  else juegos.quieroJugar.push({ id: juego.id, nombre: juego.nombre, prioridad: 0 })
+  await guardarJuegos()
+}
+
 async function guardarJuegos() {
   try {
     await guardarJuegosNube({
@@ -503,7 +513,8 @@ onBeforeUnmount(() => {
     <div class="caja">
       <h2 class="text-lg font-bold">Juegos que tengo ({{ juegos.tengo.length }})</h2>
       <p class="ayuda">
-        El orden es tu prioridad: con ↑ ↓ subes o bajas un juego, y al crear una partida salen en este orden.
+        El orden es tu prioridad: con ↑ ↓ subes o bajas un juego, y al crear una partida salen en este orden. La
+        estrella lo pone también en "quiero jugar" (puedes tenerlo en las dos listas).
       </p>
       <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">Todavía no has añadido ninguno.</p>
       <div v-else class="mt-3 flex flex-wrap gap-2">
@@ -525,10 +536,24 @@ onBeforeUnmount(() => {
           >↓</button>
           <button
             type="button"
-            class="ml-1 text-peligro"
+            class="text-peligro"
             :aria-label="`Quitar ${j.nombre}`"
             @click="quitar('tengo', j.id)"
           >×</button>
+          <button
+            type="button"
+            :class="enQuiero(j.id) ? 'text-acento' : 'text-tenue'"
+            :aria-label="enQuiero(j.id) ? `Quitar ${j.nombre} de quiero jugar` : `Poner ${j.nombre} en quiero jugar`"
+            :title="enQuiero(j.id) ? 'Está en quiero jugar (pulsa para quitarlo)' : 'Poner también en quiero jugar'"
+            @click="alternarQuiero(j)"
+          >
+            <svg v-if="enQuiero(j.id)" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
+            </svg>
+            <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
+            </svg>
+          </button>
         </span>
       </div>
     </div>
