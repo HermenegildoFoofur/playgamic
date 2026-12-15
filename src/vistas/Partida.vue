@@ -1,0 +1,68 @@
+<script setup>
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { estado, partidas, distanciaKm, formatearFecha, plazas } from '../estado.js'
+
+const ruta = useRoute()
+const p = computed(() => partidas.find((x) => x.id === ruta.params.id))
+const distancia = computed(() =>
+  p.value ? distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.value.lat, p.value.lng) : 0
+)
+
+function apuntarse() {
+  if (!p.value) return
+  const i = p.value.apuntados.indexOf('Tú')
+  if (i >= 0) p.value.apuntados.splice(i, 1)
+  else if (p.value.apuntados.length < p.value.maximo) p.value.apuntados.push('Tú')
+}
+</script>
+
+<template>
+  <section v-if="p" class="pila-ancha">
+    <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
+
+    <article class="caja">
+      <h1 class="text-2xl font-bold">{{ p.titulo }}</h1>
+      <p class="mt-2 text-texto">
+        <strong>{{ formatearFecha(p.fecha) }}</strong> a las {{ p.hora }}
+      </p>
+      <p class="text-sm text-tenue">
+        {{ p.lugar }} · <span class="font-mono">{{ distancia.toFixed(1).replace('.', ',') }} km</span> de {{ estado.ubicacion.nombre }}
+      </p>
+
+      <div class="mt-3 flex flex-wrap gap-1.5">
+        <span v-for="j in p.juegos" :key="j.id" class="pastilla">{{ j.nombre }}</span>
+        <span v-for="c in p.categorias" :key="c" class="pastilla">{{ c }}</span>
+      </div>
+
+      <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
+      <p class="mt-3 text-xs text-tenue">
+        Organiza {{ p.anfitrion }} ({{ p.direccionAnfitrion }})
+      </p>
+    </article>
+
+    <article class="caja">
+      <h2 class="text-lg font-bold">Jugadores ({{ p.apuntados.length }} de {{ p.maximo }})</h2>
+      <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <span v-for="n in p.apuntados" :key="n" class="pastilla" :class="{ 'pastilla-bien': n === 'Tú' }">{{ n }}</span>
+        <span v-for="i in plazas(p)" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
+      </div>
+
+      <button
+        class="mt-4 w-full sm:w-auto"
+        :class="p.apuntados.includes('Tú') ? 'boton-suave' : 'boton-principal'"
+        :disabled="!p.apuntados.includes('Tú') && plazas(p) === 0"
+        @click="apuntarse"
+      >
+        {{ p.apuntados.includes('Tú') ? 'Quitarme de la partida' : (plazas(p) ? 'Me apunto' : 'Completa') }}
+      </button>
+      <p class="ayuda mt-2">Por ahora es una demostración: al apuntarte solo cambia esta pestaña.</p>
+    </article>
+  </section>
+
+  <section v-else class="caja text-center">
+    <p class="text-sm text-tenue">Esa partida ya no existe.</p>
+    <RouterLink to="/" class="boton-principal mt-3">Ver las partidas</RouterLink>
+  </section>
+</template>

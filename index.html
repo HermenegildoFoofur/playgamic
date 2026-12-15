@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Playgamic · partidas de juegos de mesa cerca de ti</title>
+    <meta name="description" content="Busca y crea partidas de juegos de mesa cerca de ti. Perfil y datos en tu propio remoteStorage." />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#007aff" />
+    <script>
+      // Tema antes de pintar, para que no parpadee (en Pages no hay servidor que lo inyecte).
+      ;(function () {
+        try {
+          var g = localStorage.getItem('playgamic:tema')
+          var o = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          document.documentElement.setAttribute('data-theme', g || o)
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

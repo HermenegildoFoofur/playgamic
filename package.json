@@ -1,0 +1,23 @@
+{
+  "name": "playgamic",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Buscar y crear partidas de juegos de mesa cerca de ti. Datos en tu remoteStorage.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.11",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "tailwindcss": "^4.1.11",
+    "vite": "^7.0.4"
+  }
+}
