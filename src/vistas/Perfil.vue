@@ -1,6 +1,10 @@
 <script setup>
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado } from '../estado.js'
+import { rs } from '../rs.js'
+
+const conectado = computed(() => Boolean(rs.almacenes.usuario?.token))
 </script>
 
 <template>
@@ -8,16 +12,19 @@ import { estado } from '../estado.js'
     <div class="caja">
       <h1 class="text-xl font-bold">Tu perfil</h1>
 
-      <div v-if="!estado.usuario.conectado" class="mt-3">
-        <p class="text-sm">
-          Sin conectar. Tu perfil vive en tu propio remoteStorage: no hay base de datos nuestra.
-        </p>
-        <p class="ayuda mt-1">La conexión con la dirección <span class="mono">usuario@servidor</span> llega en el paso 2.</p>
-        <RouterLink to="/ajustes" class="boton-principal mt-3">Ir a Ajustes</RouterLink>
+      <div v-if="!conectado" class="mt-3">
+        <p class="text-sm">Sin almacén de usuario conectado.</p>
+        <RouterLink to="/conectar" class="boton-principal mt-3">Conectar almacenes</RouterLink>
       </div>
 
-      <div v-else class="mt-3">
-        <p class="text-sm"><strong>{{ estado.usuario.nick }}</strong> · <span class="mono">{{ estado.usuario.direccion }}</span></p>
+      <div v-else class="mt-3 pila">
+        <p class="text-sm">
+          <span class="mono">{{ rs.almacenes.usuario.direccion }}</span>
+        </p>
+        <p class="ayuda">
+          Tu perfil se guardará en <span class="mono">playgamic/perfil.json</span> de este almacén cuando publiques
+          juegos o preferencias.
+        </p>
       </div>
     </div>
 

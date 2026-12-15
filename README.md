@@ -5,8 +5,23 @@ pero sin base de datos central: el perfil de cada persona vive en su propio
 [remoteStorage](https://remotestorage.io/) y las partidas se publican en la
 carpeta pública de su almacén, donde las lee el índice que cada cual elija.
 
-Estado: **paso 1**, esqueleto de la interfaz con datos de ejemplo. Todavía no
-hay conexión con remoteStorage ni con BoardGameGeek.
+Estado: **paso 2**, esqueleto de la interfaz con datos de ejemplo y asistente de
+conexión con remoteStorage (almacén del usuario y almacén del servidor). Todavía
+no se usan los almacenes para datos reales ni hay conexión con BoardGameGeek.
+
+## Conexión con remoteStorage
+
+Al entrar sin almacenes configurados, la app pide dos direcciones:
+
+1. **Almacén del usuario** (`usuario@servidor`): ahí vivirá el perfil.
+2. **Almacén del servidor** (por defecto `playgamic@remotestorage.eines.net`): ahí se publican las partidas.
+
+Para cada uno se descubre el servidor con WebFinger (`/.well-known/webfinger`),
+se pide permiso con *authorization code* + PKCE (S256) para la carpeta
+`playgamic` y la app muestra el enlace que hay que abrir en el mismo navegador
+para concederlo. La contraseña se escribe en la página del servidor, nunca aquí.
+El token se guarda en `localStorage` por almacén y se puede retirar en Ajustes o
+en el panel del servidor.
 
 ## Cómo se compila y publica
 

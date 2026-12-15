@@ -23,7 +23,6 @@ export const estado = reactive({
     ],
   },
   ajustes: {
-    servidorPartidas: 'playgamic@remotestorage.eines.net',
     bgg: 'sin-conectar',
   },
 })

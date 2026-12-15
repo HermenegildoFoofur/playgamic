@@ -1,0 +1,303 @@
+import { reactive } from 'vue'
+
+// Cliente mínimo de remoteStorage para la app: descubrimiento por WebFinger,
+// permiso con authorization code + PKCE (S256), y lectura/escritura de documentos.
+// El token se guarda por almacén en localStorage; la contraseña nunca pasa por aquí.
+
+const CLAVE_ALMACENES = 'playgamic:almacenes'
+const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
+
+export const SCOPE = 'playgamic:rw'
+export const SERVIDOR_POR_DEFECTO = 'playgamic@remotestorage.eines.net'
+export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servidor' }
+
+export const rs = reactive({
+  almacenes: { usuario: null, servidor: null },
+  pendiente: null,
+  retorno: null, // { ambito, ok, mensaje } del último permiso canjeado
+})
+
+function baseApp() {
+  return `${location.origin}${import.meta.env.BASE_URL}`
+}
+
+export function cargar() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_ALMACENES) || 'null')
+    if (g && typeof g === 'object') {
+      rs.almacenes.usuario = g.usuario && g.usuario.token ? g.usuario : null
+      rs.almacenes.servidor = g.servidor && g.servidor.token ? g.servidor : null
+    }
+  } catch (e) { /* datos corruptos: se empieza limpio */ }
+  try {
+    const p = JSON.parse(localStorage.getItem(CLAVE_PENDIENTE) || 'null')
+    rs.pendiente = p && p.state ? p : null
+  } catch (e) { rs.pendiente = null }
+}
+
+export function guardar() {
+  try {
+    localStorage.setItem(CLAVE_ALMACENES, JSON.stringify(rs.almacenes))
+  } catch (e) { /* sin almacenamiento */ }
+}
+
+export function configurado() {
+  return Boolean(rs.almacenes.usuario?.token && rs.almacenes.servidor?.token)
+}
+
+export function desconectar(ambito) {
+  if (rs.pendiente && rs.pendiente.ambito === ambito) {
+    rs.pendiente = null
+    try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
+  }
+  rs.almacenes[ambito] = null
+  guardar()
+}
+
+// ---------------------------------------------------------------- utilidades
+
+function b64url(bytes) {
+  let s = ''
+  for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b)
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function azar(n) {
+  const b = new Uint8Array(n)
+  crypto.getRandomValues(b)
+  return b64url(b)
+}
+
+async function retoPkce(verifier) {
+  const datos = new TextEncoder().encode(verifier)
+  const huella = await crypto.subtle.digest('SHA-256', datos)
+  return b64url(huella)
+}
+
+// ---------------------------------------------------------------- descubrir
+
+export async function descubrir(direccion) {
+  const d = String(direccion || '').trim().toLowerCase()
+  const m = /^([a-z0-9._+-]+)@([a-z0-9.-]+)$/.exec(d)
+  if (!m) throw new Error('Escribe la dirección como usuario@servidor')
+  const [, usuario, host] = m
+  if (host.includes('..') || host.startsWith('.') || host.endsWith('.')) {
+    throw new Error('Ese servidor no parece una dirección válida')
+  }
+  let r
+  try {
+    r = await fetch(
+      `https://${host}/.well-known/webfinger?resource=${encodeURIComponent(`acct:${usuario}@${host}`)}`,
+      { headers: { Accept: 'application/jrd+json' } },
+    )
+  } catch (e) {
+    throw new Error(`No se puede contactar con ${host}`)
+  }
+  if (r.status === 404) throw new Error(`${d} no existe en ese servidor`)
+  if (!r.ok) throw new Error(`${host} respondió ${r.status}`)
+  let j
+  try { j = await r.json() } catch (e) { throw new Error(`${host} no ha devuelto un descubrimiento válido`) }
+  const enlace = (j.links || []).find((l) => l && String(l.rel).toLowerCase() === 'remotestorage')
+  if (!enlace || !enlace.href) throw new Error(`${d} no es una dirección de remoteStorage`)
+  const props = enlace.properties || {}
+  const auth = props['auth-endpoint'] || props['http://tools.ietf.org/html/rfc6749#section-4.2']
+  if (!auth) throw new Error('El servidor no anuncia dónde se pide el permiso')
+  return {
+    direccion: d,
+    usuario,
+    host,
+    href: String(enlace.href).replace(/\/+$/, ''),
+    auth: String(auth).replace(/\/+$/, ''),
+  }
+}
+
+// ---------------------------------------------------------------- permiso
+
+export async function prepararPermiso(direccion, ambito) {
+  const s = await descubrir(direccion)
+  const verifier = azar(32)
+  const challenge = await retoPkce(verifier)
+  const state = azar(16)
+  const redirectUri = baseApp()
+  const u = new URL(s.auth)
+  u.searchParams.set('response_type', 'code')
+  u.searchParams.set('client_id', redirectUri)
+  u.searchParams.set('redirect_uri', redirectUri)
+  u.searchParams.set('scope', SCOPE)
+  u.searchParams.set('state', state)
+  u.searchParams.set('code_challenge', challenge)
+  u.searchParams.set('code_challenge_method', 'S256')
+
+  const pendiente = {
+    ambito,
+    direccion: s.direccion,
+    href: s.href,
+    auth: s.auth,
+    tokenEndpoint: s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
+    verifier,
+    state,
+    scope: SCOPE,
+    redirectUri,
+    clientId: redirectUri,
+    authorize: u.toString(),
+    creado: Date.now(),
+  }
+  rs.pendiente = pendiente
+  try { localStorage.setItem(CLAVE_PENDIENTE, JSON.stringify(pendiente)) } catch (e) { /* sin almacenamiento */ }
+  return pendiente
+}
+
+// Al volver del servidor con ?code=&state=: canjea el código por un token y
+// guarda el almacén. Se llama una vez al arrancar, antes de montar Vue.
+export async function procesarRetorno() {
+  const u = new URL(location.href)
+  const code = u.searchParams.get('code')
+  const state = u.searchParams.get('state')
+  const error = u.searchParams.get('error')
+  if (!code && !error) return
+
+  u.searchParams.delete('code')
+  u.searchParams.delete('state')
+  u.searchParams.delete('error')
+  history.replaceState(null, '', u.pathname + u.search + u.hash)
+
+  const pend = rs.pendiente
+  if (error) {
+    rs.retorno = { ambito: pend?.ambito || null, ok: false, mensaje: `El servidor ha rechazado el permiso (${error}).` }
+    return
+  }
+  if (!pend || pend.state !== state) {
+    rs.retorno = {
+      ambito: null, ok: false,
+      mensaje: 'El permiso se pidió en otro navegador o ha caducado. Genera el enlace otra vez aquí.',
+    }
+    return
+  }
+
+  try {
+    const cuerpo = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      code_verifier: pend.verifier,
+      client_id: pend.clientId,
+      redirect_uri: pend.redirectUri,
+    })
+    const r = await fetch(pend.tokenEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: cuerpo,
+    })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok || !j.access_token) {
+      throw new Error(j.error_description || j.error || `el servidor respondió ${r.status}`)
+    }
+    const almacen = {
+      direccion: pend.direccion,
+      href: pend.href,
+      auth: pend.auth,
+      tokenEndpoint: pend.tokenEndpoint,
+      token: j.access_token,
+      scope: j.scope || pend.scope,
+      conectado: new Date().toISOString(),
+    }
+    rs.almacenes[pend.ambito] = almacen
+    guardar()
+
+    // Un permiso guardado no prueba que el almacén responda: se prueba de verdad.
+    const prueba = await probarAlmacen(pend.ambito)
+    if (!prueba.ok) {
+      rs.almacenes[pend.ambito] = null
+      guardar()
+      throw new Error(`el permiso se concedió pero el almacén no responde (${prueba.motivo})`)
+    }
+
+    rs.pendiente = null
+    try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
+    rs.retorno = {
+      ambito: pend.ambito, ok: true,
+      mensaje: `Permiso concedido para ${pend.direccion}.`,
+    }
+  } catch (e) {
+    rs.retorno = {
+      ambito: pend.ambito, ok: false,
+      mensaje: `No se ha podido canjear el permiso: ${e.message || 'error desconocido'}.`,
+    }
+  }
+}
+
+// ---------------------------------------------------------------- leer y escribir
+
+async function pedir(ambito, metodo, ruta, { cuerpo, tipo, ifMatch, ifNoneMatch, aceptar } = {}) {
+  const a = rs.almacenes[ambito]
+  if (!a?.token) throw new Error(`${NOMBRES[ambito]} no está conectado`)
+  const limpia = String(ruta).replace(/^\/+/, '').replace(/\/{2,}/g, '/')
+  const cabeceras = { Authorization: `Bearer ${a.token}` }
+  if (tipo) cabeceras['Content-Type'] = tipo
+  if (aceptar) cabeceras.Accept = aceptar
+  if (ifMatch) cabeceras['If-Match'] = ifMatch
+  if (ifNoneMatch) cabeceras['If-None-Match'] = ifNoneMatch
+  return fetch(`${a.href}/${limpia}`, { method: metodo, headers: cabeceras, body: cuerpo })
+}
+
+// GET al almacén que no depende de que existan documentos: comprueba credencial
+// y servidor. 404 en la raíz es un almacén vacío, no un fallo de permiso.
+export async function probarAlmacen(ambito) {
+  try {
+    const r = await pedir(ambito, 'GET', '', { aceptar: 'application/ld+json' })
+    if (r.ok) return { ok: true, estado: r.status }
+    if (r.status === 404) return { ok: true, estado: r.status, vacio: true }
+    let detalle = ''
+    try { detalle = (await r.json()).error || '' } catch (e) { /* sin cuerpo */ }
+    return { ok: false, estado: r.status, motivo: detalle ? `HTTP ${r.status}: ${detalle}` : `HTTP ${r.status}` }
+  } catch (e) {
+    return { ok: false, motivo: 'sin conexión' }
+  }
+}
+
+// Listado de carpeta: devuelve { items: { nombre: { ETag, 'Content-Type', 'Content-Length' } } }.
+// 404 significa carpeta vacía o que aún no existe: { items: {} }.
+export async function listar(ambito, carpeta) {
+  const ruta = String(carpeta || '').replace(/^\/+/, '').replace(/\/?$/, '/')
+  const r = await pedir(ambito, 'GET', ruta, { aceptar: 'application/ld+json' })
+  if (r.status === 404) return {}
+  if (!r.ok) throw new Error(`no se puede listar ${ruta || 'el almacén'} (HTTP ${r.status})`)
+  const cuerpo = await r.json()
+  return cuerpo.items || cuerpo || {}
+}
+
+// Lee un JSON. Devuelve { documento: null } si no existe.
+export async function leerJson(ambito, ruta) {
+  const r = await pedir(ambito, 'GET', ruta)
+  if (r.status === 404) return { documento: null, etag: null }
+  if (!r.ok) throw new Error(`no se puede leer ${ruta} (HTTP ${r.status})`)
+  const etag = r.headers.get('ETag')
+  let documento = null
+  try { documento = await r.json() } catch (e) { throw new Error(`${ruta} no contiene JSON válido`) }
+  return { documento, etag }
+}
+
+export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMatch } = {}) {
+  const r = await pedir(ambito, 'PUT', ruta, {
+    cuerpo: JSON.stringify(documento, null, 2),
+    tipo: 'application/json',
+    ifMatch,
+    ifNoneMatch,
+  })
+  if (r.status === 412) throw new Error('el documento ha cambiado mientras tanto (412)')
+  if (!r.ok) {
+    let detalle = ''
+    try {
+      const j = await r.json()
+      detalle = j.detalle || j.error || ''
+    } catch (e) { /* sin cuerpo */ }
+    throw new Error(`no se puede guardar ${ruta} (HTTP ${r.status}${detalle ? ': ' + detalle : ''})`)
+  }
+  return { etag: r.headers.get('ETag') }
+}
+
+export async function borrar(ambito, ruta) {
+  const r = await pedir(ambito, 'DELETE', ruta)
+  if (r.status === 404) return { borrado: false }
+  if (!r.ok) throw new Error(`no se puede borrar ${ruta} (HTTP ${r.status})`)
+  return { borrado: true }
+}

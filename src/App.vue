@@ -1,8 +1,10 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
+import { configurado } from './rs.js'
 
 const base = import.meta.env.BASE_URL
+const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 
 function cambiarTema() {
@@ -49,7 +51,7 @@ const secciones = [
           </svg>
         </button>
 
-        <nav class="flex w-full gap-2 overflow-x-auto pb-0.5 sm:w-auto sm:overflow-visible">
+        <nav v-if="listo" class="flex w-full gap-2 overflow-x-auto pb-0.5 sm:w-auto sm:overflow-visible">
           <RouterLink
             v-for="s in secciones"
             :key="s.a"
@@ -66,7 +68,7 @@ const secciones = [
     </main>
 
     <footer class="mx-auto max-w-3xl px-4 pb-8 text-xs text-tenue">
-      Playgamic v0.1.0 · datos de ejemplo, sin conexión todavía · software libre (AGPL-3.0)
+      Playgamic v0.3.0 · software libre (AGPL-3.0)
     </footer>
   </div>
 </template>
