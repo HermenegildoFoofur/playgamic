@@ -320,29 +320,31 @@ onMounted(() => {
           <li
             v-for="j in resultadosBgg"
             :key="j.id"
-            class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-borde pt-2"
+            class="border-t border-borde pt-2 pb-1"
           >
-            <span class="min-w-0 flex-1 text-sm break-words">
+            <p class="text-sm text-texto break-words">
               {{ j.nombre }}<span v-if="j.anio" class="text-tenue"> ({{ j.anio }})</span>
-            </span>
-            <button
-              type="button"
-              class="boton-suave px-2 py-1 text-xs"
-              :disabled="estaEn(misJuegos.tengo, j.id)"
-              @click="anyadirAColeccion('tengo', j)"
-            >{{ estaEn(misJuegos.tengo, j.id) ? 'En mi colección' : '+ Tengo' }}</button>
-            <button
-              type="button"
-              class="boton-suave px-2 py-1 text-xs"
-              :disabled="estaEn(misJuegos.quieroJugar, j.id)"
-              @click="anyadirAColeccion('quieroJugar', j)"
-            >{{ estaEn(misJuegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
-            <button
-              type="button"
-              class="boton-suave px-2 py-1 text-xs"
-              :disabled="estaEn(misJuegos.noQuieroJugar, j.id)"
-              @click="anyadirAColeccion('noQuieroJugar', j)"
-            >{{ estaEn(misJuegos.noQuieroJugar, j.id) ? 'Ya está' : '+ No quiero' }}</button>
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="boton-suave px-3 py-1 text-xs"
+                :disabled="estaEn(misJuegos.tengo, j.id)"
+                @click="anyadirAColeccion('tengo', j)"
+              >{{ estaEn(misJuegos.tengo, j.id) ? 'En mi colección' : '+ Tengo' }}</button>
+              <button
+                type="button"
+                class="boton-suave px-3 py-1 text-xs"
+                :disabled="estaEn(misJuegos.quieroJugar, j.id)"
+                @click="anyadirAColeccion('quieroJugar', j)"
+              >{{ estaEn(misJuegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
+              <button
+                type="button"
+                class="boton-suave px-3 py-1 text-xs"
+                :disabled="estaEn(misJuegos.noQuieroJugar, j.id)"
+                @click="anyadirAColeccion('noQuieroJugar', j)"
+              >{{ estaEn(misJuegos.noQuieroJugar, j.id) ? 'Ya está' : '+ No quiero' }}</button>
+            </div>
           </li>
         </ul>
       </div>

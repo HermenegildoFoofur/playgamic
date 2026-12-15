@@ -432,29 +432,31 @@ onBeforeUnmount(() => {
           <li
             v-for="j in resultadosBgg"
             :key="j.id"
-            class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-borde pt-2"
+            class="border-t border-borde pt-2 pb-1"
           >
-            <span class="min-w-0 flex-1 text-sm break-words">
+            <p class="text-sm text-texto break-words">
               {{ j.nombre }}<span v-if="j.anio" class="text-tenue"> ({{ j.anio }})</span>
-            </span>
-            <button
-              type="button"
-              class="boton-suave px-2 py-1 text-xs"
-              :disabled="tiene(juegos.tengo, j.id)"
-              @click="anyadir('tengo', j)"
-            >{{ tiene(juegos.tengo, j.id) ? 'Ya lo tienes' : '+ Lo tengo' }}</button>
-            <button
-              type="button"
-              class="boton-suave px-2 py-1 text-xs"
-              :disabled="tiene(juegos.quieroJugar, j.id)"
-              @click="anyadir('quieroJugar', j)"
-            >{{ tiene(juegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
-            <button
-              type="button"
-              class="boton-suave px-2 py-1 text-xs"
-              :disabled="tiene(juegos.noQuieroJugar, j.id)"
-              @click="anyadir('noQuieroJugar', j)"
-            >{{ tiene(juegos.noQuieroJugar, j.id) ? 'Ya está' : '+ No quiero' }}</button>
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="boton-suave px-3 py-1 text-xs"
+                :disabled="tiene(juegos.tengo, j.id)"
+                @click="anyadir('tengo', j)"
+              >{{ tiene(juegos.tengo, j.id) ? 'Ya lo tienes' : '+ Lo tengo' }}</button>
+              <button
+                type="button"
+                class="boton-suave px-3 py-1 text-xs"
+                :disabled="tiene(juegos.quieroJugar, j.id)"
+                @click="anyadir('quieroJugar', j)"
+              >{{ tiene(juegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
+              <button
+                type="button"
+                class="boton-suave px-3 py-1 text-xs"
+                :disabled="tiene(juegos.noQuieroJugar, j.id)"
+                @click="anyadir('noQuieroJugar', j)"
+              >{{ tiene(juegos.noQuieroJugar, j.id) ? 'Ya está' : '+ No quiero' }}</button>
+            </div>
           </li>
         </ul>
         <p v-else-if="buscado && !buscandoBgg" class="mt-2 text-sm text-tenue">
