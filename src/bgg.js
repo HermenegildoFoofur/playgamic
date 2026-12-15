@@ -1,17 +1,17 @@
 import { reactive } from 'vue'
-import { rs, leerJson, escribirJson } from './rs.js'
+import { rs, leerTexto, escribirJson, listar } from './rs.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
 // La credencial vive en el almacén del servidor (playgamic/bgg.json), no en el
 // repo: cualquiera con permiso sobre ese almacén la lee, es el precio de no
 // tener servidor propio. Si se filtra, se regenera en BGG y se cambia aquí.
 
-const RUTA_BGG = 'playgamic/bgg.json'
 const BASE = 'https://boardgamegeek.com/xmlapi2/'
 
 export const bgg = reactive({
   cargado: false,
   token: '',
+  ruta: '',
   error: '',
   probando: false,
   prueba: '',
@@ -21,16 +21,69 @@ export function tokenConfigurado() {
   return Boolean(bgg.token)
 }
 
+// Saca el token venga como venga: {"token": "..."}, {"access_token": "..."},
+// "Bearer ..." o un texto pelado con el token.
+function extraerToken(texto) {
+  const t = String(texto ?? '').trim()
+  if (!t) return ''
+  let valor = t
+  if (t.startsWith('{') || t.startsWith('"')) {
+    try { valor = JSON.parse(t) } catch (e) { valor = t }
+  }
+  if (typeof valor === 'string') {
+    const s = valor.trim().replace(/^Bearer\s+/i, '')
+    return /^[A-Za-z0-9._~+/=-]{12,}$/.test(s) ? s : ''
+  }
+  if (valor && typeof valor === 'object') {
+    for (const k of ['token', 'access_token', 'bgg_token', 'bggToken', 'api_key', 'apikey', 'api_token', 'key']) {
+      const v = valor[k]
+      if (typeof v === 'string' && v.trim()) return v.trim().replace(/^Bearer\s+/i, '')
+    }
+    if (valor.bgg) return extraerToken(JSON.stringify(valor.bgg))
+  }
+  return ''
+}
+
+const RUTA_BGG = 'playgamic/bgg.json'
+
+async function buscarTokenEnAlmacen() {
+  // 1. La ruta que escribe la app.
+  try {
+    const t = await leerTexto('servidor', RUTA_BGG)
+    const token = extraerToken(t)
+    if (token) return { token, ruta: RUTA_BGG }
+  } catch (e) { /* seguimos buscando */ }
+
+  // 2. Cualquier documento de playgamic/ que parezca la credencial (por si se
+  //    subió desde el panel de RemoteMongo con otro nombre).
+  const mirar = (items) => Object.keys(items || {}).filter((n) => /bgg|token|credencial|api/i.test(n))
+  try {
+    const items = await listar('servidor', 'playgamic')
+    for (const nombre of mirar(items)) {
+      try {
+        const t = await leerTexto('servidor', `playgamic/${nombre}`)
+        const token = extraerToken(t)
+        if (token) return { token, ruta: `playgamic/${nombre}` }
+      } catch (e) { /* siguiente */ }
+    }
+  } catch (e) { /* carpeta ilegible o vacía */ }
+  return { token: '', ruta: '' }
+}
+
 export async function cargarCredencial() {
   if (!rs.almacenes.servidor?.token) {
     bgg.cargado = true
     bgg.token = ''
+    bgg.ruta = ''
     return
   }
   try {
-    const { documento } = await leerJson('servidor', RUTA_BGG)
-    bgg.token = String(documento?.token || '')
-    bgg.error = ''
+    const { token, ruta } = await buscarTokenEnAlmacen()
+    bgg.token = token
+    bgg.ruta = ruta
+    bgg.error = token
+      ? ''
+      : 'No hay ningún token de BGG en el almacén del servidor: guárdalo aquí abajo (queda en playgamic/bgg.json).'
   } catch (e) {
     bgg.error = `No se ha podido leer la credencial de BGG: ${e.message || 'error desconocido'}.`
   } finally {
@@ -43,6 +96,7 @@ export async function guardarToken(token) {
   if (!limpio) throw new Error('El token está vacío.')
   await escribirJson('servidor', RUTA_BGG, { v: 1, token: limpio, actualizado: new Date().toISOString() })
   bgg.token = limpio
+  bgg.ruta = RUTA_BGG
   bgg.prueba = ''
   bgg.error = ''
 }

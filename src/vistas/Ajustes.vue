@@ -132,6 +132,9 @@ function quitar(ambito) {
           </span>
           <span v-if="bgg.token" class="mono ml-2">…{{ bgg.token.slice(-4) }}</span>
         </p>
+        <p v-if="bgg.token && bgg.ruta" class="ayuda mt-1">
+          Leído de <span class="mono">{{ bgg.ruta }}</span> en el almacén del servidor.
+        </p>
         <p v-if="bgg.error" class="mt-2 text-sm text-peligro">{{ bgg.error }}</p>
 
         <label class="etiqueta mt-3" for="bgg-token">Token de la API de BGG</label>

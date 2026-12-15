@@ -303,6 +303,14 @@ export async function borrar(ambito, ruta) {
   return { borrado: true }
 }
 
+// Texto tal cual (para credenciales guardadas como texto plano o JSON).
+export async function leerTexto(ambito, ruta) {
+  const r = await pedir(ambito, 'GET', ruta)
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error(`no se puede leer ${ruta} (HTTP ${r.status})`)
+  return r.text()
+}
+
 // Ficheros binarios (avatar, imágenes). Devuelven un Blob o null si no existen.
 export async function leerBinario(ambito, ruta) {
   const r = await pedir(ambito, 'GET', ruta)
