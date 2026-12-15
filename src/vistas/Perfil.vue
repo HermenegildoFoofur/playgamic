@@ -99,6 +99,11 @@ async function importarColeccion() {
   importandoBgg.value = true
   try {
     const lista = await coleccionBgg(usuarioBgg.value)
+    if (!lista.length) {
+      bggAviso.value = ''
+      bggError.value = `BGG no devuelve ningún juego para "${usuarioBgg.value.trim()}". Revisa que sea tu nombre de usuario (no tu correo) y que tu colección sea pública.`
+      return
+    }
     let nuevos = 0
     for (const j of lista) {
       if (!tiene(juegos.tengo, j.id)) {
@@ -436,7 +441,7 @@ onBeforeUnmount(() => {
             id="bgg-usuario"
             v-model="usuarioBgg"
             class="campo min-w-0 flex-1"
-            placeholder="tu usuario en BoardGameGeek"
+            placeholder="nombre de usuario en BoardGameGeek"
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
@@ -449,7 +454,10 @@ onBeforeUnmount(() => {
             @click="importarColeccion"
           >{{ importandoBgg ? 'Importando…' : 'Importar colección' }}</button>
         </div>
-        <p class="ayuda mt-1">Tu colección en BGG tiene que ser pública. Se añaden a "Juegos que tengo".</p>
+        <p class="ayuda mt-1">
+          Tu nombre de usuario de BGG (el que aparece en boardgamegeek.com/user/…), no tu correo. Tu colección tiene
+          que ser pública. Se añaden a "Juegos que tengo".
+        </p>
       </template>
 
       <p v-if="bggError" class="mt-3 text-sm text-peligro">{{ bggError }}</p>

@@ -145,17 +145,26 @@ export async function ficha(ids) {
 // Colección pública de una persona. BGG prepara el XML en segundo plano: la
 // primera respuesta suele ser 202 y hay que reintentar.
 export async function coleccion(usuario, { intentos = 8, espera = 2500 } = {}) {
-  const u = String(usuario || '').trim()
+  const u = String(usuario || '').trim().replace(/^@+/, '')
   if (!u) throw new Error('Escribe tu usuario de BoardGameGeek.')
+  if (u.includes('@')) {
+    throw new Error('Eso parece un correo. El campo pide tu nombre de usuario de BoardGameGeek (el que sale en boardgamegeek.com/user/tunombre), no el email con el que entras.')
+  }
   for (let i = 0; i < intentos; i++) {
     const r = await peticion('collection', { username: u, own: 1 }, { ttl: 3600000 })
     if (r.esperando) {
       await new Promise((ok) => setTimeout(ok, espera))
       continue
     }
+    const raiz = r.xml.documentElement
+    const error = r.xml.querySelector('error message, errors message')?.textContent?.trim() || ''
+    if (error || raiz?.tagName === 'errors') {
+      throw new Error(`BGG no puede leer la colección de "${u}"${error ? `: ${error}` : ''}. Revisa el nombre de usuario y que la colección sea pública.`)
+    }
     const items = [...r.xml.querySelectorAll('item')]
-    if (!items.length && r.xml.querySelector('errors')) {
-      throw new Error(`BGG no encuentra la colección de "${u}". ¿Está pública?`)
+    const total = Number(raiz?.getAttribute('total') || 0)
+    if (!items.length && total > 0) {
+      throw new Error('BGG sigue preparando la colección; prueba otra vez en unos segundos.')
     }
     return items.map((item) => ({
       id: Number(item.getAttribute('objectid')),
