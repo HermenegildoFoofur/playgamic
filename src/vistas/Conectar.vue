@@ -50,6 +50,10 @@ async function generar(ambito) {
       : 'Escribe la dirección del almacén del servidor.'
     return
   }
+  if (ambito === 'usuario' && dir === SERVIDOR_POR_DEFECTO.toLowerCase()) {
+    errores.usuario = 'Esa es la cuenta del almacén del servidor por defecto y no se puede usar como almacén personal. Usa tu propia cuenta.'
+    return
+  }
   generando[ambito] = true
   try {
     await prepararPermiso(dir, ambito)
