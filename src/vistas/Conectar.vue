@@ -8,7 +8,7 @@ import {
 const router = useRouter()
 
 const direccion = reactive({
-  usuario: rs.almacenes.usuario?.direccion || '',
+  usuario: rs.almacenes.usuario?.direccion || rs.usuarioSugerido || '',
   servidor: rs.almacenes.servidor?.direccion || '',
 })
 const errores = reactive({ usuario: '', servidor: '' })
@@ -220,6 +220,11 @@ function entrar() {
                 spellcheck="false"
                 @keyup.enter="generar('usuario')"
               />
+              <p v-if="rs.usuarioSugerido" class="ayuda mt-1">
+                Según el permiso que acabas de dar en el servidor, has entrado como
+                <span class="mono">{{ rs.usuarioSugerido }}</span>; ya está puesto como tu usuario. Cámbialo si tu
+                almacén es otro.
+              </p>
               <p v-if="hostServidor" class="ayuda mt-1">
                 <template v-if="direccionUsuarioFinal">Se conectará <span class="mono">{{ direccionUsuarioFinal }}</span>.</template>
                 <template v-else>Escribe solo tu usuario y se completará con <span class="mono">{{ hostServidor }}</span>.</template>

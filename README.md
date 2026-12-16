@@ -76,7 +76,7 @@ Al entrar sin almacenes configurados, la app pide dos direcciones:
 
 1. **Almacén del usuario** (`usuario@servidor`): ahí vivirá el perfil.
 1. **Almacén del servidor** primero (el indexador: usuarios, referencias a partidas y apuntes). Se puede escribir otra dirección o pulsar «Usar el servidor por defecto» (`playgamic@remotestorage.eines.net`).
-2. **Tu almacén** después: como ya sabemos el servidor por el paso anterior, basta con tu usuario (`tu-usuario`) y la app completa `tu-usuario@<servidor>`; si tu almacén está en otro servidor se escribe la dirección completa. La cuenta por defecto del almacén del servidor (`playgamic@…`) no se acepta como almacén personal.
+2. **Tu almacén** después: como ya sabemos el servidor por el paso anterior, basta con tu usuario (`tu-usuario`) y la app completa `tu-usuario@<servidor>`; si tu almacén está en otro servidor se escribe la dirección completa. La cuenta por defecto del almacén del servidor (`playgamic@…`) no se acepta como almacén personal. Si el servidor devuelve `rs_user` al volver del permiso (la cuenta que lo aceptó en un almacén compartido), la app la propone como tu usuario en el paso siguiente.
 
 Para cada uno se descubre el servidor con WebFinger (`/.well-known/webfinger`),
 se pide permiso con *authorization code* + PKCE (S256) para la carpeta

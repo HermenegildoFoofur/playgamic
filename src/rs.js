@@ -6,6 +6,7 @@ import { reactive } from 'vue'
 
 const CLAVE_ALMACENES = 'playgamic:almacenes'
 const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
+const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
 export const SCOPE = 'playgamic:rw'
 export const SERVIDOR_POR_DEFECTO = 'playgamic@remotestorage.eines.net'
@@ -15,6 +16,7 @@ export const rs = reactive({
   almacenes: { usuario: null, servidor: null },
   pendiente: null,
   retorno: null, // { ambito, ok, mensaje } del último permiso canjeado
+  usuarioSugerido: '', // cuenta que aceptó el permiso (rs_user), para proponerla en el paso siguiente
 })
 
 function baseApp() {
@@ -33,6 +35,10 @@ export function cargar() {
     const p = JSON.parse(localStorage.getItem(CLAVE_PENDIENTE) || 'null')
     rs.pendiente = p && p.state ? p : null
   } catch (e) { rs.pendiente = null }
+  try {
+    const u = localStorage.getItem(CLAVE_USUARIO_SUGERIDO) || ''
+    if (/^[a-z0-9._+-]+(@[a-z0-9.-]+)?$/.test(u)) rs.usuarioSugerido = u
+  } catch (e) { /* sin almacenamiento */ }
 }
 
 export function guardar() {
@@ -154,11 +160,14 @@ export async function procesarRetorno() {
   const code = u.searchParams.get('code')
   const state = u.searchParams.get('state')
   const error = u.searchParams.get('error')
+  // Cuenta que ha aceptado el permiso (la manda el servidor al volver).
+  const rsUser = String(u.searchParams.get('rs_user') || '').trim().toLowerCase()
   if (!code && !error) return
 
   u.searchParams.delete('code')
   u.searchParams.delete('state')
   u.searchParams.delete('error')
+  u.searchParams.delete('rs_user')
   history.replaceState(null, '', u.pathname + u.search + u.hash)
 
   const pend = rs.pendiente
@@ -213,6 +222,12 @@ export async function procesarRetorno() {
 
     rs.pendiente = null
     try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
+    // Al conectar el almacén del servidor, el servidor nos dice con qué cuenta se ha aceptado:
+    // se propone como usuario para el paso siguiente (tu almacén).
+    if (pend.ambito === 'servidor' && /^[a-z0-9._+-]+(@[a-z0-9.-]+)?$/.test(rsUser)) {
+      rs.usuarioSugerido = rsUser
+      try { localStorage.setItem(CLAVE_USUARIO_SUGERIDO, rsUser) } catch (e) { /* nada */ }
+    }
     rs.retorno = {
       ambito: pend.ambito, ok: true,
       mensaje: `Permiso concedido para ${pend.direccion}.`,
