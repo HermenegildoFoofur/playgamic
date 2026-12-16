@@ -5,7 +5,7 @@ import { cargarJugador, jugadorDe } from '../jugadores.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
 const ruta = useRoute()
-const direccion = computed(() => String(ruta.params.direccion || '').trim().toLowerCase())
+const direccion = computed(() => `${String(ruta.params.usuario || '').trim()}@${String(ruta.params.host || '').trim()}`.toLowerCase())
 const j = computed(() => jugadorDe(direccion.value))
 
 const cargando = ref(true)
@@ -39,7 +39,7 @@ async function cargar() {
 }
 
 onMounted(cargar)
-watch(direccion, cargar)
+watch(() => [ruta.params.usuario, ruta.params.host], cargar)
 </script>
 
 <template>

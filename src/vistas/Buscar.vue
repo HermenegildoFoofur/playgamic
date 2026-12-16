@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { leerJuegos } from '../publico.js'
 import { partidas, partidasEstado, cargarPartidas, cargarApuntes, participantesDe } from '../partidas.js'
-import { cargarJugador, jugadorDe, inicialDe } from '../jugadores.js'
+import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { buscarLugares } from '../lugares.js'
 import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 
@@ -265,7 +265,7 @@ onMounted(async () => {
           <RouterLink
             v-for="d in participantesFicha(p)"
             :key="d"
-            :to="`/jugador/${encodeURIComponent(d)}`"
+            :to="rutaPerfil(d)"
             class="block"
             :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
           >

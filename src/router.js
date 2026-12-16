@@ -19,7 +19,7 @@ const router = createRouter({
     { path: '/perfil', name: 'perfil', component: Perfil },
     { path: '/ajustes', name: 'ajustes', component: Ajustes },
     { path: '/conectar', name: 'conectar', component: Conectar },
-    { path: '/jugador/:direccion', name: 'jugador', component: Jugador },
+    { path: '/jugador/:usuario/:host', name: 'jugador', component: Jugador },
     { path: '/:resto(.*)*', redirect: '/' },
   ],
   scrollBehavior() {

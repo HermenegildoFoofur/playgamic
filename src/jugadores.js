@@ -14,6 +14,15 @@ export function jugadorDe(direccion) {
   return jugadores[clave(direccion)] || null
 }
 
+// URL limpia del perfil público: /jugador/<usuario>/<servidor> (sin @ en la ruta).
+export function rutaPerfil(direccion) {
+  const d = clave(direccion)
+  const [usuario, ...resto] = d.split('@')
+  const host = resto.join('@')
+  if (!usuario || !host) return '/'
+  return `/jugador/${encodeURIComponent(usuario)}/${encodeURIComponent(host)}`
+}
+
 export function inicialDe(direccion) {
   const j = jugadorDe(direccion)
   const nombre = (j && j.nombre) || String(direccion || '').split('@')[0] || '?'
