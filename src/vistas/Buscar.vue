@@ -3,7 +3,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { leerJuegos } from '../publico.js'
-import { partidas, partidasEstado, cargarPartidas } from '../partidas.js'
+import { partidas, partidasEstado, cargarPartidas, cargarApuntes, participantesDe } from '../partidas.js'
+import { cargarJugador, jugadorDe, inicialDe } from '../jugadores.js'
 import { buscarLugares } from '../lugares.js'
 import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 
@@ -110,10 +111,32 @@ async function usarLugar(r) {
   cambiarSitio.value = false
 }
 
-onMounted(() => {
-  cargarPartidas()
+// Personas apuntadas por partida y sus avatares públicos, para las fichas.
+const apuntesPorPartida = reactive({})
+
+async function cargarParticipantes() {
+  await Promise.all(partidas.map(async (p) => {
+    await cargarJugador(p.autor)
+    let apuntes = []
+    try { apuntes = await cargarApuntes(p.id) } catch (e) { apuntes = [] }
+    apuntesPorPartida[p.id] = apuntes
+    await Promise.all(participantesDe(p, apuntes).map((d) => cargarJugador(d)))
+  }))
+}
+
+function participantesFicha(p) {
+  return participantesDe(p, apuntesPorPartida[p.id] || [])
+}
+
+function huecosLibres(p) {
+  return Math.max(0, Number(p.maximo || 0) - participantesFicha(p).length)
+}
+
+onMounted(async () => {
   cargarMisJuegos()
   cargarSitios(true)
+  await cargarPartidas()
+  cargarParticipantes()
 })
 </script>
 
@@ -238,7 +261,33 @@ onMounted(() => {
           <span v-if="p.noQuerido" class="pastilla pastilla-mal">tiene juegos que no quieres</span>
         </div>
 
-        <p class="mt-3 text-xs text-tenue">De {{ p.minimo }} a {{ p.maximo }} jugadores</p>
+        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+          <RouterLink
+            v-for="d in participantesFicha(p)"
+            :key="d"
+            :to="`/jugador/${encodeURIComponent(d)}`"
+            class="block"
+            :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
+          >
+            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+            <span
+              v-else
+              class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
+              aria-hidden="true"
+            >{{ inicialDe(d) }}</span>
+          </RouterLink>
+          <span
+            v-for="n in huecosLibres(p)"
+            :key="'hueco' + n"
+            class="flex size-7 items-center justify-center rounded-full border border-dashed border-borde text-xs text-tenue"
+            :title="`Plaza libre (quedan ${huecosLibres(p)})`"
+            aria-hidden="true"
+          >+</span>
+        </div>
+        <p class="mt-2 text-xs text-tenue">
+          De {{ p.minimo }} a {{ p.maximo }} jugadores ·
+          <span :class="huecosLibres(p) > 0 ? 'text-exito' : 'text-peligro'">{{ huecosLibres(p) > 0 ? `quedan ${huecosLibres(p)} plazas` : 'completa' }}</span>
+        </p>
 
         <RouterLink :to="`/partida/${p.id}`" class="boton-suave mt-3 w-full">Ver partida</RouterLink>
       </article>

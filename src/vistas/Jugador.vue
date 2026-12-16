@@ -1,0 +1,97 @@
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { cargarJugador, jugadorDe } from '../jugadores.js'
+import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
+
+const ruta = useRoute()
+const direccion = computed(() => String(ruta.params.direccion || '').trim().toLowerCase())
+const j = computed(() => jugadorDe(direccion.value))
+
+const cargando = ref(true)
+const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
+
+function limpiarLista(lista) {
+  if (!Array.isArray(lista)) return []
+  return lista
+    .filter((x) => x && typeof x.nombre === 'string' && x.nombre)
+    .map((x) => ({ id: Number(x.id) || 0, nombre: String(x.nombre) }))
+}
+
+async function cargar() {
+  cargando.value = true
+  listas.value = { tengo: [], quieroJugar: [], noQuieroJugar: [] }
+  const d = direccion.value
+  if (!/^[^@\s]+@[^@\s]+$/.test(d)) {
+    cargando.value = false
+    return
+  }
+  await cargarJugador(d)
+  const doc = await leerPublicoJson(d, RUTA_JUEGOS)
+  if (doc && typeof doc === 'object') {
+    listas.value = {
+      tengo: limpiarLista(doc.tengo),
+      quieroJugar: limpiarLista(doc.quieroJugar),
+      noQuieroJugar: limpiarLista(doc.noQuieroJugar),
+    }
+  }
+  cargando.value = false
+}
+
+onMounted(cargar)
+watch(direccion, cargar)
+</script>
+
+<template>
+  <section class="pila-ancha">
+    <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
+
+    <section v-if="cargando" class="caja text-center text-sm text-tenue">Cargando el perfil…</section>
+
+    <template v-else-if="j && j.existe">
+      <article class="caja">
+        <div class="flex flex-wrap items-center gap-4">
+          <img v-if="j.avatarUrl" :src="j.avatarUrl" alt="" class="size-20 rounded-full object-cover" />
+          <span
+            v-else
+            class="flex size-20 items-center justify-center rounded-full bg-superficie text-2xl font-bold text-tenue"
+            aria-hidden="true"
+          >{{ (j.nombre || '?').charAt(0).toUpperCase() }}</span>
+          <div class="min-w-0">
+            <h1 class="text-xl font-bold break-words">{{ j.nombre }}</h1>
+            <p v-if="j.ciudad" class="text-sm text-tenue">{{ j.ciudad }}</p>
+            <p class="mono mt-1 text-xs text-tenue break-all">{{ direccion }}</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="caja">
+        <h2 class="text-lg font-bold">Juegos que tiene ({{ listas.tengo.length }})</h2>
+        <p v-if="!listas.tengo.length" class="ayuda">No ha publicado juegos que tenga.</p>
+        <div v-else class="mt-3 flex flex-wrap gap-1.5">
+          <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla">{{ x.nombre }}</span>
+        </div>
+      </article>
+
+      <article class="caja">
+        <h2 class="text-lg font-bold">Juegos a los que quiere jugar ({{ listas.quieroJugar.length }})</h2>
+        <p v-if="!listas.quieroJugar.length" class="ayuda">No ha publicado juegos a los que quiera jugar.</p>
+        <div v-else class="mt-3 flex flex-wrap gap-1.5">
+          <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla">{{ x.nombre }}</span>
+        </div>
+      </article>
+
+      <article v-if="listas.noQuieroJugar.length" class="caja">
+        <h2 class="text-lg font-bold">Juegos que no quiere jugar ({{ listas.noQuieroJugar.length }})</h2>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal">{{ x.nombre }}</span>
+        </div>
+      </article>
+    </template>
+
+    <section v-else class="caja text-center">
+      <p class="text-sm text-tenue">Esa persona no tiene perfil público en Playgamic.</p>
+      <RouterLink to="/" class="boton-principal mt-3">Ver las partidas</RouterLink>
+    </section>
+  </section>
+</template>

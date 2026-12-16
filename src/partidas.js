@@ -138,6 +138,19 @@ export async function borrarPartida(id) {
   return direccion || ''
 }
 
+// Personas en una partida: quien organiza y quienes se han apuntado (sin repetir).
+export function participantesDe(p, apuntes = []) {
+  const lista = []
+  const vistos = new Set()
+  for (const d of [p && p.autor, ...(apuntes || []).map((a) => a.autor)]) {
+    const k = String(d || '').toLowerCase()
+    if (!k || vistos.has(k)) continue
+    vistos.add(k)
+    lista.push(k)
+  }
+  return lista
+}
+
 // ---- Apuntes (documentos en el indexador, uno por persona y partida) ----
 
 export async function cargarApuntes(partidaId) {

@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { rs } from '../rs.js'
-import { partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse } from '../partidas.js'
-import { tarjetaDe, avatarPublicoDe } from '../publico.js'
+import { partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse, participantesDe } from '../partidas.js'
+import { cargarJugador, jugadorDe, inicialDe } from '../jugadores.js'
 
 const ruta = useRoute()
 const p = computed(() => partidas.find((x) => x.id === ruta.params.id))
@@ -19,46 +19,14 @@ const apuntes = ref([])
 
 const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 
-// direccion → { nombre, avatarUrl }
-const jugadores = reactive({})
-const urlsCreadas = []
-
-const participantes = computed(() => {
-  if (!p.value) return []
-  const lista = []
-  const vista = new Set()
-  for (const d of [p.value.autor, ...apuntes.value.map((a) => a.autor)]) {
-    const k = String(d || '').toLowerCase()
-    if (!k || vista.has(k)) continue
-    vista.add(k)
-    lista.push(k)
-  }
-  return lista
-})
+const participantes = computed(() => (p.value ? participantesDe(p.value, apuntes.value) : []))
 
 const esAnfitrion = computed(() => Boolean(p.value && p.value.autor && p.value.autor === miDireccion.value))
 const estoyApuntado = computed(() => apuntes.value.some((a) => a.autor === miDireccion.value))
 const plazasLibres = computed(() => Math.max(0, Number(p.value?.maximo || 0) - participantes.value.length))
 
-async function cargarJugador(direccion) {
-  const d = String(direccion || '').toLowerCase()
-  if (jugadores[d]?.cargado) return
-  jugadores[d] = { nombre: '', avatarUrl: '', cargado: false }
-  const [tarjeta, blob] = await Promise.all([tarjetaDe(d), avatarPublicoDe(d)])
-  let avatarUrl = ''
-  if (blob) {
-    avatarUrl = URL.createObjectURL(blob)
-    urlsCreadas.push(avatarUrl)
-  }
-  jugadores[d] = {
-    nombre: (tarjeta && tarjeta.nombre) || d.split('@')[0],
-    avatarUrl,
-    cargado: true,
-  }
-}
-
-async function recargarJugadores() {
-  await Promise.all(participantes.value.map((d) => cargarJugador(d)))
+function recargarJugadores() {
+  return Promise.all(participantes.value.map((d) => cargarJugador(d)))
 }
 
 async function cargarApuntesDe() {
@@ -94,9 +62,6 @@ onMounted(async () => {
   cargando.value = false
 })
 
-onBeforeUnmount(() => {
-  for (const u of urlsCreadas) URL.revokeObjectURL(u)
-})
 </script>
 
 <template>
@@ -121,7 +86,7 @@ onBeforeUnmount(() => {
 
       <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
       <p class="mt-3 text-xs text-tenue">
-        Organiza {{ jugadores[p.autor]?.nombre || p.autor }}
+        Organiza {{ jugadorDe(p.autor)?.nombre || p.autor }}
       </p>
     </article>
 
@@ -129,20 +94,22 @@ onBeforeUnmount(() => {
       <h2 class="text-lg font-bold">Jugadores ({{ participantes.length }} de {{ p.maximo }})</h2>
       <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <span
+        <RouterLink
           v-for="d in participantes"
           :key="d"
+          :to="`/jugador/${encodeURIComponent(d)}`"
           class="pastilla items-center gap-2 py-1 pl-1 pr-2.5 text-sm"
           :class="{ 'pastilla-bien': d === miDireccion }"
+          :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
         >
-          <img v-if="jugadores[d]?.avatarUrl" :src="jugadores[d].avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+          <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
           <span
             v-else
             class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
             aria-hidden="true"
-          >{{ (jugadores[d]?.nombre || d).charAt(0).toUpperCase() }}</span>
-          {{ jugadores[d]?.nombre || d.split('@')[0] }}
-        </span>
+          >{{ inicialDe(d) }}</span>
+          {{ jugadorDe(d)?.nombre || d.split('@')[0] }}
+        </RouterLink>
         <span v-for="i in plazasLibres" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
       </div>
 

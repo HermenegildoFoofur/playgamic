@@ -6,6 +6,7 @@ import Crear from './vistas/Crear.vue'
 import Perfil from './vistas/Perfil.vue'
 import Ajustes from './vistas/Ajustes.vue'
 import Conectar from './vistas/Conectar.vue'
+import Jugador from './vistas/Jugador.vue'
 
 // Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
 // la misma app para que recargar o entrar por un enlace directo no rompa.
@@ -18,6 +19,7 @@ const router = createRouter({
     { path: '/perfil', name: 'perfil', component: Perfil },
     { path: '/ajustes', name: 'ajustes', component: Ajustes },
     { path: '/conectar', name: 'conectar', component: Conectar },
+    { path: '/jugador/:direccion', name: 'jugador', component: Jugador },
     { path: '/:resto(.*)*', redirect: '/' },
   ],
   scrollBehavior() {

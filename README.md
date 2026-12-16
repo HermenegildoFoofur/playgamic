@@ -28,7 +28,10 @@ En el almacén del servidor (`playgamic@remotestorage.eines.net`), con permiso:
 - `playgamic/bgg.json`: token de la API de BGG.
 
 Los nombres y avatares de los jugadores se resuelven leyendo su tarjeta pública al
-mostrar la partida; no se copian en cada partida.
+mostrar la partida; no se copian en cada partida. Cada avatar enlaza a su perfil
+público, `/jugador/<dirección>`, que muestra la tarjeta y las listas públicas de
+juegos de esa persona. En las fichas de partida se ven los avatares de quienes
+juegan (anfitrión y apuntes) y tantos huecos como plazas libres queden.
 
 ## Tu propio indexador y la credencial de BGG
 
