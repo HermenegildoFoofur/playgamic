@@ -9,7 +9,7 @@ const router = useRouter()
 
 const direccion = reactive({
   usuario: rs.almacenes.usuario?.direccion || '',
-  servidor: rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO,
+  servidor: rs.almacenes.servidor?.direccion || '',
 })
 const errores = reactive({ usuario: '', servidor: '' })
 const generando = reactive({ usuario: false, servidor: false })
@@ -19,15 +19,35 @@ const conectadoUsuario = computed(() => Boolean(rs.almacenes.usuario?.token))
 const conectadoServidor = computed(() => Boolean(rs.almacenes.servidor?.token))
 const todoListo = computed(() => configurado())
 
+// El host del almacén del servidor completa tu dirección si escribes solo tu usuario.
+const hostServidor = computed(() => {
+  const s = (rs.almacenes.servidor?.direccion || direccion.servidor || '').trim().toLowerCase()
+  const i = s.indexOf('@')
+  return i >= 0 ? s.slice(i + 1) : ''
+})
+
+const direccionUsuarioFinal = computed(() => {
+  const u = direccion.usuario.trim().toLowerCase()
+  if (!u) return ''
+  if (u.includes('@')) return u
+  return hostServidor.value ? `${u}@${hostServidor.value}` : ''
+})
+
+const esServidorPorDefecto = computed(
+  () => direccion.servidor.trim().toLowerCase() === SERVIDOR_POR_DEFECTO.toLowerCase()
+)
+
 function pendienteDe(ambito) {
   return rs.pendiente && rs.pendiente.ambito === ambito ? rs.pendiente : null
 }
 
 async function generar(ambito) {
   errores[ambito] = ''
-  const dir = direccion[ambito].trim()
+  const dir = ambito === 'usuario' ? direccionUsuarioFinal.value : direccion[ambito].trim()
   if (!dir) {
-    errores[ambito] = 'Escribe la dirección del almacén.'
+    errores[ambito] = ambito === 'usuario'
+      ? 'Escribe tu usuario (o tu dirección completa usuario@servidor).'
+      : 'Escribe la dirección del almacén del servidor.'
     return
   }
   generando[ambito] = true
@@ -39,6 +59,11 @@ async function generar(ambito) {
   } finally {
     generando[ambito] = false
   }
+}
+
+async function usarServidorPorDefecto() {
+  direccion.servidor = SERVIDOR_POR_DEFECTO
+  await generar('servidor')
 }
 
 async function copiar(ambito) {
@@ -68,9 +93,9 @@ function entrar() {
     <div class="caja">
       <h1 class="text-xl font-bold">Conecta tus almacenes</h1>
       <p class="mt-1 text-sm">
-        Playgamic no tiene base de datos propia. Tu perfil se guarda en tu almacén de remoteStorage y las partidas
-        en el almacén del servidor. En los dos casos el permiso lo das tú, en la página de tu servidor:
-        aquí no se escribe ninguna contraseña.
+        Playgamic no tiene base de datos propia. Primero se conecta el almacén del servidor (donde se juntan las
+        partidas) y luego tu almacén personal (donde vivirá tu perfil). En los dos casos el permiso lo das tú en la
+        página del servidor: aquí no se escribe ninguna contraseña.
       </p>
       <p class="ayuda mt-1">
         Se pide permiso para la carpeta <span class="mono">playgamic</span> (leer y escribir). Puedes retirarlo
@@ -88,75 +113,15 @@ function entrar() {
       </p>
     </div>
 
-    <!-- 1. Almacén del usuario -->
+    <!-- 1. Almacén del servidor -->
     <section class="caja">
       <div class="flex items-start gap-3">
         <span class="paso">1</span>
         <div class="min-w-0 flex-1">
-          <h2 class="text-lg font-bold">Almacén de tu usuario</h2>
-          <p class="ayuda">
-            Tu remoteStorage personal, con la dirección <span class="mono">usuario@servidor</span>. Ahí vivirá tu perfil
-            y tus preferencias.
-          </p>
-
-          <div v-if="conectadoUsuario" class="mt-3 pila">
-            <p class="text-sm">
-              <span class="pastilla pastilla-bien">conectado</span>
-              <span class="mono ml-2">{{ rs.almacenes.usuario.direccion }}</span>
-            </p>
-            <button type="button" class="boton-suave w-full sm:w-auto" @click="olvidar('usuario')">Desconectar</button>
-          </div>
-
-          <template v-else>
-            <label class="etiqueta mt-3" for="dir-usuario">Dirección de tu almacén</label>
-            <input
-              id="dir-usuario"
-              v-model="direccion.usuario"
-              class="campo"
-              placeholder="usuario@servidor"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              @keyup.enter="generar('usuario')"
-            />
-            <p v-if="errores.usuario" class="mt-2 text-sm text-peligro">{{ errores.usuario }}</p>
-
-            <button
-              type="button"
-              class="boton-principal mt-3 w-full sm:w-auto"
-              :disabled="generando.usuario"
-              @click="generar('usuario')"
-            >
-              {{ generando.usuario ? 'Buscando el servidor…' : (pendienteDe('usuario') ? 'Generar otro enlace' : 'Generar enlace de permiso') }}
-            </button>
-
-            <div v-if="pendienteDe('usuario')" class="mt-3 pila">
-              <p class="text-sm">
-                Abre este enlace en <strong>este mismo navegador</strong> para dar el permiso. Al aprobarlo volverás
-                aquí solo.
-              </p>
-              <div class="dato" data-enlace="usuario">{{ pendienteDe('usuario').authorize }}</div>
-              <div class="flex flex-wrap gap-3">
-                <a class="boton-principal" :href="pendienteDe('usuario').authorize">Abrir permiso</a>
-                <button type="button" class="boton-suave" @click="copiar('usuario')">Copiar enlace</button>
-              </div>
-              <p v-if="copiado.usuario" class="ayuda">{{ copiado.usuario }}</p>
-              <p class="ayuda">El enlace caduca en unos minutos. Si se pasa, genera otro.</p>
-            </div>
-          </template>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. Almacén del servidor -->
-    <section class="caja" :class="{ 'opacity-70': !conectadoUsuario }">
-      <div class="flex items-start gap-3">
-        <span class="paso">2</span>
-        <div class="min-w-0 flex-1">
           <h2 class="text-lg font-bold">Almacén del servidor</h2>
           <p class="ayuda">
-            El almacén compartido donde se publican las partidas. Por defecto
-            <span class="mono">{{ SERVIDOR_POR_DEFECTO }}</span>.
+            El almacén compartido donde se juntan las partidas (índice y apuntes). Si no tienes uno, usa el de por
+            defecto: <span class="mono">{{ SERVIDOR_POR_DEFECTO }}</span>.
           </p>
 
           <div v-if="conectadoServidor" class="mt-3 pila">
@@ -168,43 +133,116 @@ function entrar() {
           </div>
 
           <template v-else>
-            <p v-if="!conectadoUsuario" class="mt-3 text-sm text-tenue">
-              Primero conecta tu almacén de usuario: este paso se abre después.
-            </p>
-            <template v-else>
-              <label class="etiqueta mt-3" for="dir-servidor">Dirección del almacén del servidor</label>
-              <input
-                id="dir-servidor"
-                v-model="direccion.servidor"
-                class="campo mono"
-                placeholder="playgamic@servidor"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                @keyup.enter="generar('servidor')"
-              />
-              <p v-if="errores.servidor" class="mt-2 text-sm text-peligro">{{ errores.servidor }}</p>
+            <label class="etiqueta mt-3" for="dir-servidor">Dirección del almacén del servidor</label>
+            <input
+              id="dir-servidor"
+              v-model="direccion.servidor"
+              class="campo mono"
+              placeholder="playgamic@servidor"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              @keyup.enter="generar('servidor')"
+            />
+            <p v-if="errores.servidor" class="mt-2 text-sm text-peligro">{{ errores.servidor }}</p>
 
+            <div class="mt-3 flex flex-wrap gap-3">
               <button
                 type="button"
-                class="boton-principal mt-3 w-full sm:w-auto"
+                class="boton-principal w-full sm:w-auto"
                 :disabled="generando.servidor"
                 @click="generar('servidor')"
               >
                 {{ generando.servidor ? 'Buscando el servidor…' : (pendienteDe('servidor') ? 'Generar otro enlace' : 'Generar enlace de permiso') }}
               </button>
+              <button
+                v-if="!esServidorPorDefecto"
+                type="button"
+                class="boton-suave w-full sm:w-auto"
+                :disabled="generando.servidor"
+                @click="usarServidorPorDefecto"
+              >Usar el servidor por defecto</button>
+            </div>
 
-              <div v-if="pendienteDe('servidor')" class="mt-3 pila">
+            <div v-if="pendienteDe('servidor')" class="mt-3 pila">
+              <p class="text-sm">
+                Abre este enlace en <strong>este mismo navegador</strong> para dar el permiso al almacén del
+                servidor. Al aprobarlo volverás aquí solo.
+              </p>
+              <div class="dato" data-enlace="servidor">{{ pendienteDe('servidor').authorize }}</div>
+              <div class="flex flex-wrap gap-3">
+                <a class="boton-principal" :href="pendienteDe('servidor').authorize">Abrir permiso</a>
+                <button type="button" class="boton-suave" @click="copiar('servidor')">Copiar enlace</button>
+              </div>
+              <p v-if="copiado.servidor" class="ayuda">{{ copiado.servidor }}</p>
+              <p class="ayuda">El enlace caduca en unos minutos. Si se pasa, genera otro.</p>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Tu almacén (usuario) -->
+    <section class="caja" :class="{ 'opacity-70': !conectadoServidor }">
+      <div class="flex items-start gap-3">
+        <span class="paso">2</span>
+        <div class="min-w-0 flex-1">
+          <h2 class="text-lg font-bold">Tu almacén</h2>
+          <p class="ayuda">
+            Tu remoteStorage personal: ahí vivirán tu perfil, tus juegos, tus sitios y tus partidas.
+          </p>
+
+          <div v-if="conectadoUsuario" class="mt-3 pila">
+            <p class="text-sm">
+              <span class="pastilla pastilla-bien">conectado</span>
+              <span class="mono ml-2">{{ rs.almacenes.usuario.direccion }}</span>
+            </p>
+            <button type="button" class="boton-suave w-full sm:w-auto" @click="olvidar('usuario')">Desconectar</button>
+          </div>
+
+          <template v-else>
+            <p v-if="!conectadoServidor" class="mt-3 text-sm text-tenue">
+              Primero conecta el almacén del servidor: este paso se abre después.
+            </p>
+            <template v-else>
+              <label class="etiqueta mt-3" for="dir-usuario">{{ hostServidor ? 'Tu usuario' : 'Dirección de tu almacén' }}</label>
+              <input
+                id="dir-usuario"
+                v-model="direccion.usuario"
+                class="campo mono"
+                :placeholder="hostServidor ? 'tu-usuario' : 'usuario@servidor'"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                @keyup.enter="generar('usuario')"
+              />
+              <p v-if="hostServidor" class="ayuda mt-1">
+                <template v-if="direccionUsuarioFinal">Se conectará <span class="mono">{{ direccionUsuarioFinal }}</span>.</template>
+                <template v-else>Escribe solo tu usuario y se completará con <span class="mono">{{ hostServidor }}</span>.</template>
+                Si tu almacén está en otro servidor, escribe la dirección completa <span class="mono">usuario@servidor</span>.
+              </p>
+              <p v-if="errores.usuario" class="mt-2 text-sm text-peligro">{{ errores.usuario }}</p>
+
+              <button
+                type="button"
+                class="boton-principal mt-3 w-full sm:w-auto"
+                :disabled="generando.usuario"
+                @click="generar('usuario')"
+              >
+                {{ generando.usuario ? 'Buscando el servidor…' : (pendienteDe('usuario') ? 'Generar otro enlace' : 'Generar enlace de permiso') }}
+              </button>
+
+              <div v-if="pendienteDe('usuario')" class="mt-3 pila">
                 <p class="text-sm">
-                  Abre este enlace en <strong>este mismo navegador</strong> para dar el permiso al almacén del
-                  servidor. Al aprobarlo volverás aquí solo.
+                  Abre este enlace en <strong>este mismo navegador</strong> para dar el permiso a tu almacén. Al
+                  aprobarlo volverás aquí solo.
                 </p>
-                <div class="dato" data-enlace="servidor">{{ pendienteDe('servidor').authorize }}</div>
+                <div class="dato" data-enlace="usuario">{{ pendienteDe('usuario').authorize }}</div>
                 <div class="flex flex-wrap gap-3">
-                  <a class="boton-principal" :href="pendienteDe('servidor').authorize">Abrir permiso</a>
-                  <button type="button" class="boton-suave" @click="copiar('servidor')">Copiar enlace</button>
+                  <a class="boton-principal" :href="pendienteDe('usuario').authorize">Abrir permiso</a>
+                  <button type="button" class="boton-suave" @click="copiar('usuario')">Copiar enlace</button>
                 </div>
-                <p v-if="copiado.servidor" class="ayuda">{{ copiado.servidor }}</p>
+                <p v-if="copiado.usuario" class="ayuda">{{ copiado.usuario }}</p>
                 <p class="ayuda">El enlace caduca en unos minutos. Si se pasa, genera otro.</p>
               </div>
             </template>
