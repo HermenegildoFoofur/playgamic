@@ -5,6 +5,7 @@ import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { rs } from '../rs.js'
 import { partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse, participantesDe } from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import BotonCompartir from '../componentes/BotonCompartir.vue'
 
 const ruta = useRoute()
 const p = computed(() => partidas.find((x) => x.id === ruta.params.id))
@@ -85,6 +86,12 @@ onMounted(async () => {
       </div>
 
       <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
+      <BotonCompartir
+        class="mt-4"
+        :ruta="`/partida/${p.id}`"
+        :titulo="`${p.titulo} — Playgamic`"
+        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
+      />
       <p class="mt-3 text-xs text-tenue">
         Organiza {{ jugadorDe(p.autor)?.nombre || p.autor }}
       </p>

@@ -1,11 +1,14 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { cargarJugador, jugadorDe } from '../jugadores.js'
+import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
+import { configurado } from '../rs.js'
+import BotonCompartir from '../componentes/BotonCompartir.vue'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
 const ruta = useRoute()
 const direccion = computed(() => `${String(ruta.params.usuario || '').trim()}@${String(ruta.params.host || '').trim()}`.toLowerCase())
+const conectado = computed(() => configurado())
 const j = computed(() => jugadorDe(direccion.value))
 
 const cargando = ref(true)
@@ -39,12 +42,12 @@ async function cargar() {
 }
 
 onMounted(cargar)
-watch(() => [ruta.params.usuario, ruta.params.host], cargar)
+watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 </script>
 
 <template>
   <section class="pila-ancha">
-    <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
+    <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
 
     <section v-if="cargando" class="caja text-center text-sm text-tenue">Cargando el perfil…</section>
 
@@ -63,6 +66,12 @@ watch(() => [ruta.params.usuario, ruta.params.host], cargar)
             <p class="mono mt-1 text-xs text-tenue break-all">{{ direccion }}</p>
           </div>
         </div>
+        <BotonCompartir
+          class="mt-4"
+          :ruta="rutaPerfil(direccion)"
+          :titulo="`${j.nombre} — Playgamic`"
+          texto="Mira este perfil de jugador en Playgamic"
+        />
       </article>
 
       <article class="caja">
