@@ -2,13 +2,19 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
-import { rs } from '../rs.js'
-import { partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse, participantesDe } from '../partidas.js'
+import { rs, configurado } from '../rs.js'
+import {
+  partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse, participantesDe,
+  leerPartidaPublica, cargarApuntesPublicos,
+} from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 
 const ruta = useRoute()
-const p = computed(() => partidas.find((x) => x.id === ruta.params.id))
+// Si la partida no está en la lista (p. ej. visitante sin cuenta), se lee de su sitio público.
+const partidaSuelta = ref(null)
+const p = computed(() => partidas.find((x) => x.id === ruta.params.id) || partidaSuelta.value)
+const conectado = computed(() => configurado())
 const distancia = computed(() =>
   p.value ? distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.value.lat, p.value.lng) : 0
 )
@@ -32,7 +38,7 @@ function recargarJugadores() {
 
 async function cargarApuntesDe() {
   if (!p.value) return
-  apuntes.value = await cargarApuntes(p.value.id)
+  apuntes.value = conectado.value ? await cargarApuntes(p.value.id) : await cargarApuntesPublicos(p.value.id)
   await recargarJugadores()
 }
 
@@ -48,8 +54,7 @@ async function alternarApunte() {
   try {
     if (estoyApuntado.value) await desapuntarse(p.value.id, miDireccion.value)
     else await apuntarse(p.value.id, miDireccion.value)
-    apuntes.value = await cargarApuntes(p.value.id)
-    await recargarJugadores()
+    await cargarApuntesDe()
   } catch (e) {
     error.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
   } finally {
@@ -59,6 +64,7 @@ async function alternarApunte() {
 
 onMounted(async () => {
   await cargarPartidas()
+  if (!p.value) partidaSuelta.value = await leerPartidaPublica(ruta.params.id)
   await cargarApuntesDe()
   cargando.value = false
 })
@@ -69,7 +75,7 @@ onMounted(async () => {
   <section v-if="cargando" class="caja text-center text-sm text-tenue">Cargando la partida…</section>
 
   <section v-else-if="p" class="pila-ancha">
-    <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
+    <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
 
     <article class="caja">
       <h1 class="text-2xl font-bold">{{ p.titulo }}</h1>
@@ -120,7 +126,10 @@ onMounted(async () => {
         <span v-for="i in plazasLibres" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
       </div>
 
-      <p v-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
+      <p v-if="!conectado" class="mt-4">
+        <RouterLink to="/conectar" class="boton-principal inline-block">Conectar remoteStorage para apuntarte</RouterLink>
+      </p>
+      <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
       <button
         v-else
         class="mt-4 w-full sm:w-auto"
@@ -137,6 +146,6 @@ onMounted(async () => {
 
   <section v-else class="caja text-center">
     <p class="text-sm text-tenue">Esa partida ya no existe.</p>
-    <RouterLink to="/" class="boton-principal mt-3">Ver las partidas</RouterLink>
+    <RouterLink to="/" class="boton-principal mt-3">{{ conectado ? 'Ver las partidas' : 'Ir a conectar' }}</RouterLink>
   </section>
 </template>

@@ -23,8 +23,8 @@ En el almacén de cada persona, bajo `public/playgamic/` (lectura sin token):
 En el almacén del servidor (`playgamic@remotestorage.eines.net`), con permiso:
 
 - `playgamic/usuarios/<usuario>.json`: índice de usuarios.
-- `playgamic/indice/<id>.json`: referencia a la partida (autor, id y ruta pública).
-- `playgamic/apuntes/<idPartida>/<usuario>.json`: cada "me apunto", escrito por quien se apunta.
+- `public/playgamic/indice/<id>.json`: referencia a la partida (autor, id y ruta pública).
+- `public/playgamic/apuntes/<idPartida>/<usuario>.json`: cada "me apunto", escrito por quien se apunta.
 - `playgamic/bgg.json`: token de la API de BGG.
 
 Los nombres y avatares de los jugadores se resuelven leyendo su tarjeta pública al
@@ -43,8 +43,12 @@ almacenes». El indexador es una cuenta de remoteStorage (por ejemplo en RemoteM
 a la que la app pide permiso `playgamic:rw`; en su parte privada guarda solo:
 
 - `playgamic/usuarios/<usuario>.json` — alta de cada persona.
-- `playgamic/indice/<id>.json` — referencia a cada partida (autor, id y ruta pública).
-- `playgamic/apuntes/<idPartida>/<usuario>.json` — un documento por cada «me apunto».
+- `public/playgamic/indice/<id>.json` — referencia a cada partida (autor, id y ruta pública).
+- `public/playgamic/apuntes/<idPartida>/<usuario>.json` — un documento por cada «me apunto».
+
+Índice y apuntes van en la parte pública del indexador para que una partida
+compartida (`/partida/<id>`) se pueda abrir sin cuenta, igual que el perfil
+público; la app sigue leyendo también las rutas privadas antiguas si existen.
 
 Los datos de cada jugador (perfil, avatar, juegos y partidas) viven en su propio
 almacén, bajo `public/playgamic/`, que debe poder leerse sin token.

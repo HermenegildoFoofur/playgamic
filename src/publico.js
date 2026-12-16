@@ -90,6 +90,21 @@ export async function leerPublicoBlob(direccion, ruta) {
   }
 }
 
+// Listado anónimo de una carpeta pública: devuelve un mapa nombre → metadatos
+// (ficheros y subcarpetas; en carpetas el valor es '').
+export async function listarPublico(direccion, carpeta) {
+  try {
+    const href = await hrefDe(direccion)
+    const limpia = String(carpeta || '').replace(/^\/+/, '').replace(/\/+$/, '')
+    const r = await fetch(`${href}/${limpia}/`, { headers: { Accept: 'application/ld+json' } })
+    if (!r.ok) return {}
+    const cuerpo = await r.json()
+    return { ...(cuerpo.items || {}), ...(cuerpo.folders || {}) }
+  } catch (e) {
+    return {}
+  }
+}
+
 const tarjetas = new Map()
 
 export async function tarjetaDe(direccion) {

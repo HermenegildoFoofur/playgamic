@@ -30,7 +30,7 @@ const router = createRouter({
 // Sin los dos almacenes conectados no se entra en la app: primero el asistente.
 // El perfil público (lectura anónima de public/playgamic/…) sí se abre sin conectar.
 router.beforeEach((to) => {
-  if (!configurado() && to.name !== 'conectar' && to.name !== 'jugador') return { name: 'conectar' }
+  if (!configurado() && !['conectar', 'jugador', 'partida'].includes(to.name)) return { name: 'conectar' }
   return true
 })
 

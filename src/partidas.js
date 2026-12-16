@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
-import { rs, listar, leerJson, escribirJson, borrar } from './rs.js'
-import { leerPublicoJson } from './publico.js'
+import { rs, listar, leerJson, escribirJson, borrar, SERVIDOR_POR_DEFECTO } from './rs.js'
+import { leerPublicoJson, listarPublico } from './publico.js'
 
 // Modelo sin duplicar:
 // - La partida vive en la parte pública del almacén de quien la organiza:
@@ -13,9 +13,16 @@ import { leerPublicoJson } from './publico.js'
 //   almacén de otro.
 
 const CARPETA = 'public/playgamic/partidas'
-const INDICE = 'playgamic/indice'
+// El índice y los apuntes viven en la parte pública del indexador: así una
+// partida compartida se puede abrir sin cuenta (lectura anónima).
+const INDICE = 'public/playgamic/indice'
 const USUARIOS = 'playgamic/usuarios'
-const APUNTES = 'playgamic/apuntes'
+const APUNTES = 'public/playgamic/apuntes'
+// Rutas antiguas (índice y apuntes privados): se siguen leyendo si existen.
+const INDICE_VIEJO = 'playgamic/indice'
+const APUNTES_VIEJO = 'playgamic/apuntes'
+
+const almacenIndice = () => String(rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO).toLowerCase()
 
 export const partidas = reactive([])
 export const partidasEstado = reactive({ cargada: false, cargando: false, error: '' })
@@ -78,15 +85,21 @@ export async function cargarPartidas() {
   partidasEstado.cargando = true
   partidasEstado.error = ''
   try {
-    const items = await listar('servidor', INDICE)
-    const refs = []
-    for (const nombre of Object.keys(items)) {
-      if (!nombre.endsWith('.json')) continue
-      try {
-        const { documento } = await leerJson('servidor', `${INDICE}/${nombre}`)
-        if (documento && documento.autor && documento.id) refs.push(documento)
-      } catch (e) { /* referencia rota: se ignora */ }
+    const refsPorId = new Map()
+    for (const carpeta of [INDICE, INDICE_VIEJO]) {
+      let items = {}
+      try { items = await listar('servidor', carpeta) } catch (e) { continue }
+      for (const nombre of Object.keys(items)) {
+        if (!nombre.endsWith('.json')) continue
+        try {
+          const { documento } = await leerJson('servidor', `${carpeta}/${nombre}`)
+          if (documento && documento.autor && documento.id && !refsPorId.has(documento.id)) {
+            refsPorId.set(documento.id, documento)
+          }
+        } catch (e) { /* referencia rota: se ignora */ }
+      }
     }
+    const refs = [...refsPorId.values()]
     const docs = []
     for (const ref of refs) {
       const ruta = ref.ruta || `${CARPETA}/${ref.id}.json`
@@ -133,6 +146,7 @@ export async function borrarPartida(id) {
   const direccion = rs.almacenes.usuario?.direccion
   try { await borrar('usuario', `${CARPETA}/${id}.json`) } catch (e) { /* puede no existir */ }
   try { await borrar('servidor', `${INDICE}/${id}.json`) } catch (e) { /* puede no existir */ }
+  try { await borrar('servidor', `${INDICE_VIEJO}/${id}.json`) } catch (e) { /* ruta antigua */ }
   const i = partidas.findIndex((x) => x.id === id)
   if (i >= 0) partidas.splice(i, 1)
   return direccion || ''
@@ -151,24 +165,53 @@ export function participantesDe(p, apuntes = []) {
   return lista
 }
 
+// ---- Lectura pública (sin cuenta): resolver una partida por su id ----
+
+// Lee una partida sin token: busca su referencia en el índice público del
+// indexador y luego la partida en la parte pública del almacén de quien organiza.
+export async function leerPartidaPublica(id) {
+  const limpio = String(id || '').trim()
+  if (!limpio) return null
+  const ref = await leerPublicoJson(almacenIndice(), `${INDICE}/${limpio}.json`)
+  if (!ref || !ref.autor) return null
+  const doc = await leerPublicoJson(ref.autor, ref.ruta || `${CARPETA}/${limpio}.json`)
+  if (!doc || typeof doc !== 'object' || !doc.id) return null
+  return { ...normalizar(doc), autor: String(doc.autor || ref.autor).toLowerCase() }
+}
+
+export async function cargarApuntesPublicos(partidaId) {
+  const items = await listarPublico(almacenIndice(), `${APUNTES}/${partidaId}`)
+  const lista = []
+  for (const nombre of Object.keys(items)) {
+    if (!nombre.endsWith('.json')) continue
+    const documento = await leerPublicoJson(almacenIndice(), `${APUNTES}/${partidaId}/${nombre}`)
+    if (documento && documento.autor) {
+      lista.push({ autor: String(documento.autor).toLowerCase(), creado: String(documento.creado || '') })
+    }
+  }
+  return lista
+}
+
 // ---- Apuntes (documentos en el indexador, uno por persona y partida) ----
 
 export async function cargarApuntes(partidaId) {
-  if (!rs.almacenes.servidor?.token) return []
-  try {
-    const items = await listar('servidor', `${APUNTES}/${partidaId}`)
-    const lista = []
+  if (!rs.almacenes.servidor?.token) return cargarApuntesPublicos(partidaId)
+  const porAutor = new Map()
+  for (const carpeta of [APUNTES, APUNTES_VIEJO]) {
+    let items = {}
+    try { items = await listar('servidor', `${carpeta}/${partidaId}`) } catch (e) { continue }
     for (const nombre of Object.keys(items)) {
       if (!nombre.endsWith('.json')) continue
       try {
-        const { documento } = await leerJson('servidor', `${APUNTES}/${partidaId}/${nombre}`)
-        if (documento && documento.autor) lista.push({ autor: String(documento.autor).toLowerCase(), creado: String(documento.creado || '') })
+        const { documento } = await leerJson('servidor', `${carpeta}/${partidaId}/${nombre}`)
+        if (documento && documento.autor) {
+          const autor = String(documento.autor).toLowerCase()
+          if (!porAutor.has(autor)) porAutor.set(autor, { autor, creado: String(documento.creado || '') })
+        }
       } catch (e) { /* apunte ilegible */ }
     }
-    return lista
-  } catch (e) {
-    return []
   }
+  return [...porAutor.values()]
 }
 
 export async function apuntarse(partidaId, direccion) {
@@ -183,5 +226,6 @@ export async function apuntarse(partidaId, direccion) {
 
 export async function desapuntarse(partidaId, direccion) {
   const d = String(direccion || '').toLowerCase()
-  await borrar('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`)
+  try { await borrar('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* nada */ }
+  try { await borrar('servidor', `${APUNTES_VIEJO}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* ruta antigua */ }
 }
