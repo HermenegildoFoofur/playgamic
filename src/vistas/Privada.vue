@@ -179,7 +179,14 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
 
     <article class="caja tarjeta-partida">
       <p class="text-xs text-tenue"><span class="pastilla">Privada</span></p>
-      <h1 class="mt-1 text-2xl font-bold">{{ p.titulo }}</h1>
+      <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
+        <h1 class="min-w-0 text-2xl font-bold break-words">{{ p.titulo }}</h1>
+        <RouterLink
+          v-if="esAnfitrion"
+          :to="`/editar/${p.id}`"
+          class="boton-suave shrink-0 px-3 py-1.5 text-sm"
+        >Editar partida</RouterLink>
+      </div>
       <p class="mt-2 text-texto">
         <strong>{{ formatearFecha(p.fecha) }}</strong> a las {{ p.hora }}
       </p>
@@ -251,10 +258,7 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
         <RouterLink to="/conectar" class="boton-principal inline-block">Conectar remoteStorage para apuntarte</RouterLink>
       </p>
       <p v-else-if="expulsado" class="mt-4 text-sm text-peligro">Te han echado de esta partida.</p>
-      <p v-else-if="esAnfitrion" class="mt-4 flex flex-wrap items-center gap-3 text-sm text-tenue">
-        <span>Organizas tú esta partida.</span>
-        <RouterLink :to="`/editar/${p.id}`" class="boton-suave px-3 py-1.5 text-xs">Editar partida</RouterLink>
-      </p>
+      <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
       <button
         v-else
         class="mt-4 w-full sm:w-auto"

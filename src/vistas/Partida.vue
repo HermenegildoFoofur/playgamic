@@ -128,7 +128,14 @@ onMounted(async () => {
     <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
 
     <article class="caja tarjeta-partida">
-      <h1 class="text-2xl font-bold">{{ p.titulo }}</h1>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <h1 class="min-w-0 text-2xl font-bold break-words">{{ p.titulo }}</h1>
+        <RouterLink
+          v-if="esAnfitrion"
+          :to="`/editar/${p.id}`"
+          class="boton-suave shrink-0 px-3 py-1.5 text-sm"
+        >Editar partida</RouterLink>
+      </div>
       <p class="mt-2 text-texto">
         <strong>{{ formatearFecha(p.fecha) }}</strong> a las {{ p.hora }}
       </p>
@@ -198,10 +205,7 @@ onMounted(async () => {
       <p v-else-if="!conectado" class="mt-4">
         <RouterLink to="/conectar" class="boton-principal inline-block">Conectar remoteStorage para apuntarte</RouterLink>
       </p>
-      <p v-else-if="esAnfitrion" class="mt-4 flex flex-wrap items-center gap-3 text-sm text-tenue">
-        <span>Organizas tú esta partida.</span>
-        <RouterLink :to="`/editar/${p.id}`" class="boton-suave px-3 py-1.5 text-xs">Editar partida</RouterLink>
-      </p>
+      <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
       <button
         v-else
         class="mt-4 w-full sm:w-auto"
