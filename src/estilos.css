@@ -234,3 +234,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
   pointer-events: none;
 }
 :root[data-theme="dark"] .tarjeta-partida::before { opacity: 0.42; }
+
+.velo-boton {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.28) 46%, rgba(0, 0, 0, 0) 78%);
+}

@@ -138,7 +138,7 @@ onMounted(() => {
           alt=""
           class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
         />
-        <span class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"></span>
+        <span class="velo-boton absolute inset-0"></span>
         <span class="relative z-10 p-2.5 font-titulo text-base font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
           Buscar Partida
         </span>
@@ -153,7 +153,7 @@ onMounted(() => {
           alt=""
           class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
         />
-        <span class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"></span>
+        <span class="velo-boton absolute inset-0"></span>
         <span class="relative z-10 p-2.5 font-titulo text-base font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
           Crear partida
         </span>
@@ -166,7 +166,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.23.1 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.23.2 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

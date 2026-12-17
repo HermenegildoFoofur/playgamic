@@ -311,7 +311,7 @@ onMounted(async () => {
         <div
           v-for="item in misPartidas"
           :key="item.key"
-          class="flex w-[85%] shrink-0 snap-start sm:w-80"
+          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 1 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
         >
           <TarjetaPartida
             :p="item.p"
@@ -326,7 +326,7 @@ onMounted(async () => {
         <div
           v-for="inv in invitaciones"
           :key="inv.ruta"
-          class="flex w-[85%] shrink-0 snap-start sm:w-80"
+          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 1 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
         >
           <article class="caja tarjeta-partida flex h-full w-full flex-col border-acento/50">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
