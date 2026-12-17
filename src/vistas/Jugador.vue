@@ -24,14 +24,25 @@ const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const sigueA = ref([])
 const leSiguen = ref([])
 const enComun = ref([])
+const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const meSigue = computed(() => Boolean(mi.value) && sigueA.value.some((x) => x.direccion === mi.value))
+const leSigo = computed(() => Boolean(mi.value) && sigo(direccion.value))
+const relacion = computed(() => {
+  if (!conectado.value || esYo.value) return ''
+  if (leSigo.value && meSigue.value) return 'Sois amigos'
+  if (meSigue.value) return 'Te sigue'
+  if (leSigo.value) return 'Le sigues'
+  return ''
+})
 const amistadesPerfil = computed(() => {
   const sigueSet = new Set(sigueA.value.map((x) => x.direccion))
   return leSiguen.value.filter((x) => sigueSet.has(x.direccion))
 })
+const amistadesPerfilOtros = computed(() => amistadesPerfil.value.filter((x) => x.direccion !== mi.value))
 const amistadesPerfilSet = computed(() => new Set(amistadesPerfil.value.map((x) => x.direccion)))
-const enComunSinAmistades = computed(() => enComun.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion)))
-const sigueSinAmistades = computed(() => sigueA.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion)))
-const leSiguenSinAmistades = computed(() => leSiguen.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion)))
+const enComunSinAmistades = computed(() => enComun.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion) && x.direccion !== mi.value))
+const sigueSinAmistades = computed(() => sigueA.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion) && x.direccion !== mi.value))
+const leSiguenSinAmistades = computed(() => leSiguen.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion) && x.direccion !== mi.value))
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -149,7 +160,12 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             :titulo="`${j.nombre} — Playgamic`"
             texto="Mira este perfil de jugador en Playgamic"
           />
-          <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap gap-2">
+          <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap items-center gap-2">
+            <span
+              v-if="relacion"
+              class="pastilla self-center"
+              :class="{ 'pastilla-bien': relacion === 'Sois amigos' }"
+            >{{ relacion }}</span>
             <button
               type="button"
               class="boton-suave px-3 py-1.5 text-sm"
@@ -166,11 +182,13 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
       <article v-if="!esYo" class="caja">
         <h2 class="text-lg font-bold">Comunidad</h2>
         <div class="mt-3">
-          <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfil.length }})</h3>
-          <p v-if="!amistadesPerfil.length" class="ayuda mt-1">No tiene amistades mutuas todavía.</p>
+          <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfilOtros.length }})</h3>
+          <p v-if="!amistadesPerfilOtros.length" class="ayuda mt-1">
+            {{ relacion === 'Sois amigos' ? 'No tiene otras amistades mutuas aparte de ti.' : 'No tiene amistades mutuas todavía.' }}
+          </p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
-              v-for="x in amistadesPerfil"
+              v-for="x in amistadesPerfilOtros"
               :key="'a-' + x.direccion"
               :to="rutaPerfil(x.direccion)"
               class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
