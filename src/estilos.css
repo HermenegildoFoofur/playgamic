@@ -360,6 +360,68 @@ details.caja + details.caja { margin-top: 1.15rem; }
   font-weight: 600;
 }
 
+/* Fondos de tema en oscuro: algo más profundos para que el texto claro contraste bien. */
+:root[data-theme="dark"] .tarjeta-perfil {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pf1) 20%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 16%, var(--tono-superficie)) 50%,
+    color-mix(in srgb, var(--pf2) 14%, var(--tono-superficie)) 100%
+  );
+  border-color: color-mix(in srgb, var(--pf1) 42%, var(--tono-borde));
+}
+:root[data-theme="dark"] .tarjeta-perfil.fondo-perfil-fiesta {
+  background-image: conic-gradient(
+    from 45deg at 22% 22%,
+    color-mix(in srgb, #e11d48 24%, var(--tono-superficie)),
+    color-mix(in srgb, #eab308 22%, var(--tono-superficie)),
+    color-mix(in srgb, #22c55e 20%, var(--tono-superficie)),
+    color-mix(in srgb, #0891b2 22%, var(--tono-superficie)),
+    color-mix(in srgb, #a855f7 21%, var(--tono-superficie)),
+    color-mix(in srgb, #e11d48 24%, var(--tono-superficie))
+  );
+}
+:root[data-theme="dark"] .tarjeta-partida {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pf1) 42%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 36%, var(--tono-superficie)) 50%,
+    color-mix(in srgb, var(--pf2) 34%, var(--tono-superficie)) 100%
+  );
+}
+:root[data-theme="dark"] .tarjeta-partida.fondo-perfil-fiesta {
+  background-image: conic-gradient(
+    from 45deg at 22% 22%,
+    color-mix(in srgb, #e11d48 42%, var(--tono-superficie)),
+    color-mix(in srgb, #eab308 38%, var(--tono-superficie)),
+    color-mix(in srgb, #22c55e 34%, var(--tono-superficie)),
+    color-mix(in srgb, #0891b2 38%, var(--tono-superficie)),
+    color-mix(in srgb, #a855f7 36%, var(--tono-superficie)),
+    color-mix(in srgb, #e11d48 42%, var(--tono-superficie))
+  );
+}
+
+/* Contraste de textos secundarios y avisos sobre fondos con color. */
+.tarjeta-perfil :is(.text-tenue, .ayuda, .pastilla:not(.pastilla-bien):not(.pastilla-mal)),
+.tarjeta-partida :is(.text-tenue, .ayuda, .pastilla:not(.pastilla-bien):not(.pastilla-mal)) {
+  color: color-mix(in srgb, var(--tono-texto) 80%, var(--tono-tenue));
+}
+.tarjeta-perfil .text-exito,
+.tarjeta-perfil .text-peligro,
+.tarjeta-partida .text-exito,
+.tarjeta-partida .text-peligro {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--tono-borde) 80%, transparent);
+  background-color: color-mix(in srgb, var(--tono-superficie) 88%, transparent);
+  color: color-mix(in srgb, var(--tono-exito) 70%, var(--tono-texto));
+}
+.tarjeta-perfil .text-peligro,
+.tarjeta-partida .text-peligro {
+  color: color-mix(in srgb, var(--tono-peligro) 70%, var(--tono-texto));
+}
+
 /* Sin fondo: la tarjeta queda como cualquier tarjeta normal, sin tinte ni dibujo. */
 .tarjeta-partida.fondo-perfil-neutro,
 .tarjeta-perfil.fondo-perfil-neutro {
@@ -375,5 +437,11 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .muestra-fondo.fondo-perfil-neutro {
   background-image: none;
   background-color: var(--tono-superficie-2);
+  border-color: var(--tono-borde);
+}
+
+:root[data-theme="dark"] .tarjeta-partida.fondo-perfil-neutro,
+:root[data-theme="dark"] .tarjeta-perfil.fondo-perfil-neutro {
+  background-image: none;
   border-color: var(--tono-borde);
 }
