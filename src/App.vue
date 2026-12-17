@@ -187,7 +187,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.27.1 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.27.2 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

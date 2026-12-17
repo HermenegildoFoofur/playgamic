@@ -47,18 +47,18 @@ export const FONDOS_PERFIL = [
 
 // Dibujos para el fondo del perfil (los mismos id que en el selector son solo para usuario).
 export const FONDOS_IMAGEN_PERFIL = [
+  { id: 'ninguno', nombre: 'Sin fondo', src: '' },
   { id: 'fichas', nombre: 'Fichas', src: dibFichas },
   { id: 'cartas', nombre: 'Cartas', src: dibCartas },
   { id: 'meeples', nombre: 'Meeples', src: dibMeeples },
-  { id: 'ninguno', nombre: 'Sin fondo', src: '' },
 ]
 
 // Dibujos para el fondo de las partidas: 3 distintos a los del perfil + sin fondo.
 export const DIBUJOS_PARTIDA = [
+  { id: 'ninguno', nombre: 'Sin fondo', src: '' },
   { id: 'juego', nombre: 'Juegos', src: dibJuego },
   { id: 'dados', nombre: 'Dados', src: dibPartidaDados },
   { id: 'hex', nombre: 'Hexágonos', src: dibPartidaHex },
-  { id: 'ninguno', nombre: 'Sin fondo', src: '' },
 ]
 
 export const FONDO_PERFIL_DEFECTO = 'neutro'
