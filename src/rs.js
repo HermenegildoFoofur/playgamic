@@ -300,6 +300,9 @@ export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMat
     ifNoneMatch,
   })
   if (r.status === 412) throw new Error('el documento ha cambiado mientras tanto (412)')
+  // Algunos servidores remoteStorage responden 304 si el PUT no cambia el contenido:
+  // para nosotros es un guardado correcto (ya está eso mismo).
+  if (r.status === 304) return { etag: r.headers.get('ETag') }
   if (!r.ok) {
     let detalle = ''
     try {
@@ -336,6 +339,7 @@ export async function leerBinario(ambito, ruta) {
 
 export async function escribirBinario(ambito, ruta, blob) {
   const r = await pedir(ambito, 'PUT', ruta, { cuerpo: blob, tipo: blob.type || 'application/octet-stream' })
+  if (r.status === 304) return { etag: r.headers.get('ETag') }
   if (!r.ok) {
     let detalle = ''
     try {
