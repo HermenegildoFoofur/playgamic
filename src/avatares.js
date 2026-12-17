@@ -32,7 +32,7 @@ export const FONDOS_AVATAR = [
 ]
 
 export const FONDOS_PERFIL = [
-  { id: 'suave', nombre: 'Suave' },
+  { id: 'neutro', nombre: 'Neutro' },
   { id: 'oceano', nombre: 'Océano' },
   { id: 'atardecer', nombre: 'Atardecer' },
   { id: 'bosque', nombre: 'Bosque' },
@@ -48,7 +48,7 @@ export const FONDOS_IMAGEN_PERFIL = [
   { id: 'cartas', nombre: 'Cartas', src: dibCartas },
 ]
 
-export const FONDO_PERFIL_DEFECTO = 'suave'
+export const FONDO_PERFIL_DEFECTO = 'neutro'
 export const FONDO_IMAGEN_DEFECTO = 'juego'
 
 export function presetPorId(id) {

@@ -215,8 +215,9 @@ details.caja + details.caja { margin-top: 1.15rem; }
   pointer-events: none;
 }
 .tarjeta-partida {
-  --pf1: #14b8a6;
-  --pf2: #8b5cf6;
+  --pf1: #a8a29e;
+  --pf2: #78716c;
+  --pf3: #d6d3d1;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -260,9 +261,9 @@ details.caja + details.caja { margin-top: 1.15rem; }
 
 /* Fondos de perfil: tinte sutil sobre la tarjeta + dibujo de detalle. */
 .tarjeta-perfil {
-  --pf1: #14b8a6;
-  --pf2: #8b5cf6;
-  --pf3: #f472b6;
+  --pf1: #a8a29e;
+  --pf2: #78716c;
+  --pf3: #d6d3d1;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -295,7 +296,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .dibujo-perfil-fichas::before { background-image: url("./assets/detalle-perfil-fichas.svg"); }
 .dibujo-perfil-cartas::before { background-image: url("./assets/detalle-perfil-cartas.svg"); }
 
-.fondo-perfil-suave { --pf1: #14b8a6; --pf2: #8b5cf6; --pf3: #f472b6; }
+.fondo-perfil-neutro { --pf1: #a8a29e; --pf2: #78716c; --pf3: #d6d3d1; }
 .fondo-perfil-oceano { --pf1: #0284c7; --pf2: #1d4ed8; --pf3: #06b6d4; }
 .fondo-perfil-atardecer { --pf1: #f59e0b; --pf2: #db2777; --pf3: #fb7185; }
 .fondo-perfil-bosque { --pf1: #16a34a; --pf2: #0f766e; --pf3: #65a30d; }
