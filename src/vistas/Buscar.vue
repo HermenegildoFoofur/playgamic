@@ -1,4 +1,5 @@
 <script setup>
+import imgCrear from '../assets/crear-partida.svg'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
@@ -309,19 +310,6 @@ onMounted(async () => {
       <h2 class="text-lg font-bold">Mis partidas</h2>
       <div class="slide-x -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">
         <div
-          class="flex shrink-0 snap-start"
-          :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
-        >
-          <RouterLink
-            to="/crear"
-            class="caja tarjeta-crear group flex h-full min-h-40 w-full flex-col items-center justify-center text-center"
-          >
-            <span class="text-3xl font-bold leading-none text-acento" aria-hidden="true">＋</span>
-            <span class="mt-1 font-titulo text-lg font-bold text-texto">Crear partida</span>
-            <span class="mt-1 text-xs text-tenue">Organiza una partida nueva</span>
-          </RouterLink>
-        </div>
-        <div
           v-for="item in misPartidas"
           :key="item.key"
           class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
@@ -371,6 +359,25 @@ onMounted(async () => {
               >Descartar</button>
             </div>
           </article>
+        </div>
+        <div
+          class="flex shrink-0 snap-start"
+          :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
+        >
+          <RouterLink
+            to="/crear"
+            class="group relative flex h-full min-h-56 w-full items-end overflow-hidden rounded-caja border border-borde bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98]"
+          >
+            <img
+              :src="imgCrear"
+              alt=""
+              class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
+            />
+            <span class="velo-boton absolute inset-0"></span>
+            <span class="relative z-10 p-3 font-titulo text-xl font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
+              ＋ Crear partida
+            </span>
+          </RouterLink>
         </div>
       </div>
       <p v-if="errorInvitacion" class="text-sm text-peligro">{{ errorInvitacion }}</p>
