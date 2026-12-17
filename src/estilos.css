@@ -463,8 +463,10 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .chat-partida {
   display: flex;
   flex-direction: column;
-  height: clamp(26rem, calc(100dvh - 12rem), 70rem);
-  min-height: 26rem;
+  /* Nunca más alta que la pantalla: deja aire para cabecera y pie. */
+  height: min(60dvh, calc(100dvh - 12rem));
+  max-height: calc(100dvh - 4rem);
+  min-height: min(14rem, calc(100dvh - 4rem));
   overflow: hidden;
 }
 .chat-mensajes {
