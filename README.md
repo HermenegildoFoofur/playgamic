@@ -52,6 +52,13 @@ juegan (anfitrión y apuntes) y tantos huecos como plazas libres queden.
   clave nueva con sobres cifrados en `public/playgamic/privadas/<id>/llaves/<versión>/`
   de su almacén; el resto de miembros la recogen solos al abrir la app (`sincronizarLlaves`)
   sin reenviarles nada. Quien no tiene sobre en la versión nueva pierde el acceso.
+- **Chat de partida**: registro en `public/playgamic/chats/<id>/mensajes/<epoca>/` del
+  indexador (AES-GCM + firma del autor). La época 0 se deriva del id; al echar del chat, el
+  anfitrión crea una época con clave aleatoria y reparte la bolsa completa en
+  `public/playgamic/chats/<id>/llaves/<epoca>/` de su almacén: el expulsado conserva lo que
+  ya leía (lo anterior) pero no recibe la clave nueva. Un miembro nuevo pide claves
+  (`solicitudes/`) y cualquier miembro con ellas le deja una `bienvenidas/` cifrada; lee el
+  historial entero. El chat solo aparece con sesión iniciada, también en partidas públicas.
 - **Mensajes 1 a 1**: ECDH entre las claves de identidad de los dos → AES-GCM; cada mensaje
   cifrado va en la parte pública del almacén de quien escribe, en
   `public/playgamic/mensajes/<claveDestinatario>/`. “Seguir” guarda tu lista en
