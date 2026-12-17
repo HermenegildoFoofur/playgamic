@@ -270,40 +270,39 @@ details.caja + details.caja { margin-top: 1.15rem; }
   background-color: var(--tono-superficie);
   background-image: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--pf1) 76%, var(--tono-superficie)) 0%,
-    color-mix(in srgb, var(--pf3, var(--pf1)) 62%, var(--tono-superficie)) 50%,
-    color-mix(in srgb, var(--pf2) 58%, var(--tono-superficie)) 100%
+    color-mix(in srgb, var(--pf1) 27%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 22%, var(--tono-superficie)) 50%,
+    color-mix(in srgb, var(--pf2) 20%, var(--tono-superficie)) 100%
   );
-  border-color: color-mix(in srgb, var(--pf1) 38%, var(--tono-borde));
+  border-color: color-mix(in srgb, var(--pf1) 20%, var(--tono-borde));
 }
 .tarjeta-perfil.fondo-perfil-fiesta {
   background-image: conic-gradient(
     from 45deg at 22% 22%,
-    color-mix(in srgb, #e11d48 74%, var(--tono-superficie)),
-    color-mix(in srgb, #eab308 68%, var(--tono-superficie)),
-    color-mix(in srgb, #22c55e 64%, var(--tono-superficie)),
-    color-mix(in srgb, #0891b2 68%, var(--tono-superficie)),
-    color-mix(in srgb, #a855f7 66%, var(--tono-superficie)),
-    color-mix(in srgb, #e11d48 74%, var(--tono-superficie))
+    color-mix(in srgb, #e11d48 30%, var(--tono-superficie)),
+    color-mix(in srgb, #eab308 27%, var(--tono-superficie)),
+    color-mix(in srgb, #22c55e 25%, var(--tono-superficie)),
+    color-mix(in srgb, #0891b2 27%, var(--tono-superficie)),
+    color-mix(in srgb, #a855f7 26%, var(--tono-superficie)),
+    color-mix(in srgb, #e11d48 30%, var(--tono-superficie))
   );
 }
-.tarjeta-perfil .text-tenue { color: color-mix(in srgb, var(--tono-texto) 68%, var(--tono-tenue)); }
 .tarjeta-perfil::before {
   content: "";
   position: absolute;
   right: -38px;
   bottom: -50px;
-  width: 245px;
-  height: 245px;
+  width: 235px;
+  height: 235px;
   z-index: -1;
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
-  opacity: 0.62;
+  opacity: 0.45;
   transform: rotate(-7deg);
   pointer-events: none;
 }
-:root[data-theme="dark"] .tarjeta-perfil::before { opacity: 0.56; }
+:root[data-theme="dark"] .tarjeta-perfil::before { opacity: 0.42; }
 .dibujo-perfil-juego::before { background-image: url("./assets/detalle-tarjeta.svg"); }
 .dibujo-perfil-fichas::before { background-image: url("./assets/detalle-perfil-fichas.svg"); }
 .dibujo-perfil-cartas::before { background-image: url("./assets/detalle-perfil-cartas.svg"); }
