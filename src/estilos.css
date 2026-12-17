@@ -221,17 +221,21 @@ details.caja + details.caja { margin-top: 1.15rem; }
   isolation: isolate;
   overflow: hidden;
   background-color: var(--tono-superficie);
-  background-image:
-    radial-gradient(120% 130% at 0% 0%, color-mix(in srgb, var(--pf1) 62%, var(--tono-superficie)) 0%, transparent 62%),
-    linear-gradient(135deg, transparent 35%, color-mix(in srgb, var(--pf2) 54%, var(--tono-superficie)) 100%);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pf1) 76%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf2) 58%, var(--tono-superficie)) 100%
+  );
+  border-color: color-mix(in srgb, var(--pf1) 38%, var(--tono-borde));
 }
+.tarjeta-partida .text-tenue { color: color-mix(in srgb, var(--tono-texto) 68%, var(--tono-tenue)); }
 .tarjeta-partida::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url("./assets/detalle-tarjeta.svg") right -18px bottom -20px / 200px 200px no-repeat;
-  opacity: 0.62;
+  background: url("./assets/detalle-tarjeta.svg") right -18px bottom -20px / 210px 210px no-repeat;
+  opacity: 0.68;
   transform: rotate(-6deg);
   pointer-events: none;
 }
