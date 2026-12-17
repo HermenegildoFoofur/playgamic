@@ -276,7 +276,7 @@ onMounted(() => {
     </header>
 
     <!-- Botones grandes de las dos acciones principales (no fijos: se van con la página) -->
-    <div v-if="listo" class="mx-auto grid max-w-3xl grid-cols-2 gap-3 px-4 pt-3 sm:gap-4">
+    <div v-if="listo && route.path !== '/'" class="mx-auto grid max-w-3xl grid-cols-2 gap-3 px-4 pt-3 sm:gap-4">
       <button
         type="button"
         class="group relative flex h-28 items-end overflow-hidden rounded-caja border text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
@@ -316,7 +316,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.29.2 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.29.3 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

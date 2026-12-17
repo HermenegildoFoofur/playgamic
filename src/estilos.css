@@ -508,3 +508,13 @@ details.caja + details.caja { margin-top: 1.15rem; }
     color-mix(in srgb, var(--tono-acento) 12%, transparent)
   );
 }
+
+.tarjeta-crear {
+  border: 2px dashed color-mix(in srgb, var(--tono-acento) 55%, var(--tono-borde));
+  background-color: var(--tono-superficie);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.tarjeta-crear:hover {
+  border-color: var(--tono-acento);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--tono-acento) 16%, transparent);
+}

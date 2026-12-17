@@ -143,7 +143,7 @@ const misPartidas = computed(() => {
   return items.sort((a, b) => `${a.p.fecha}T${a.p.hora || ''}`.localeCompare(`${b.p.fecha}T${b.p.hora || ''}`))
 })
 
-const haySlide = computed(() => listo.value && (misPartidas.value.length > 0 || invitaciones.length > 0))
+const haySlide = computed(() => listo.value)
 
 const idsMias = computed(() => new Set([
   ...misPartidas.value.map((x) => x.id),
@@ -309,9 +309,22 @@ onMounted(async () => {
       <h2 class="text-lg font-bold">Mis partidas</h2>
       <div class="slide-x -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">
         <div
+          class="flex shrink-0 snap-start"
+          :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
+        >
+          <RouterLink
+            to="/crear"
+            class="caja tarjeta-crear group flex h-full min-h-40 w-full flex-col items-center justify-center text-center"
+          >
+            <span class="text-3xl font-bold leading-none text-acento" aria-hidden="true">＋</span>
+            <span class="mt-1 font-titulo text-lg font-bold text-texto">Crear partida</span>
+            <span class="mt-1 text-xs text-tenue">Organiza una partida nueva</span>
+          </RouterLink>
+        </div>
+        <div
           v-for="item in misPartidas"
           :key="item.key"
-          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 1 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
+          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
         >
           <TarjetaPartida
             :p="item.p"
@@ -326,7 +339,7 @@ onMounted(async () => {
         <div
           v-for="inv in invitaciones"
           :key="inv.ruta"
-          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 1 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
+          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
         >
           <article class="caja tarjeta-partida flex h-full w-full flex-col border-acento/50">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
