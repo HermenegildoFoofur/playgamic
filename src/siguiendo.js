@@ -8,6 +8,7 @@ import { claveUsuario } from './partidas.js'
 // que la otra persona acepte nada.
 const RUTA = 'playgamic/siguiendo.json'
 const SEGUIDORES = 'public/playgamic/seguidores'
+const SIGUIENDO_PUBLICO = 'public/playgamic/siguiendo'
 const almacenIndice = () => String(rs.almacenes.servidor?.direccion || '').toLowerCase()
 const miDireccion = () => String(rs.almacenes.usuario?.direccion || '').toLowerCase()
 
@@ -25,10 +26,15 @@ export function sigo(direccion) {
 async function guardarSeguimientoPublico(destino, alias = '', desde = '') {
   const mi = miDireccion()
   if (!mi || !destino || !almacenIndice()) return
+  const doc = {
+    v: 1, de: mi, a: destino, alias: String(alias || ''), desde: String(desde || new Date().toISOString()),
+  }
+  // Índice por seguido (quién me sigue) y por seguidor (a quién sigo).
   try {
-    await escribirJson('servidor', `${SEGUIDORES}/${claveUsuario(destino)}/${claveUsuario(mi)}.json`, {
-      v: 1, de: mi, alias: String(alias || ''), desde: String(desde || new Date().toISOString()),
-    })
+    await escribirJson('servidor', `${SEGUIDORES}/${claveUsuario(destino)}/${claveUsuario(mi)}.json`, doc)
+  } catch (e) { /* sin permiso del indexador */ }
+  try {
+    await escribirJson('servidor', `${SIGUIENDO_PUBLICO}/${claveUsuario(mi)}/${claveUsuario(destino)}.json`, doc)
   } catch (e) { /* sin permiso del indexador */ }
 }
 
@@ -38,6 +44,28 @@ async function borrarSeguimientoPublico(destino) {
   try {
     await borrar('servidor', `${SEGUIDORES}/${claveUsuario(destino)}/${claveUsuario(mi)}.json`)
   } catch (e) { /* nada */ }
+  try {
+    await borrar('servidor', `${SIGUIENDO_PUBLICO}/${claveUsuario(mi)}/${claveUsuario(destino)}.json`)
+  } catch (e) { /* nada */ }
+}
+
+// Personas a las que sigue esta dirección (registro público en el indexador).
+export async function leerSiguiendo(direccion) {
+  const d = normalizar(direccion)
+  if (!d || !almacenIndice()) return []
+  const carpeta = `${SIGUIENDO_PUBLICO}/${claveUsuario(d)}`
+  const items = await listarPublico(almacenIndice(), carpeta)
+  const out = []
+  for (const nombre of Object.keys(items)) {
+    if (!nombre.endsWith('.json')) continue
+    try {
+      const doc = await leerPublicoJson(almacenIndice(), `${carpeta}/${nombre}`)
+      const a = normalizar(doc?.a)
+      if (a && a !== d) out.push({ direccion: a, alias: String(doc.alias || ''), desde: String(doc.desde || '') })
+    } catch (e) { /* ilegible */ }
+  }
+  out.sort((a, b) => String(b.desde).localeCompare(String(a.desde)))
+  return out
 }
 
 // Personas que siguen a esta dirección (registro público en el indexador).

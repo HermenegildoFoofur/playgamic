@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.js'
 import { rs } from '../rs.js'
-import { sigo, cargarSiguiendo, alternarSeguir } from '../siguiendo.js'
+import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSiguiendo, leerSeguidores } from '../siguiendo.js'
 import { configurado } from '../rs.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
@@ -21,6 +21,9 @@ const j = computed(() => jugadorDe(direccion.value))
 const cargando = ref(true)
 const errorSeguir = ref('')
 const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
+const sigueA = ref([])
+const leSiguen = ref([])
+const enComun = ref([])
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -39,6 +42,20 @@ async function cargar() {
   }
   await cargarJugador(d)
   if (conectado.value) await cargarSiguiendo()
+  const [sig, seg] = await Promise.all([
+    leerSiguiendo(d).catch(() => []),
+    leerSeguidores(d).catch(() => []),
+  ])
+  sigueA.value = sig
+  leSiguen.value = seg
+  if (conectado.value) {
+    const misSeguidos = new Set(siguiendo.map((x) => x.direccion))
+    enComun.value = sig.filter((x) => misSeguidos.has(x.direccion))
+  } else {
+    enComun.value = []
+  }
+  const gente = [...new Set([...sig.map((x) => x.direccion), ...seg.map((x) => x.direccion)])]
+  await Promise.all(gente.map((x) => cargarJugador(x).catch(() => {})))
   const doc = await leerPublicoJson(d, RUTA_JUEGOS)
   if (doc && typeof doc === 'object') {
     listas.value = {
@@ -135,6 +152,55 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">Mandar mensaje</RouterLink>
           </div>
           <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
+        </div>
+      </article>
+
+      <article v-if="!esYo" class="caja">
+        <h2 class="text-lg font-bold">Comunidad</h2>
+        <div v-if="conectado" class="mt-3">
+          <h3 class="text-sm font-semibold text-texto">En común: a quién seguís los dos ({{ enComun.length }})</h3>
+          <p v-if="!enComun.length" class="ayuda mt-1">No seguís a nadie en común todavía.</p>
+          <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
+            <RouterLink
+              v-for="x in enComun"
+              :key="'c-' + x.direccion"
+              :to="rutaPerfil(x.direccion)"
+              class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
+            >
+              <AvatarUsuario :direccion="x.direccion" tamano="size-5" letra="text-[0.6rem]" :enlace="false" />
+              {{ jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0] }}
+            </RouterLink>
+          </div>
+        </div>
+        <div class="mt-4">
+          <h3 class="text-sm font-semibold text-texto">A quién sigue ({{ sigueA.length }})</h3>
+          <p v-if="!sigueA.length" class="ayuda mt-1">No sigue a nadie todavía.</p>
+          <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
+            <RouterLink
+              v-for="x in sigueA"
+              :key="'s-' + x.direccion"
+              :to="rutaPerfil(x.direccion)"
+              class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
+            >
+              <AvatarUsuario :direccion="x.direccion" tamano="size-5" letra="text-[0.6rem]" :enlace="false" />
+              {{ jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0] }}
+            </RouterLink>
+          </div>
+        </div>
+        <div class="mt-4">
+          <h3 class="text-sm font-semibold text-texto">Quién le sigue ({{ leSiguen.length }})</h3>
+          <p v-if="!leSiguen.length" class="ayuda mt-1">Nadie le sigue todavía.</p>
+          <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
+            <RouterLink
+              v-for="x in leSiguen"
+              :key="'f-' + x.direccion"
+              :to="rutaPerfil(x.direccion)"
+              class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
+            >
+              <AvatarUsuario :direccion="x.direccion" tamano="size-5" letra="text-[0.6rem]" :enlace="false" />
+              {{ jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0] }}
+            </RouterLink>
+          </div>
         </div>
       </article>
 
