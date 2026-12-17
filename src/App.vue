@@ -121,6 +121,21 @@ onMounted(() => {
         </RouterLink>
 
         <div class="ml-auto flex items-center gap-2">
+          <RouterLink
+            v-if="listo"
+            to="/comunidad"
+            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
+            :class="route.name === 'comunidad' ? 'border-acento' : ''"
+            aria-label="Comunidad"
+            title="Comunidad"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </RouterLink>
           <button
             v-if="listo"
             type="button"
@@ -229,6 +244,12 @@ onMounted(() => {
                 @click="menuAbierto = false"
               >👤 Tu Perfil</RouterLink>
               <RouterLink
+                to="/comunidad"
+                class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+                active-class="boton-activo"
+                @click="menuAbierto = false"
+              >👥 Comunidad</RouterLink>
+              <RouterLink
                 to="/ajustes"
                 class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
@@ -293,7 +314,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.28.10 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.29.0 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

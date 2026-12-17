@@ -9,6 +9,7 @@ import Conectar from './vistas/Conectar.vue'
 import Jugador from './vistas/Jugador.vue'
 import Privada from './vistas/Privada.vue'
 import Mensaje from './vistas/Mensaje.vue'
+import Comunidad from './vistas/Comunidad.vue'
 
 // Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
 // la misma app para que recargar o entrar por un enlace directo no rompa.
@@ -25,6 +26,7 @@ const router = createRouter({
     { path: '/jugador/:host/:usuario', name: 'jugador', component: Jugador },
     { path: '/privada/:host/:usuario/:id', name: 'privada', component: Privada },
     { path: '/mensaje/:host/:usuario', name: 'mensaje', component: Mensaje },
+    { path: '/comunidad', name: 'comunidad', component: Comunidad },
     { path: '/:resto(.*)*', redirect: '/' },
   ],
   scrollBehavior() {

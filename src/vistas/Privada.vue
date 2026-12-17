@@ -5,6 +5,7 @@ import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { rs, configurado } from '../rs.js'
 import { apuntarse, desapuntarse, cargarApuntes, participantesDe, estaExpulsado } from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import { cargarSiguiendo, siguiendo } from '../siguiendo.js'
 import {
   cargarPrivadas, privadas, leerPrivadaAnonima, guardarAccesoLocal, claveLocalDe, rutaPrivada,
   expulsarDePrivada, invitarPrivada, refrescarPrivada, actualizarPrivada,
@@ -30,6 +31,25 @@ const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '')
 const guardando = ref(false)
 const invitarA = ref('')
 const invitando = ref(false)
+const invitarAbierto = ref(false)
+function cerrarSugerencias() {
+  setTimeout(() => { invitarAbierto.value = false }, 150)
+}
+function elegirSugerencia(s) {
+  invitarA.value = s.direccion
+  invitarAbierto.value = false
+}
+const sugerenciasSeguidos = computed(() => {
+  const q = invitarA.value.trim().toLowerCase()
+  return siguiendo
+    .filter((x) => x.direccion && x.direccion !== q)
+    .map((x) => ({
+      direccion: x.direccion,
+      nombre: jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0],
+    }))
+    .filter((x) => !q || x.direccion.includes(q) || x.nombre.toLowerCase().includes(q))
+    .slice(0, 6)
+})
 const mensaje = ref('')
 const errorAccion = ref('')
 
@@ -68,6 +88,9 @@ async function cargar() {
 
   if (conectado.value) {
     await cargarPrivadas()
+    cargarSiguiendo().then(async () => {
+      await Promise.all(siguiendo.map((x) => cargarJugador(x.direccion).catch(() => {})))
+    }).catch(() => {})
     const local = privadas.find((x) => x.id === id.value)
     if (local) p.value = local
   }
@@ -290,16 +313,38 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
           id="p-invitar"
           v-model="invitarA"
           class="campo min-w-0 flex-1"
-          type="email"
+          type="text"
+          inputmode="email"
+          list="p-invitar-sugerencias"
           placeholder="usuario@servidor"
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
+          @focus="invitarAbierto = true"
+          @blur="cerrarSugerencias"
           @keyup.enter.prevent="invitar"
         />
+        <datalist id="p-invitar-sugerencias">
+          <option v-for="s in siguiendo" :key="'dl-' + s.direccion" :value="s.direccion">
+            {{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion }}
+          </option>
+        </datalist>
         <button type="button" class="boton-principal" :disabled="invitando" @click="invitar">
           {{ invitando ? 'Invitando…' : 'Invitar' }}
         </button>
+      </div>
+      <div v-if="sugerenciasSeguidos.length && (invitarAbierto || invitarA.trim())" class="mt-2">
+        <p class="text-xs text-tenue">A los que sigues:</p>
+        <div class="mt-1 flex flex-wrap gap-2">
+          <button
+            v-for="s in sugerenciasSeguidos"
+            :key="s.direccion"
+            type="button"
+            class="pastilla hover:border-acento"
+            :title="s.direccion"
+            @mousedown.prevent="elegirSugerencia(s)"
+          >{{ s.nombre }}</button>
+        </div>
       </div>
     </article>
 

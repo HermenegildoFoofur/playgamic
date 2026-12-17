@@ -1,0 +1,207 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { rs, listar, leerJson } from '../rs.js'
+import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSeguidores } from '../siguiendo.js'
+import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.js'
+import { leerPublicoJson } from '../publico.js'
+import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+
+const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const cargando = ref(true)
+const error = ref('')
+const seguidores = ref([])
+const cercanos = ref([])
+const miCiudad = ref('')
+const trabajando = ref('')
+
+const listaSiguiendo = computed(() =>
+  siguiendo.map((x) => ({
+    direccion: x.direccion,
+    nombre: jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0],
+    ciudad: jugadorDe(x.direccion)?.ciudad || '',
+  }))
+)
+
+function normalizarCiudad(c) {
+  return String(c || '').trim().toLowerCase()
+}
+
+async function cargarCercanos() {
+  const ya = new Set([
+    mi.value,
+    ...siguiendo.map((x) => x.direccion),
+    ...seguidores.value.map((x) => x.direccion),
+  ])
+  const usuarios = []
+  try {
+    const items = await listar('servidor', 'playgamic/usuarios')
+    const nombres = Object.keys(items || {}).filter((n) => n.endsWith('.json')).slice(0, 80)
+    for (const nombre of nombres) {
+      try {
+        const { documento } = await leerJson('servidor', `playgamic/usuarios/${nombre}`)
+        const d = String(documento?.direccion || documento?.usuario || '').toLowerCase()
+        if (d && !ya.has(d)) { ya.add(d); usuarios.push(d) }
+      } catch (e) { /* usuario ilegible */ }
+    }
+  } catch (e) { /* sin índice de usuarios */ }
+
+  const muestra = usuarios.slice(0, 40)
+  await Promise.all(muestra.map((d) => cargarJugador(d).catch(() => {})))
+  const ciudadMia = normalizarCiudad(miCiudad.value)
+  const lista = muestra.map((d) => {
+    const j = jugadorDe(d) || {}
+    const ciudad = String(j.ciudad || '')
+    return {
+      direccion: d,
+      nombre: j.nombre || d.split('@')[0],
+      ciudad,
+      misma: Boolean(ciudadMia && normalizarCiudad(ciudad) === ciudadMia),
+    }
+  })
+  lista.sort((a, b) => Number(b.misma) - Number(a.misma) || a.nombre.localeCompare(b.nombre))
+  cercanos.value = lista
+}
+
+async function cargar() {
+  cargando.value = true
+  error.value = ''
+  try {
+    await cargarSiguiendo()
+    const tarjeta = await leerPublicoJson(mi.value, 'public/playgamic/jugador.json').catch(() => null)
+    miCiudad.value = String(tarjeta?.ciudad || '').trim()
+    seguidores.value = await leerSeguidores(mi.value).catch(() => [])
+    const direcciones = [...new Set([
+      ...siguiendo.map((x) => x.direccion),
+      ...seguidores.value.map((x) => x.direccion),
+    ])]
+    await Promise.all(direcciones.map((d) => cargarJugador(d).catch(() => {})))
+    await cargarCercanos()
+  } catch (e) {
+    error.value = e.message || 'No se ha podido cargar la comunidad.'
+  } finally {
+    cargando.value = false
+  }
+}
+
+async function seguirA(direccion, alias = '') {
+  trabajando.value = direccion
+  error.value = ''
+  try {
+    await alternarSeguir(direccion, alias)
+  } catch (e) {
+    error.value = e.message || 'No se ha podido guardar.'
+  } finally {
+    trabajando.value = ''
+  }
+}
+
+onMounted(cargar)
+</script>
+
+<template>
+  <section class="pila-ancha">
+    <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
+
+    <div class="caja">
+      <h1 class="text-xl font-bold">Comunidad</h1>
+      <p class="ayuda mt-1">Gente a la que sigues, quien te sigue y otras personas cerca de ti.</p>
+    </div>
+
+    <div v-if="cargando" class="caja" aria-busy="true">
+      <span class="sr-only">Cargando comunidad…</span>
+      <div class="esqueleto h-5 w-32"></div>
+      <div class="mt-3 flex items-center gap-3">
+        <div class="esqueleto size-10 rounded-full"></div>
+        <div class="esqueleto h-4 w-40"></div>
+      </div>
+      <div class="mt-2 flex items-center gap-3">
+        <div class="esqueleto size-10 rounded-full"></div>
+        <div class="esqueleto h-4 w-32"></div>
+      </div>
+    </div>
+
+    <template v-else>
+      <p v-if="error" class="caja text-sm text-peligro">{{ error }}</p>
+
+      <div class="caja">
+        <h2 class="text-lg font-bold">A quién sigo <span class="text-sm font-normal text-tenue">({{ listaSiguiendo.length }})</span></h2>
+        <p v-if="!listaSiguiendo.length" class="mt-2 text-sm text-tenue">
+          Todavía no sigues a nadie. Entra en el perfil de alguien y pulsa «Seguir».
+        </p>
+        <ul v-else class="mt-3 pila">
+          <li v-for="s in listaSiguiendo" :key="s.direccion" class="flex flex-wrap items-center gap-2">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+              <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-semibold text-texto">{{ s.nombre }}</span>
+                <span class="block truncate text-xs text-tenue">{{ s.ciudad || s.direccion }}</span>
+              </span>
+            </RouterLink>
+            <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla hover:border-acento">Mensaje</RouterLink>
+            <button
+              type="button"
+              class="boton-suave px-2.5 py-1 text-xs"
+              :disabled="trabajando === s.direccion"
+              @click="seguirA(s.direccion)"
+            >Dejar de seguir</button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="caja">
+        <h2 class="text-lg font-bold">Quién me sigue <span class="text-sm font-normal text-tenue">({{ seguidores.length }})</span></h2>
+        <p v-if="!seguidores.length" class="mt-2 text-sm text-tenue">
+          Nadie te sigue todavía.
+        </p>
+        <ul v-else class="mt-3 pila">
+          <li v-for="s in seguidores" :key="s.direccion" class="flex flex-wrap items-center gap-2">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+              <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-semibold text-texto">{{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion.split('@')[0] }}</span>
+                <span class="block truncate text-xs text-tenue">{{ jugadorDe(s.direccion)?.ciudad || s.direccion }}</span>
+              </span>
+            </RouterLink>
+            <button
+              type="button"
+              class="px-2.5 py-1 text-xs"
+              :class="sigo(s.direccion) ? 'boton-suave' : 'boton-principal'"
+              :disabled="trabajando === s.direccion"
+              @click="seguirA(s.direccion, jugadorDe(s.direccion)?.nombre || s.alias || '')"
+            >{{ sigo(s.direccion) ? 'Siguiendo ✓' : 'Seguir' }}</button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="caja">
+        <h2 class="text-lg font-bold">Otras personas cerca de ti</h2>
+        <p v-if="miCiudad" class="ayuda mt-1">Tu ciudad: {{ miCiudad }}.</p>
+        <p v-else class="ayuda mt-1">
+          <RouterLink to="/perfil" class="boton-enlace">Añade tu ciudad en Tu Perfil</RouterLink> para ordenarlas por cercanía.
+        </p>
+        <p v-if="!cercanos.length" class="mt-2 text-sm text-tenue">
+          No hay más personas por aquí todavía.
+        </p>
+        <ul v-else class="mt-3 pila">
+          <li v-for="s in cercanos" :key="s.direccion" class="flex flex-wrap items-center gap-2">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+              <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-semibold text-texto">{{ s.nombre }}</span>
+                <span class="block truncate text-xs text-tenue">{{ s.ciudad || 'Sin ciudad' }}</span>
+              </span>
+            </RouterLink>
+            <span v-if="s.misma" class="pastilla shrink-0">Cerca de ti</span>
+            <button
+              type="button"
+              class="boton-principal px-2.5 py-1 text-xs"
+              :disabled="trabajando === s.direccion"
+              @click="seguirA(s.direccion, s.nombre)"
+            >Seguir</button>
+          </li>
+        </ul>
+      </div>
+    </template>
+  </section>
+</template>
