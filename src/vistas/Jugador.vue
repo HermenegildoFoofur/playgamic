@@ -160,12 +160,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             :titulo="`${j.nombre} — Playgamic`"
             texto="Mira este perfil de jugador en Playgamic"
           />
-          <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap items-center gap-2">
-            <span
-              v-if="relacion"
-              class="pastilla self-center"
-              :class="{ 'pastilla-bien': relacion === 'Sois amigos' }"
-            >{{ relacion }}</span>
+          <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
               class="boton-suave px-3 py-1.5 text-sm"
@@ -181,6 +176,9 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 
       <article v-if="!esYo" class="caja">
         <h2 class="text-lg font-bold">Comunidad</h2>
+        <p v-if="relacion" class="mt-2">
+          <span class="pastilla" :class="{ 'pastilla-bien': relacion === 'Sois amigos' }">{{ relacion }}</span>
+        </p>
         <div class="mt-3">
           <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfilOtros.length }})</h3>
           <p v-if="!amistadesPerfilOtros.length" class="ayuda mt-1">
