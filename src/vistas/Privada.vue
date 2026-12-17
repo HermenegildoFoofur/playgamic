@@ -202,7 +202,6 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
 
     <article class="caja">
       <h2 class="text-lg font-bold">Jugadores ({{ participantes.length }} de {{ p.maximo }})</h2>
-      <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <template v-for="d in participantes" :key="d">
           <RouterLink
@@ -227,7 +226,11 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
             @click="echar(d)"
           >Echar</button>
         </template>
-        <span v-for="i in plazasLibres" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
+        <span
+          v-for="i in plazasLibres"
+          :key="'hueco' + i"
+          class="pastilla border border-dashed border-borde bg-transparent text-tenue"
+        >plaza libre</span>
       </div>
 
       <p v-if="!conectado" class="mt-4">

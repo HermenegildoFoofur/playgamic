@@ -217,13 +217,7 @@ onBeforeUnmount(() => {
 <template>
   <article class="caja">
     <h2 class="text-lg font-bold">Chat de la partida</h2>
-    <p class="ayuda">
-      Abierto para quien tiene acceso a la partida (haya entrado a jugar o no). Los mensajes van cifrados y firmados.
-    </p>
-    <p v-if="!estoyFueraChat" class="ayuda mt-1">
-      En el chat: <span class="text-texto">{{ nombresMiembros.length }}</span>
-      <template v-if="esAnfitrion"> · puedes echar del chat a quien quieras.</template>
-    </p>
+    <p v-if="!estoyFueraChat" class="ayuda mt-1">En el chat: <span class="text-texto">{{ nombresMiembros.length }}</span></p>
     <p v-if="estoyFueraChat" class="mt-2 text-sm text-peligro">
       Te han echado del chat: puedes seguir leyendo los mensajes anteriores, pero no escribir ni ver los nuevos.
     </p>

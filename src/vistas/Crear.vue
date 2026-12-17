@@ -310,7 +310,6 @@ onMounted(() => {
 <template>
   <section class="caja">
     <h1 class="text-xl font-bold">Crear una partida</h1>
-    <p class="ayuda mt-1">Se publica en tu almacén (parte pública) y se anota la referencia en el índice.</p>
 
     <form class="mt-4 pila-ancha" @submit.prevent="crear">
       <div>
@@ -329,10 +328,6 @@ onMounted(() => {
             {{ buscando ? 'Buscando…' : 'Buscar' }}
           </button>
         </div>
-        <p class="ayuda">
-          Mientras escribes te propongo los juegos que ya tienes; al pulsar Buscar se busca en tus listas y en
-          BoardGameGeek.
-        </p>
         <p v-if="cargandoListas" class="ayuda">Leyendo tus juegos del almacén…</p>
         <p v-if="form.juegos.length" class="ayuda mt-2 text-texto">
           <strong>En esta partida:</strong> {{ form.juegos.map((j) => j.nombre).join(', ') }}
@@ -404,7 +399,6 @@ onMounted(() => {
       <div>
         <label class="etiqueta" for="c-titulo">Título</label>
         <input id="c-titulo" v-model="form.titulo" class="campo" placeholder="Se pone solo con los juegos que elijas" />
-        <p class="ayuda">Si lo dejas vacío, se rellena con el nombre de los juegos elegidos; puedes cambiarlo.</p>
       </div>
 
       <div class="grid gap-3 sm:grid-cols-2">
@@ -431,7 +425,7 @@ onMounted(() => {
         </div>
         <template v-else>
           <div v-if="sitios.length" class="mb-3">
-            <p class="ayuda mb-2">Tus sitios de siempre (se guardan en tu perfil):</p>
+            <p class="ayuda mb-2">Tus sitios:</p>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="s in sitios"
@@ -455,7 +449,6 @@ onMounted(() => {
               {{ lugar.buscando ? 'Buscando…' : 'Buscar lugar' }}
             </button>
           </div>
-          <p class="ayuda">Se busca en OpenStreetMap. Elige uno de los resultados para fijar el sitio.</p>
           <p v-if="lugar.error" class="mt-2 text-sm text-peligro">{{ lugar.error }}</p>
           <ul v-if="lugar.resultados.length" class="mt-3 pila">
             <li v-for="(r, i) in lugar.resultados" :key="i" class="border-t border-borde pt-2">

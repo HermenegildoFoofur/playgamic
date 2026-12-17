@@ -149,7 +149,6 @@ onMounted(async () => {
 
     <article class="caja">
       <h2 class="text-lg font-bold">Jugadores ({{ participantes.length }} de {{ p.maximo }})</h2>
-      <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
       <div class="mt-3 flex flex-wrap gap-2">
         <template v-for="d in participantes" :key="d">
           <RouterLink
@@ -174,7 +173,11 @@ onMounted(async () => {
             @click="echar(d)"
           >Echar</button>
         </template>
-        <span v-for="i in plazasLibres" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
+        <span
+          v-for="i in plazasLibres"
+          :key="'hueco' + i"
+          class="pastilla border border-dashed border-borde bg-transparent text-tenue"
+        >plaza libre</span>
       </div>
 
       <p v-if="expulsado" class="mt-4 text-sm text-peligro">Te han echado de esta partida.</p>
@@ -193,7 +196,6 @@ onMounted(async () => {
       </button>
       <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
       <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
-      <p class="ayuda mt-2">Tu apunte es un documento tuyo en el índice; la partida sigue en el almacén de quien la organiza.</p>
     </article>
 
     <ChatPartida

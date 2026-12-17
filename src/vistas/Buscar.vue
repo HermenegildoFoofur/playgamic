@@ -14,7 +14,7 @@ import { buscarLugares } from '../lugares.js'
 import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
-const filtroJuegos = ref('todos')
+const priorizarQuiero = ref(false)
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -24,10 +24,8 @@ function limpiarLista(lista) {
 }
 
 const tieneAlguno = (p, lista) => p.juegos.some((j) => lista.includes(j.id))
-const misTengo = computed(() => misJuegos.tengo.map((j) => j.id))
 const misQuiero = computed(() => misJuegos.quieroJugar.map((j) => j.id))
 const misNoQuiero = computed(() => misJuegos.noQuieroJugar.map((j) => j.id))
-const hayListas = computed(() => misJuegos.tengo.length > 0 || misJuegos.quieroJugar.length > 0)
 
 async function cargarMisJuegos() {
   try {
@@ -48,20 +46,18 @@ const resultados = computed(() => {
       ...p,
       distancia: distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.lat, p.lng),
       noQuerido: tieneAlguno(p, misNoQuiero.value),
+      preferida: tieneAlguno(p, misQuiero.value),
     }))
     .filter((p) => p.distancia <= radio)
     .filter((p) => !t || `${p.titulo} ${p.lugar} ${p.juegos.map((j) => j.nombre).join(' ')} ${p.categorias.join(' ')}`.toLowerCase().includes(t))
     .filter((p) => !desde || p.fecha >= desde)
     .filter((p) => !hasta || p.fecha <= hasta)
     .filter((p) => p.maximo >= minimo)
-    .filter((p) => {
-      if (filtroJuegos.value === 'tengo') return tieneAlguno(p, misTengo.value)
-      if (filtroJuegos.value === 'quiero') return tieneAlguno(p, misQuiero.value)
-      return true
-    })
-    // Las partidas con juegos que no quieres van al final, sin desaparecer.
+    // Las partidas con juegos que no quieres van al final; y si marcas la casilla,
+    // primero las que tienen juegos a los que quieres jugar.
     .sort((a, b) =>
       Number(a.noQuerido) - Number(b.noQuerido)
+      || (priorizarQuiero.value ? Number(b.preferida) - Number(a.preferida) : 0)
       || a.fecha.localeCompare(b.fecha)
       || a.distancia - b.distancia)
 })
@@ -269,8 +265,7 @@ onMounted(async () => {
     <div class="caja">
       <h1 class="text-xl font-bold">Partidas cerca de ti</h1>
       <p class="ayuda mt-1">
-        Buscando desde <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>. El radio se mide en línea recta
-        desde ahí.
+        Buscando desde <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>.
       </p>
       <button
         type="button"
@@ -306,7 +301,6 @@ onMounted(async () => {
               {{ ub.buscando ? 'Buscando…' : 'Buscar lugar' }}
             </button>
           </div>
-          <p class="ayuda">Se busca en OpenStreetMap. El sitio queda como último lugar en tu perfil privado.</p>
           <p v-if="ub.error" class="mt-2 text-sm text-peligro">{{ ub.error }}</p>
           <ul v-if="ub.resultados.length" class="mt-3 pila">
             <li v-for="(r, i) in ub.resultados" :key="i" class="border-t border-borde pt-2">
@@ -343,17 +337,10 @@ onMounted(async () => {
           <label class="etiqueta" for="f-hasta">Hasta</label>
           <input id="f-hasta" v-model="estado.filtros.hasta" class="campo" type="date" />
         </div>
-        <div v-if="hayListas" class="sm:col-span-2">
-          <label class="etiqueta" for="f-juegos">Juegos de mis listas</label>
-          <select id="f-juegos" v-model="filtroJuegos" class="campo">
-            <option value="todos">Cualquier juego</option>
-            <option v-if="misJuegos.tengo.length" value="tengo">Alguno de los que tengo ({{ misJuegos.tengo.length }})</option>
-            <option v-if="misJuegos.quieroJugar.length" value="quiero">Alguno de los que quiero jugar ({{ misJuegos.quieroJugar.length }})</option>
-          </select>
-          <p v-if="misJuegos.noQuieroJugar.length" class="ayuda">
-            Las partidas con juegos de tu lista "no quiero jugar" salen al final.
-          </p>
-        </div>
+        <label v-if="misJuegos.quieroJugar.length" class="flex items-center gap-2 text-sm sm:col-span-2">
+          <input v-model="priorizarQuiero" type="checkbox" class="accent-[var(--tono-acento)]" />
+          Muestra primero los juegos a los que quiero jugar
+        </label>
       </div>
     </div>
 
