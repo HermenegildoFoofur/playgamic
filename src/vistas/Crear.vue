@@ -674,7 +674,7 @@ onMounted(async () => {
             type="button"
             class="tarjeta-partida muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
             :class="[claseDibujoPartida(d.id), form.fondoDibujo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-            :aria-label="d.nombre === 'Sin fondo' ? 'Sin fondo' : `Dibujo ${d.nombre}`"
+            :aria-label="d.id === 'ninguno' ? 'Sin dibujo' : `Dibujo ${d.nombre}`"
             :title="d.nombre"
             :aria-pressed="form.fondoDibujo === d.id"
             @click="form.fondoDibujo = d.id"

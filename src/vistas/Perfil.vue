@@ -627,7 +627,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="tarjeta-perfil muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
                 :class="[claseDibujoPerfil(d.id), fondoImagenNuevo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-                :aria-label="d.nombre === 'Sin fondo' ? 'Sin fondo' : `Dibujo ${d.nombre}`"
+                :aria-label="d.id === 'ninguno' ? 'Sin dibujo' : `Dibujo ${d.nombre}`"
                 :title="d.nombre"
                 :aria-pressed="fondoImagenNuevo === d.id"
                 @click="fondoImagenNuevo = d.id"
