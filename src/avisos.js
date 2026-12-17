@@ -307,7 +307,7 @@ export function iniciarAvisos() {
   revisarAvisos()
   temporizador = setInterval(() => {
     if (document.visibilityState === 'visible') revisarAvisos()
-  }, 20000)
+  }, 10000)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') revisarAvisos()
   })

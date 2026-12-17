@@ -51,7 +51,7 @@ export async function enviarMensaje(otro, texto) {
   // y pueda recibir avisos sin conocer de antemano quién le escribe.
   try {
     await escribirJson('servidor', `public/playgamic/avisos/${claveUsuario(d)}/${claveUsuario(mi)}.json`, {
-      v: 1, de: mi, para: d, enviado: contenido.enviado,
+      v: 1, de: mi, enviado: contenido.enviado,
     })
   } catch (e) { /* sin permiso del indexador: el mensaje ya está enviado */ }
   return { ...contenido, mio: true }
