@@ -27,17 +27,49 @@ const tieneAlguno = (p, lista) => (p?.juegos || []).some((j) => lista.includes(j
 const misQuiero = computed(() => misJuegos.quieroJugar.map((j) => j.id))
 const misNoQuiero = computed(() => misJuegos.noQuieroJugar.map((j) => j.id))
 
-// Menor posición (0 = arriba del todo) del primer juego de la partida que está
-// en "quiero jugar"; Infinity si no tiene ninguno. Así se ordena siempre por
-// esa preferencia y por el orden de esa lista.
-function posicionQuiero(p) {
-  const ids = misQuiero.value
-  let mejor = Infinity
-  for (const j of p?.juegos || []) {
-    const i = ids.indexOf(j.id)
-    if (i >= 0 && i < mejor) mejor = i
+// Relevancia según tus listas:
+// 1. Juegos de "quiero jugar", por su orden (0 = el primero de la lista).
+// 2. Juegos que no están en ninguna lista de preferencias.
+// 3. Juegos de "no quiero jugar", por orden reverso de esa lista.
+const RELEVANCIA_NEUTRAL = 1_000_000
+const RELEVANCIA_NO = 2_000_000
+function relevanciaDe(p) {
+  const juegos = (p?.juegos || []).map((j) => j.id)
+  const quiero = misQuiero.value
+  const noQuiero = misNoQuiero.value
+  let mejorQuiero = Infinity
+  for (const id of juegos) {
+    const i = quiero.indexOf(id)
+    if (i >= 0 && i < mejorQuiero) mejorQuiero = i
   }
-  return mejor
+  if (mejorQuiero !== Infinity) return mejorQuiero
+  let tieneNo = false
+  let mejorReverso = Infinity
+  for (const id of juegos) {
+    const i = noQuiero.indexOf(id)
+    if (i >= 0) {
+      tieneNo = true
+      const reverso = noQuiero.length - 1 - i
+      if (reverso < mejorReverso) mejorReverso = reverso
+    }
+  }
+  if (tieneNo) return RELEVANCIA_NO + mejorReverso
+  return RELEVANCIA_NEUTRAL
+}
+
+const orden = ref('relevancia')
+
+function compararResultados(a, b) {
+  const metodo = orden.value
+  const fa = `${a.fecha}T${a.hora || ''}`
+  const fb = `${b.fecha}T${b.hora || ''}`
+  if (metodo === 'distancia' && a.distancia !== b.distancia) return a.distancia - b.distancia
+  if (metodo === 'fecha' && fa !== fb) return fa.localeCompare(fb)
+  if (metodo === 'relevancia' && a.relevancia !== b.relevancia) return a.relevancia - b.relevancia
+  // En caso de igualdad: preferencia (relevancia), distancia y luego fecha.
+  if (a.relevancia !== b.relevancia) return a.relevancia - b.relevancia
+  if (a.distancia !== b.distancia) return a.distancia - b.distancia
+  return fa.localeCompare(fb)
 }
 
 async function cargarMisJuegos() {
@@ -126,15 +158,15 @@ const sugeridas = computed(() => {
     .map((p) => ({
       ...p,
       distancia: distanciaDe(p),
-      preferencia: posicionQuiero(p),
+      relevancia: relevanciaDe(p),
       noQuerido: tieneAlguno(p, misNoQuiero.value),
     }))
     .filter((p) => !p.noQuerido && p.distancia !== null)
-    .filter((p) => p.preferencia !== Infinity || p.distancia <= 10)
+    .filter((p) => p.relevancia < RELEVANCIA_NEUTRAL || p.distancia <= 10)
     .sort((a, b) =>
-      (a.preferencia === b.preferencia ? 0 : a.preferencia - b.preferencia)
+      (a.relevancia !== b.relevancia ? a.relevancia - b.relevancia : 0)
       || a.distancia - b.distancia
-      || a.fecha.localeCompare(b.fecha))
+      || `${a.fecha}T${a.hora || ''}`.localeCompare(`${b.fecha}T${b.hora || ''}`))
     .slice(0, 6)
 })
 
@@ -152,20 +184,14 @@ const resultados = computed(() => {
       ...p,
       distancia: distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.lat, p.lng),
       noQuerido: tieneAlguno(p, misNoQuiero.value),
-      preferencia: posicionQuiero(p),
+      relevancia: relevanciaDe(p),
     }))
     .filter((p) => p.distancia <= radio)
     .filter((p) => !t || `${p.titulo} ${p.lugar} ${p.juegos.map((j) => j.nombre).join(' ')} ${p.categorias.join(' ')}`.toLowerCase().includes(t))
     .filter((p) => !desde || p.fecha >= desde)
     .filter((p) => !hasta || p.fecha <= hasta)
     .filter((p) => p.maximo >= minimo)
-    // Las partidas con juegos que no quieres van al final; después, primero las
-    // que tienen juegos de tu lista "quiero jugar" según su orden en esa lista.
-    .sort((a, b) =>
-      Number(a.noQuerido) - Number(b.noQuerido)
-      || (a.preferencia === b.preferencia ? 0 : a.preferencia - b.preferencia)
-      || a.fecha.localeCompare(b.fecha)
-      || a.distancia - b.distancia)
+    .sort(compararResultados)
 })
 
 // Sitios guardados en el perfil privado; desde aquí se cambia el sitio de búsqueda.
@@ -399,6 +425,14 @@ onMounted(async () => {
         <div class="sm:col-span-2">
           <label class="etiqueta" for="f-texto">Juego, categoría o sitio</label>
           <input id="f-texto" v-model="estado.filtros.texto" class="campo" type="search" placeholder="wingspan, familiar, Ruzafa…" />
+        </div>
+        <div>
+          <label class="etiqueta" for="f-orden">Ordenar por</label>
+          <select id="f-orden" v-model="orden" class="campo">
+            <option value="relevancia">Relevancia</option>
+            <option value="distancia">Cercanía</option>
+            <option value="fecha">Más próximas en fecha</option>
+          </select>
         </div>
         <div>
           <label class="etiqueta" for="f-radio">Distancia máxima ({{ estado.filtros.radio }} km)</label>
