@@ -3,6 +3,7 @@ import App from './App.vue'
 import router from './router.js'
 import { cargar, procesarRetorno } from './rs.js'
 import './estilos.css'
+import '@fortawesome/fontawesome-free/css/all.min.css'
 
 cargar()
 

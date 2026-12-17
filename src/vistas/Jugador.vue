@@ -174,7 +174,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             :aria-pressed="siguiendoA"
             @click="alternar"
           >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
-          <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">💬 Chat</RouterLink>
+          <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm"><i class="fa-solid fa-comments" aria-hidden="true"></i> Chat</RouterLink>
         </div>
         <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
         <div v-if="conectado" class="mt-3">

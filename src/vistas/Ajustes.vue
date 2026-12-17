@@ -73,9 +73,9 @@ function quitar(ambito) {
         Este navegador no permite avisos del navegador. En iPhone, añade Playgamic a la pantalla de inicio para poder activarlos.
       </p>
       <template v-else>
-        <p v-if="avisos.permiso === 'granted'" class="mt-1 text-sm text-exito">✅ Avisos del navegador activados.</p>
+        <p v-if="avisos.permiso === 'granted'" class="mt-1 text-sm text-exito"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Avisos del navegador activados.</p>
         <p v-else-if="avisos.permiso === 'denied'" class="mt-1 text-sm text-peligro">
-          ⛔ Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.
+          <i class="fa-solid fa-ban" aria-hidden="true"></i> Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.
         </p>
         <p v-else class="ayuda mt-1">Avisos del navegador desactivados. Actívalos para recibir notificaciones cuando llegue un mensaje.</p>
         <button
@@ -83,7 +83,7 @@ function quitar(ambito) {
           type="button"
           class="boton-principal mt-3"
           @click="pedirPermisoNotificaciones"
-        >🔔 Activar avisos del navegador</button>
+        ><i class="fa-solid fa-bell" aria-hidden="true"></i> Activar avisos del navegador</button>
       </template>
     </div>
   </section>

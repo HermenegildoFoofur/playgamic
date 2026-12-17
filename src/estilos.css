@@ -599,7 +599,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.26;
+  opacity: 0.55;
   pointer-events: none;
 }
 .buscador-velo {
@@ -608,18 +608,18 @@ details.caja + details.caja { margin-top: 1.15rem; }
   pointer-events: none;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--tono-superficie) 90%, transparent) 0%,
-    color-mix(in srgb, var(--tono-superficie) 80%, transparent) 55%,
-    color-mix(in srgb, var(--tono-superficie) 90%, transparent) 100%
+    color-mix(in srgb, var(--tono-superficie) 72%, transparent) 0%,
+    color-mix(in srgb, var(--tono-superficie) 56%, transparent) 55%,
+    color-mix(in srgb, var(--tono-superficie) 72%, transparent) 100%
   );
 }
-:root[data-theme="dark"] .buscador-fondo { opacity: 0.32; }
+:root[data-theme="dark"] .buscador-fondo { opacity: 0.62; }
 :root[data-theme="dark"] .buscador-velo {
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--tono-superficie) 88%, transparent) 0%,
-    color-mix(in srgb, var(--tono-superficie) 76%, transparent) 55%,
-    color-mix(in srgb, var(--tono-superficie) 88%, transparent) 100%
+    color-mix(in srgb, var(--tono-superficie) 70%, transparent) 0%,
+    color-mix(in srgb, var(--tono-superficie) 54%, transparent) 55%,
+    color-mix(in srgb, var(--tono-superficie) 70%, transparent) 100%
   );
 }
 .buscador-card > :not(.buscador-fondo):not(.buscador-velo) {

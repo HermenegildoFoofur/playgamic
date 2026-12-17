@@ -131,12 +131,7 @@ onMounted(() => {
             aria-label="Comunidad"
             title="Comunidad"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
+            <i class="fa-solid fa-users text-base" aria-hidden="true"></i>
           </RouterLink>
           <button
             v-if="listo"
@@ -147,10 +142,7 @@ onMounted(() => {
             :aria-expanded="avisosAbiertos"
             @click="alternarAvisos"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-              <path d="M10 21h4" />
-            </svg>
+            <i class="fa-solid fa-bell text-base" aria-hidden="true"></i>
             <span
               v-if="avisos.total"
               class="aviso-badge"
@@ -164,9 +156,7 @@ onMounted(() => {
             :aria-expanded="menuAbierto"
             @click="menuAbierto = !menuAbierto; avisosAbiertos = false"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
+            <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -208,12 +198,12 @@ onMounted(() => {
                   type="button"
                   class="flex w-full items-center rounded-lg px-2 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                   @click="activarNotificaciones"
-                >🔔 Activar avisos del navegador</button>
+                ><i class="fa-solid fa-bell" aria-hidden="true"></i> Activar avisos del navegador</button>
                 <p v-else-if="avisos.permiso === 'granted'" class="px-2 py-1 text-xs text-exito">
-                  ✅ Avisos del navegador activados
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Avisos del navegador activados
                 </p>
                 <p v-else-if="avisos.permiso === 'denied'" class="px-2 py-1 text-xs text-peligro">
-                  ⛔ Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.
+                  <i class="fa-solid fa-ban" aria-hidden="true"></i> Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.
                 </p>
                 <p v-else class="px-2 py-1 text-xs text-tenue">
                   Permiso de notificaciones: {{ avisos.permiso }}
@@ -229,47 +219,48 @@ onMounted(() => {
             <template v-if="listo">
               <button
                 type="button"
-                class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="irABuscar(); menuAbierto = false"
-              >🔍 Buscar Partida</button>
+              ><i class="fa-solid fa-magnifying-glass w-4 text-center" aria-hidden="true"></i> Buscar Partida</button>
               <RouterLink
                 to="/crear"
-                class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >➕ Crear partida</RouterLink>
+              ><i class="fa-solid fa-plus w-4 text-center" aria-hidden="true"></i> Crear partida</RouterLink>
               <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/perfil"
-                class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >👤 Tu Perfil</RouterLink>
+              ><i class="fa-solid fa-user w-4 text-center" aria-hidden="true"></i> Tu Perfil</RouterLink>
               <RouterLink
                 to="/comunidad"
-                class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >👥 Comunidad</RouterLink>
+              ><i class="fa-solid fa-users w-4 text-center" aria-hidden="true"></i> Comunidad</RouterLink>
               <RouterLink
                 to="/ajustes"
-                class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >⚙️ Ajustes</RouterLink>
+              ><i class="fa-solid fa-gear w-4 text-center" aria-hidden="true"></i> Ajustes</RouterLink>
               <div class="my-1 border-t border-borde"></div>
             </template>
             <button
               v-if="puedeInstalar"
               type="button"
-              class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
               @click="instalarApp"
-            >📲 Instalar app</button>
+            ><i class="fa-solid fa-mobile-screen-button w-4 text-center" aria-hidden="true"></i> Instalar app</button>
             <button
               type="button"
-              class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
               @click="cambiarTema(); menuAbierto = false"
-            >{{ tema === 'dark' ? '☀️ Tema claro' : '🌙 Tema oscuro' }}</button>
+            
+            ><i :class="tema === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" aria-hidden="true"></i> {{ tema === 'dark' ? 'Tema claro' : 'Tema oscuro' }}</button>
           </div>
         </template>
       </div>
@@ -316,7 +307,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.29.17 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.29.18 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

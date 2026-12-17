@@ -815,12 +815,8 @@ onBeforeUnmount(() => {
             :title="enQuiero(j.id) ? 'Está en quiero jugar (pulsa para quitarlo)' : 'Poner también en quiero jugar'"
             @click="alternarQuiero(j)"
           >
-            <svg v-if="enQuiero(j.id)" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
-            </svg>
-            <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
-            </svg>
+            <i v-if="enQuiero(j.id)" class="fa-solid fa-star" aria-hidden="true"></i>
+            <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
           </button>
         </span>
       </div>
