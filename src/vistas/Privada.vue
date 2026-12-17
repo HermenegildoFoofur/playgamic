@@ -7,9 +7,10 @@ import { apuntarse, desapuntarse, cargarApuntes, participantesDe, estaExpulsado 
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import {
   cargarPrivadas, privadas, leerPrivadaAnonima, guardarAccesoLocal, claveLocalDe, rutaPrivada,
-  expulsarDePrivada, invitarPrivada,
+  expulsarDePrivada, invitarPrivada, refrescarPrivada, actualizarPrivada,
 } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
+import ChatPartida from '../componentes/ChatPartida.vue'
 
 const ruta = useRoute()
 const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
@@ -108,6 +109,19 @@ async function alternarApunte() {
   } finally {
     guardando.value = false
   }
+}
+
+async function refrescarPartidaPrivada() {
+  if (!p.value || !conectado.value) return
+  await refrescarPrivada(p.value.id)
+  const actual = privadas.find((x) => x.id === p.value.id)
+  if (actual) p.value = actual
+}
+
+async function actualizarFueraChat(lista) {
+  if (!p.value) return
+  const item = await actualizarPrivada(p.value.id, { fueraChat: lista })
+  p.value = item
 }
 
 async function echar(direccion) {
@@ -256,6 +270,14 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
         </button>
       </div>
     </article>
+
+    <ChatPartida
+      v-if="conectado && p"
+      :partida="p"
+      :participantes="participantes"
+      :actualizar-fuera-chat="actualizarFueraChat"
+      :refrescar="refrescarPartidaPrivada"
+    />
   </section>
 
   <section v-else class="caja text-center">

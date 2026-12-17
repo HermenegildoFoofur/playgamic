@@ -1,0 +1,272 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { rs } from '../rs.js'
+import { rs as _rs } from '../rs.js'
+import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import {
+  misClavesChat, cargarMensajesChat, enviarMensajeChat, sincronizarClavesChat, maximaEpocaMia,
+  registrarMiembroChat, leerMiembrosChat, nuevaEpocaChat, repartirClavesChat, pedirClavesChat,
+  atenderSolicitudesChat, recogerBienvenidaChat, claveBase,
+} from '../chats.js'
+import { listarPublico } from '../publico.js'
+import { SERVIDOR_POR_DEFECTO, listar } from '../rs.js'
+
+const props = defineProps({
+  partida: { type: Object, required: true },
+  participantes: { type: Array, default: () => [] },
+  // Persiste la lista de vetados del chat en el documento de la partida.
+  actualizarFueraChat: { type: Function, default: null },
+  // Vuelve a leer el documento de la partida (para ver vetos de otros).
+  refrescar: { type: Function, default: null },
+})
+
+const id = computed(() => String(props.partida?.id || ''))
+const anfitrion = computed(() => String(props.partida?.autor || props.partida?.anfitrion || '').toLowerCase())
+const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const esAnfitrion = computed(() => Boolean(anfitrion.value && anfitrion.value === mi.value))
+const fueraChat = computed(() => new Set((props.partida?.fueraChat || []).map((x) => String(x).toLowerCase())))
+const estoyFueraChat = computed(() => fueraChat.value.has(mi.value))
+
+const mensajes = ref([])
+const texto = ref('')
+const cargando = ref(true)
+const error = ref('')
+const aviso = ref('')
+const enviando = ref(false)
+const expulsando = ref('')
+const miembrosChat = ref([])
+let claves = {}
+let temporizador = null
+
+const nombresMiembros = computed(() => {
+  const set = new Set([anfitrion.value, ...props.participantes.map((d) => String(d).toLowerCase()), ...miembrosChat.value])
+  set.delete('')
+  return [...set].filter((d) => !fueraChat.value.has(d))
+})
+
+const puedeEscribir = computed(() => !estoyFueraChat.value && Boolean(mi.value) && !cargando.value)
+
+const almacenIndice = () => String(_rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO).toLowerCase()
+
+async function epocaMaximaDelChat() {
+  try {
+    const items = await listarPublico(almacenIndice(), `public/playgamic/chats/${id.value}/mensajes`)
+    const eps = Object.keys(items).map((k) => k.replace(/\/+$/, '')).filter((k) => /^\d+$/.test(k)).map(Number)
+    return eps.length ? Math.max(...eps) : 0
+  } catch (e) {
+    return 0
+  }
+}
+
+async function clavesAlDia() {
+  claves = await misClavesChat(id.value)
+  return claves
+}
+
+async function recargarMensajes() {
+  try {
+    mensajes.value = await cargarMensajesChat(id.value, claves)
+  } catch (e) { /* sin red */ }
+}
+
+async function sincronizarTodo() {
+  if (!id.value || !mi.value) return
+  try {
+    // Si el anfitrión ya giró épocas (tras echar a alguien), recoger claves.
+    if (!esAnfitrion.value) {
+      await sincronizarClavesChat(id.value, anfitrion.value)
+      await clavesAlDia()
+      const miMax = Math.max(...Object.keys(claves).map(Number))
+      const delChat = await epocaMaximaDelChat()
+      if (delChat > miMax) {
+        await pedirClavesChat(id.value)
+        await recogerBienvenidaChat(id.value)
+        await clavesAlDia()
+      }
+    } else {
+      // El anfitrión reparte su bolsa a los miembros que aún no tengan sobre.
+      await clavesAlDia()
+      const bolsa = await misClavesChat(id.value)
+      if (Math.max(...Object.keys(bolsa).map(Number)) >= 1) {
+        await repartirClavesChat(id.value, nombresMiembros.value)
+      }
+      // Y reparte a nuevos si no hay épocas aún mostradas... no aplica.
+    }
+    await recargarMensajes()
+  } catch (e) { /* siguiente vuelta */ }
+}
+
+async function cargar() {
+  cargando.value = true
+  try {
+    if (!props.partida) return
+    if (!estoyFueraChat.value) await registrarMiembroChat(id.value)
+    miembrosChat.value = await leerMiembrosChat(id.value)
+    await clavesAlDia()
+    // Si hay épocas y soy miembro sin la última, pedir/bienvenida.
+    if (!estoyFueraChat.value) {
+      const miMax = Math.max(...Object.keys(claves).map(Number))
+      const delChat = await epocaMaximaDelChat()
+      if (delChat > miMax) await pedirClavesChat(id.value)
+      await recogerBienvenidaChat(id.value)
+      await clavesAlDia()
+    }
+    await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value))
+    await sincronizarTodo()
+  } catch (e) {
+    error.value = e.message || 'No se ha podido abrir el chat.'
+  } finally {
+    cargando.value = false
+  }
+}
+
+async function enviar() {
+  const t = texto.value.trim()
+  if (!t || enviando.value || !puedeEscribir.value) return
+  enviando.value = true
+  error.value = ''
+  aviso.value = ''
+  try {
+    await sincronizarTodo()
+    await clavesAlDia()
+    const epocaElegida = await epocaMaximaDelChat()
+    const clave = claves[epocaElegida]
+    if (!clave) throw new Error('Aún no tienes la clave de la época actual del chat. Espera un momento (se está pidiendo) o inténtalo de nuevo.')
+    await enviarMensajeChat(id.value, t, epocaElegida, clave)
+    texto.value = ''
+    await recargarMensajes()
+  } catch (e) {
+    error.value = e.message || 'No se ha podido enviar el mensaje.'
+  } finally {
+    enviando.value = false
+  }
+}
+
+async function echarDelChat(direccion) {
+  if (!esAnfitrion.value || !props.actualizarFueraChat) return
+  const nombre = jugadorDe(direccion)?.nombre || direccion
+  if (!window.confirm(`¿Echar a ${nombre} del chat? Dejará de leer los mensajes nuevos (los anteriores seguirá pudiéndolos ver).`)) return
+  expulsando.value = direccion
+  error.value = ''
+  aviso.value = ''
+  try {
+    const nuevaLista = [...fueraChat.value, direccion]
+    await props.actualizarFueraChat(nuevaLista)
+    const quedan = nombresMiembros.value.filter((d) => d !== direccion)
+    // también los que ya estaban vetados antes quedan fuera de la bolsa
+    await nuevaEpocaChat(id.value, quedan)
+    await clavesAlDia()
+    await recargarMensajes()
+    aviso.value = `${nombre} ya no está en el chat. Se han repartido claves nuevas a los que quedan.`
+  } catch (e) {
+    error.value = e.message || 'No se ha podido echar del chat.'
+  } finally {
+    expulsando.value = ''
+  }
+}
+
+function hora(iso) {
+  try {
+    return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  } catch (e) {
+    return ''
+  }
+}
+
+onMounted(async () => {
+  await cargar()
+  await Promise.all([...new Set([...nombresMiembros.value, ...mensajes.value.map((m) => m.autor)])].map((d) => cargarJugador(d)))
+  temporizador = setInterval(async () => {
+    if (props.refrescar) { try { await props.refrescar() } catch (e) { /* nada */ } }
+    await sincronizarTodo()
+    try { miembrosChat.value = await leerMiembrosChat(id.value) } catch (e) { /* nada */ }
+    await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value))
+    await Promise.all([...new Set(mensajes.value.map((m) => m.autor))].map((d) => cargarJugador(d)))
+  }, 5000)
+})
+
+onBeforeUnmount(() => {
+  if (temporizador) clearInterval(temporizador)
+})
+</script>
+
+<template>
+  <article class="caja">
+    <h2 class="text-lg font-bold">Chat de la partida</h2>
+    <p class="ayuda">
+      Abierto para quien tiene acceso a la partida (haya entrado a jugar o no). Los mensajes van cifrados y firmados.
+    </p>
+    <p v-if="!estoyFueraChat" class="ayuda mt-1">
+      En el chat: <span class="text-texto">{{ nombresMiembros.length }}</span>
+      <template v-if="esAnfitrion"> · puedes echar del chat a quien quieras.</template>
+    </p>
+    <p v-if="estoyFueraChat" class="mt-2 text-sm text-peligro">
+      Te han echado del chat: puedes seguir leyendo los mensajes anteriores, pero no escribir ni ver los nuevos.
+    </p>
+
+    <div v-if="esAnfitrion && !estoyFueraChat" class="mt-3 flex flex-wrap gap-2">
+      <template v-for="d in nombresMiembros" :key="d">
+        <span v-if="d !== mi" class="inline-flex items-center gap-1.5">
+          <RouterLink :to="rutaPerfil(d)" class="pastilla">{{ jugadorDe(d)?.nombre || d.split('@')[0] }}</RouterLink>
+          <button
+            type="button"
+            class="text-xs text-peligro"
+            :disabled="expulsando === d"
+            :aria-label="`Echar del chat a ${jugadorDe(d)?.nombre || d}`"
+            @click="echarDelChat(d)"
+          >Echar del chat</button>
+        </span>
+      </template>
+    </div>
+
+    <p v-if="cargando" class="mt-3 text-sm text-tenue">Cargando el chat…</p>
+    <div v-else class="mt-3">
+      <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes.</p>
+      <ul v-else class="pila">
+        <li v-for="m in mensajes" :key="m.id" class="flex gap-2" :class="m.autor === mi ? 'flex-row-reverse' : ''">
+          <RouterLink :to="rutaPerfil(m.autor)" class="shrink-0">
+            <img v-if="jugadorDe(m.autor)?.avatarUrl" :src="jugadorDe(m.autor).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+            <span
+              v-else
+              class="flex size-7 items-center justify-center rounded-full bg-superficie text-[0.65rem] font-bold text-tenue"
+              aria-hidden="true"
+            >{{ inicialDe(m.autor) }}</span>
+          </RouterLink>
+          <div class="max-w-[80%]">
+            <p class="text-[0.65rem] text-tenue">
+              {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}
+              <span v-if="m.epoca > 0" class="pastilla ml-1">clave nueva</span>
+            </p>
+            <p
+              class="mt-0.5 whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
+              :class="m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+            >{{ m.texto }}</p>
+          </div>
+        </li>
+      </ul>
+
+      <template v-if="puedeEscribir">
+        <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
+        <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
+        <form class="mt-3 flex flex-wrap gap-3" @submit.prevent="enviar">
+          <input
+            v-model="texto"
+            class="campo min-w-0 flex-1"
+            type="text"
+            placeholder="Escribe en el chat…"
+            maxlength="2000"
+            autocomplete="off"
+          />
+          <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
+            {{ enviando ? 'Enviando…' : 'Enviar' }}
+          </button>
+        </form>
+      </template>
+      <template v-else>
+        <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
+        <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
+      </template>
+    </div>
+  </article>
+</template>

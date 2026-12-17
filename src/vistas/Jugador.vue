@@ -17,6 +17,7 @@ const siguiendoA = computed(() => sigo(direccion.value))
 const j = computed(() => jugadorDe(direccion.value))
 
 const cargando = ref(true)
+const errorSeguir = ref('')
 const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 
 function limpiarLista(lista) {
@@ -45,6 +46,15 @@ async function cargar() {
     }
   }
   cargando.value = false
+}
+
+async function alternar() {
+  errorSeguir.value = ''
+  try {
+    await alternarSeguir(direccion.value, j.value?.nombre || '')
+  } catch (e) {
+    errorSeguir.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+  }
 }
 
 onMounted(cargar)
@@ -88,6 +98,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
           <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">Mandar mensaje</RouterLink>
         </div>
+        <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
       </article>
 
       <article class="caja">

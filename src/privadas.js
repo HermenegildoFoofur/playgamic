@@ -306,3 +306,49 @@ export async function expulsarDePrivada(partidaId, direccion) {
   else privadas.push(item)
   return item
 }
+
+// Relee el documento de la partida privada con mi clave (para ver cambios del
+// anfitrión, como fueraChat, sin rotar nada).
+export async function refrescarPrivada(id) {
+  const meta = claves.get(id)
+  if (!meta) return null
+  try {
+    const doc = await descifrarPartida(meta.anfitrion, id, deB64url(meta.claveB64))
+    const i = privadas.findIndex((x) => x.id === id)
+    if (i >= 0) privadas.splice(i, 1, doc)
+    else privadas.push(doc)
+    return doc
+  } catch (e) {
+    return null
+  }
+}
+
+// El anfitrión cambia listas (p. ej. fueraChat) sin tocar la clave.
+export async function actualizarPrivada(partidaId, cambios) {
+  const mi = miDireccion()
+  const meta = claves.get(partidaId)
+  if (!mi || !meta) throw new Error('No tienes la clave de esta partida.')
+  if (meta.rol !== 'anfitrion') throw new Error('Solo quien organiza puede cambiar la partida.')
+  const doc = await descifrarPartida(mi, partidaId, deB64url(meta.claveB64))
+  const base = {
+    ...normalizar(doc),
+    autor: mi,
+    version: doc.version,
+    fueraPartida: doc.fueraPartida,
+    fueraChat: doc.fueraChat,
+    ...cambios,
+  }
+  const sobre = await cifrarJson(deB64url(meta.claveB64), base, aad(partidaId))
+  await escribirJson('usuario', `${DOCS}/${partidaId}.json`, {
+    v: 1, tipo: 'partida-privada', id: partidaId, autor: mi, creada: doc.creada, version: doc.version, sobre,
+  })
+  const item = {
+    ...normalizar(base), privada: true, anfitrion: mi, version: doc.version,
+    fueraPartida: Array.isArray(base.fueraPartida) ? base.fueraPartida : [],
+    fueraChat: Array.isArray(base.fueraChat) ? base.fueraChat : [],
+  }
+  const i = privadas.findIndex((x) => x.id === partidaId)
+  if (i >= 0) privadas.splice(i, 1, item)
+  else privadas.push(item)
+  return item
+}

@@ -9,6 +9,9 @@ import {
 } from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
+import ChatPartida from '../componentes/ChatPartida.vue'
+import { leerPublicoJson } from '../publico.js'
+import { normalizar } from '../partidas.js'
 
 const ruta = useRoute()
 // Si la partida no está en la lista (p. ej. visitante sin cuenta), se lee de su sitio público.
@@ -66,6 +69,23 @@ async function alternarApunte() {
   } finally {
     guardando.value = false
   }
+}
+
+async function refrescarPartida() {
+  if (!p.value) return
+  try {
+    const doc = await leerPublicoJson(p.value.autor, `public/playgamic/partidas/${p.value.id}.json`)
+    if (doc && doc.id) {
+      const i = partidas.findIndex((x) => x.id === p.value.id)
+      const item = { ...normalizar(doc), autor: String(doc.autor || p.value.autor).toLowerCase() }
+      if (i >= 0) partidas.splice(i, 1, item)
+    }
+  } catch (e) { /* sin red */ }
+}
+
+async function actualizarFueraChat(lista) {
+  if (!p.value) return
+  await guardarPartida({ ...p.value, fueraChat: lista })
 }
 
 async function echar(direccion) {
@@ -175,6 +195,14 @@ onMounted(async () => {
       <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
       <p class="ayuda mt-2">Tu apunte es un documento tuyo en el índice; la partida sigue en el almacén de quien la organiza.</p>
     </article>
+
+    <ChatPartida
+      v-if="conectado && p"
+      :partida="p"
+      :participantes="participantes"
+      :actualizar-fuera-chat="actualizarFueraChat"
+      :refrescar="refrescarPartida"
+    />
   </section>
 
   <section v-else class="caja text-center">
