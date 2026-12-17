@@ -4,7 +4,7 @@ import { RouterLink, RouterView } from 'vue-router'
 import { configurado, rs } from './rs.js'
 import { estado } from './estado.js'
 import { leerPerfilUbicaciones } from './ubicaciones.js'
-import { registrarUsuario } from './partidas.js'
+import { registrarUsuario, migrarIndicePropio } from './partidas.js'
 import { asegurarIdentidad } from './claves.js'
 import { cargarPrivadas, cargarInvitaciones } from './privadas.js'
 
@@ -25,6 +25,7 @@ onMounted(() => {
   // Al entrar, la persona queda dada de alta en el índice de usuarios del indexador.
   if (configurado()) {
     registrarUsuario(rs.almacenes.usuario?.direccion)
+    migrarIndicePropio()
     // Último sitio usado para buscar partidas, guardado en el perfil privado.
     leerPerfilUbicaciones().then((perfil) => {
       if (perfil.ultima) {
@@ -90,7 +91,7 @@ const secciones = [
     </main>
 
     <footer class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-8 text-xs text-tenue">
-      <span>Playgamic v0.19.6 Beta · software libre (AGPL-3.0)</span>
+      <span>Playgamic v0.19.7 Beta · software libre (AGPL-3.0)</span>
       <span aria-hidden="true">·</span>
       <a
         class="boton-enlace"

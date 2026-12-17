@@ -237,3 +237,46 @@ export async function desapuntarse(partidaId, direccion) {
   try { await borrar('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* nada */ }
   try { await borrar('servidor', `${APUNTES_VIEJO}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* ruta antigua */ }
 }
+
+// Copia a la parte pública del indexador las referencias y apuntes antiguos
+// (de antes de que el índice pasara a public/). Así los enlaces compartidos de
+// partidas antiguas también se abren sin cuenta. Solo toca las partidas de quien
+// tiene la sesión abierta.
+export async function migrarIndicePropio() {
+  const mi = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
+  if (!mi || !rs.almacenes.servidor?.token) return
+  let items = {}
+  try { items = await listar('servidor', INDICE_VIEJO) } catch (e) { return }
+  for (const nombre of Object.keys(items)) {
+    if (!nombre.endsWith('.json')) continue
+    try {
+      const { documento } = await leerJson('servidor', `${INDICE_VIEJO}/${nombre}`)
+      if (!documento || !documento.id || String(documento.autor || '').toLowerCase() !== mi) continue
+      let publica = null
+      try { publica = (await leerJson('servidor', `${INDICE}/${documento.id}.json`)).documento } catch (e) { /* no existe */ }
+      if (!publica) {
+        await escribirJson('servidor', `${INDICE}/${documento.id}.json`, {
+          v: 1, id: documento.id, autor: mi,
+          ruta: documento.ruta || `${CARPETA}/${documento.id}.json`, creada: documento.creada || '',
+        })
+      }
+      try {
+        const ap = await listar('servidor', `${APUNTES_VIEJO}/${documento.id}`)
+        for (const n of Object.keys(ap)) {
+          if (!n.endsWith('.json')) continue
+          try {
+            const { documento: a } = await leerJson('servidor', `${APUNTES_VIEJO}/${documento.id}/${n}`)
+            if (!a || !a.autor) continue
+            let ya = null
+            try { ya = (await leerJson('servidor', `${APUNTES}/${documento.id}/${n}`)).documento } catch (e) { /* no existe */ }
+            if (!ya) {
+              await escribirJson('servidor', `${APUNTES}/${documento.id}/${n}`, {
+                v: 1, partida: documento.id, autor: a.autor, creado: a.creado || '',
+              })
+            }
+          } catch (e) { /* apunte ilegible */ }
+        }
+      } catch (e) { /* sin apuntes antiguos */ }
+    } catch (e) { /* referencia ilegible */ }
+  }
+}
