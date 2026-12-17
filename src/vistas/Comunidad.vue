@@ -15,6 +15,7 @@ const cercanos = ref([])
 const miCiudad = ref('')
 const trabajando = ref('')
 
+const amigos = computed(() => seguidores.value.filter((s) => sigo(s.direccion)))
 const listaSiguiendo = computed(() =>
   siguiendo.map((x) => ({
     direccion: x.direccion,
@@ -138,6 +139,7 @@ onMounted(cargar)
                 <span class="block truncate text-xs text-tenue">{{ s.ciudad || s.direccion }}</span>
               </span>
             </RouterLink>
+            <span v-if="seguidores.some((x) => x.direccion === s.direccion)" class="pastilla shrink-0">Amistad</span>
             <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla hover:border-acento">Mensaje</RouterLink>
             <button
               type="button"
@@ -170,6 +172,32 @@ onMounted(cargar)
               :disabled="trabajando === s.direccion"
               @click="seguirA(s.direccion, jugadorDe(s.direccion)?.nombre || s.alias || '')"
             >{{ sigo(s.direccion) ? 'Siguiendo ✓' : 'Seguir' }}</button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="caja">
+        <h2 class="text-lg font-bold">Amistades <span class="text-sm font-normal text-tenue">({{ amigos.length }})</span></h2>
+        <p class="ayuda mt-1">Personas a las que seguís las dos.</p>
+        <p v-if="!amigos.length" class="mt-2 text-sm text-tenue">
+          Todavía no hay amistades mutuas. Cuando alguien a quien sigues también te siga, aparecerá aquí.
+        </p>
+        <ul v-else class="mt-3 pila">
+          <li v-for="s in amigos" :key="s.direccion" class="flex flex-wrap items-center gap-2">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+              <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-semibold text-texto">{{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion.split('@')[0] }}</span>
+                <span class="block truncate text-xs text-tenue">{{ jugadorDe(s.direccion)?.ciudad || s.direccion }}</span>
+              </span>
+            </RouterLink>
+            <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla hover:border-acento">Mensaje</RouterLink>
+            <button
+              type="button"
+              class="boton-suave px-2.5 py-1 text-xs"
+              :disabled="trabajando === s.direccion"
+              @click="seguirA(s.direccion)"
+            >Dejar de seguir</button>
           </li>
         </ul>
       </div>

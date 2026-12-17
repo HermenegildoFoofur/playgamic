@@ -7,6 +7,7 @@ import { leerPerfilUbicaciones } from './ubicaciones.js'
 import { registrarUsuario, migrarIndicePropio } from './partidas.js'
 import { asegurarIdentidad } from './claves.js'
 import { cargarPrivadas, cargarInvitaciones } from './privadas.js'
+import { cargarSiguiendo } from './siguiendo.js'
 import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones } from './avisos.js'
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
@@ -93,6 +94,7 @@ onMounted(() => {
     asegurarIdentidad().then(() => revisarAvisos()).catch(() => {})
     cargarPrivadas()
     cargarInvitaciones()
+    cargarSiguiendo().catch(() => {})
     iniciarAvisos()
   }
   window.addEventListener('playgamic:ir', (e) => {
@@ -314,7 +316,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.29.0 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.29.1 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
