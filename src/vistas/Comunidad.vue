@@ -135,15 +135,16 @@ onMounted(cargar)
         <p v-if="!amigos.length" class="mt-2 text-sm text-tenue">
           Todavía no hay amistades mutuas. Cuando alguien a quien sigues también te siga, aparecerá aquí.
         </p>
-        <ul v-else class="mt-3 pila">
-          <li v-for="s in amigos" :key="s.direccion" class="flex flex-wrap items-center gap-2">
-            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+        <ul v-else class="mt-3 grid gap-2">
+          <li v-for="s in amigos" :key="s.direccion" class="persona-fila">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="persona-info">
               <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
               <span class="min-w-0">
-                <span class="block truncate text-sm font-semibold text-texto">{{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion.split('@')[0] }}</span>
-                <span class="block truncate text-xs text-tenue">{{ jugadorDe(s.direccion)?.ciudad || s.direccion }}</span>
+                <span class="persona-nombre">{{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion.split('@')[0] }}</span>
+                <span class="persona-sub">{{ jugadorDe(s.direccion)?.ciudad || s.direccion }}</span>
               </span>
             </RouterLink>
+            <div class="persona-acciones">
             <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla hover:border-acento">Mensaje</RouterLink>
             <button
               type="button"
@@ -151,6 +152,7 @@ onMounted(cargar)
               :disabled="trabajando === s.direccion"
               @click="seguirA(s.direccion)"
             >Dejar de seguir</button>
+            </div>
           </li>
         </ul>
       </div>
@@ -160,15 +162,16 @@ onMounted(cargar)
         <p v-if="!listaSiguiendo.length" class="mt-2 text-sm text-tenue">
           Todavía no sigues a nadie. Entra en el perfil de alguien y pulsa «Seguir».
         </p>
-        <ul v-else class="mt-3 pila">
-          <li v-for="s in listaSiguiendo" :key="s.direccion" class="flex flex-wrap items-center gap-2">
-            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+        <ul v-else class="mt-3 grid gap-2">
+          <li v-for="s in listaSiguiendo" :key="s.direccion" class="persona-fila">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="persona-info">
               <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
               <span class="min-w-0">
-                <span class="block truncate text-sm font-semibold text-texto">{{ s.nombre }}</span>
-                <span class="block truncate text-xs text-tenue">{{ s.ciudad || s.direccion }}</span>
+                <span class="persona-nombre">{{ s.nombre }}</span>
+                <span class="persona-sub">{{ s.ciudad || s.direccion }}</span>
               </span>
             </RouterLink>
+            <div class="persona-acciones">
             <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla hover:border-acento">Mensaje</RouterLink>
             <button
               type="button"
@@ -176,6 +179,7 @@ onMounted(cargar)
               :disabled="trabajando === s.direccion"
               @click="seguirA(s.direccion)"
             >Dejar de seguir</button>
+            </div>
           </li>
         </ul>
       </div>
@@ -185,15 +189,16 @@ onMounted(cargar)
         <p v-if="!seguidoresNoAmigos.length" class="mt-2 text-sm text-tenue">
           Nadie te sigue todavía.
         </p>
-        <ul v-else class="mt-3 pila">
-          <li v-for="s in seguidoresNoAmigos" :key="s.direccion" class="flex flex-wrap items-center gap-2">
-            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+        <ul v-else class="mt-3 grid gap-2">
+          <li v-for="s in seguidoresNoAmigos" :key="s.direccion" class="persona-fila">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="persona-info">
               <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
               <span class="min-w-0">
-                <span class="block truncate text-sm font-semibold text-texto">{{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion.split('@')[0] }}</span>
-                <span class="block truncate text-xs text-tenue">{{ jugadorDe(s.direccion)?.ciudad || s.direccion }}</span>
+                <span class="persona-nombre">{{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion.split('@')[0] }}</span>
+                <span class="persona-sub">{{ jugadorDe(s.direccion)?.ciudad || s.direccion }}</span>
               </span>
             </RouterLink>
+            <div class="persona-acciones">
             <button
               type="button"
               class="px-2.5 py-1 text-xs"
@@ -201,6 +206,7 @@ onMounted(cargar)
               :disabled="trabajando === s.direccion"
               @click="seguirA(s.direccion, jugadorDe(s.direccion)?.nombre || s.alias || '')"
             >{{ sigo(s.direccion) ? 'Siguiendo ✓' : 'Seguir' }}</button>
+            </div>
           </li>
         </ul>
       </div>
@@ -214,15 +220,16 @@ onMounted(cargar)
         <p v-if="!cercanos.length" class="mt-2 text-sm text-tenue">
           No hay más personas por aquí todavía.
         </p>
-        <ul v-else class="mt-3 pila">
-          <li v-for="s in cercanos" :key="s.direccion" class="flex flex-wrap items-center gap-2">
-            <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
+        <ul v-else class="mt-3 grid gap-2">
+          <li v-for="s in cercanos" :key="s.direccion" class="persona-fila">
+            <RouterLink :to="rutaPerfil(s.direccion)" class="persona-info">
               <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
               <span class="min-w-0">
-                <span class="block truncate text-sm font-semibold text-texto">{{ s.nombre }}</span>
-                <span class="block truncate text-xs text-tenue">{{ s.ciudad || 'Sin ciudad' }}</span>
+                <span class="persona-nombre">{{ s.nombre }}</span>
+                <span class="persona-sub">{{ s.ciudad || 'Sin ciudad' }}</span>
               </span>
             </RouterLink>
+            <div class="persona-acciones">
             <span v-if="s.misma" class="pastilla shrink-0">Cerca de ti</span>
             <button
               type="button"
@@ -230,6 +237,7 @@ onMounted(cargar)
               :disabled="trabajando === s.direccion"
               @click="seguirA(s.direccion, s.nombre)"
             >Seguir</button>
+            </div>
           </li>
         </ul>
       </div>
