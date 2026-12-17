@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { cargarConversacion, enviarMensaje } from '../mensajes.js'
 import { asegurarIdentidad } from '../claves.js'
+import { registrarContactoDM, marcarDMLeido, revisarAvisos } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 
 const ruta = useRoute()
@@ -21,7 +22,9 @@ let temporizador = null
 async function cargar() {
   try {
     await cargarJugador(direccion.value)
+    registrarContactoDM(direccion.value)
     mensajes.value = await cargarConversacion(direccion.value)
+    if (document.visibilityState === 'visible') marcarDMLeido(direccion.value, mensajes.value)
     error.value = ''
   } catch (e) {
     error.value = e.message || 'No se ha podido leer la conversación.'
@@ -36,9 +39,12 @@ async function enviar() {
   enviando.value = true
   error.value = ''
   try {
+    registrarContactoDM(direccion.value)
     await enviarMensaje(direccion.value, t)
     texto.value = ''
     mensajes.value = await cargarConversacion(direccion.value)
+    marcarDMLeido(direccion.value, mensajes.value)
+    setTimeout(() => revisarAvisos(), 300)
   } catch (e) {
     error.value = e.message || 'No se ha podido enviar.'
   } finally {
@@ -57,7 +63,9 @@ function hora(iso) {
 onMounted(async () => {
   await asegurarIdentidad().catch(() => {})
   await cargar()
-  temporizador = setInterval(cargar, 5000)
+  temporizador = setInterval(() => {
+    if (document.visibilityState === 'visible') cargar()
+  }, 3000)
 })
 
 onBeforeUnmount(() => {

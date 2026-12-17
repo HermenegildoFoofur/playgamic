@@ -24,6 +24,7 @@ import { SERVIDOR_POR_DEFECTO } from './rs.js'
 
 const RAIZ = 'public/playgamic/chats'
 const MIS_CLAVES = 'playgamic/chats'
+const MIS_CHATS = 'playgamic/chats/mios.json'
 
 const almacenIndice = () => String(rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO).toLowerCase()
 const miDireccion = () => String(rs.almacenes.usuario?.direccion || '').toLowerCase()
@@ -285,4 +286,42 @@ export async function recogerBienvenidaChat(partidaId, miembrosValidos) {
     }
   } catch (e) { /* sin red */ }
   return cambiado
+}
+
+
+// ---- Índice de chats en los que participo (para avisos de mensajes nuevos) ----
+// Vive en mi almacén privado: playgamic/chats/mios.json
+export async function leerChatsMios() {
+  try {
+    const { documento } = await leerJson('usuario', MIS_CHATS)
+    const salas = documento && documento.salas && typeof documento.salas === 'object' ? documento.salas : {}
+    return salas
+  } catch (e) {
+    return {}
+  }
+}
+
+export async function registrarChatMio(partidaId, info = {}) {
+  if (!miDireccion() || !partidaId) return
+  try {
+    const salas = await leerChatsMios()
+    const anterior = salas[partidaId] || {}
+    salas[partidaId] = {
+      titulo: String(info.titulo || anterior.titulo || 'Partida'),
+      anfitrion: String(info.anfitrion || anterior.anfitrion || '').toLowerCase(),
+      ruta: String(info.ruta || anterior.ruta || `/partida/${partidaId}`),
+      actualizado: new Date().toISOString(),
+    }
+    await escribirJson('usuario', MIS_CHATS, { v: 1, salas })
+  } catch (e) { /* sin red: se intentará al abrir el chat */ }
+}
+
+export async function olvidarChatMio(partidaId) {
+  if (!miDireccion() || !partidaId) return
+  try {
+    const salas = await leerChatsMios()
+    if (!salas[partidaId]) return
+    delete salas[partidaId]
+    await escribirJson('usuario', MIS_CHATS, { v: 1, salas })
+  } catch (e) { /* nada */ }
 }

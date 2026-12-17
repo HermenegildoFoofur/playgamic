@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { rs } from '../rs.js'
 import { rs as _rs } from '../rs.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
@@ -9,10 +9,17 @@ import {
   misClavesChat, cargarMensajesChat, enviarMensajeChat, sincronizarClavesChat, maximaEpocaMia,
   registrarMiembroChat, leerMiembrosChat, nuevaEpocaChat, repartirClavesChat, pedirClavesChat,
   atenderSolicitudesChat, recogerBienvenidaChat, claveBase,
+  registrarChatMio, olvidarChatMio,
 } from '../chats.js'
+import { marcarChatLeido } from '../avisos.js'
 import { listarPublico, leerPublicoJson } from '../publico.js'
 import { SERVIDOR_POR_DEFECTO, listar, escribirJson } from '../rs.js'
 import { claveUsuario } from '../partidas.js'
+
+const route = useRoute()
+const raiz = ref(null)
+const lista = ref(null)
+const alFinal = ref(true)
 
 const props = defineProps({
   partida: { type: Object, required: true },
@@ -41,10 +48,12 @@ const miembrosChat = ref([])
 let claves = {}
 let temporizador = null
 let temporizadorRapido = null
+let temporizadorEscribiendo = null
 let recargandoRapido = false
 let ultimoAviso = 0
 let avisoEscribiendo = false
-let pendienteAviso = null
+let latidoEscribiendo = null
+const TTL_ESCRIBIENDO = 6500
 
 const nombresMiembros = computed(() => {
   const set = new Set([anfitrion.value, ...props.participantes.map((d) => String(d).toLowerCase()), ...miembrosChat.value])
@@ -53,6 +62,13 @@ const nombresMiembros = computed(() => {
 })
 
 const puedeEscribir = computed(() => !estoyFueraChat.value && Boolean(mi.value) && !cargando.value)
+
+const rutaChat = computed(() => {
+  if (!props.partida?.privada) return `/partida/${id.value}`
+  const [u, h] = anfitrion.value.split('@')
+  if (u && h) return `/privada/${h}/${u}/${id.value}`
+  return `/partida/${id.value}`
+})
 
 const escribiendo = ref([])
 const textoEscribiendo = computed(() => {
@@ -100,7 +116,21 @@ async function clavesAlDia() {
 async function recargarMensajes() {
   try {
     mensajes.value = await cargarMensajesChat(id.value, claves)
+    if (document.visibilityState === 'visible' && id.value) marcarChatLeido(id.value, mensajes.value)
+    await siguienteCuadro()
   } catch (e) { /* sin red */ }
+}
+
+async function siguienteCuadro() {
+  await nextTick()
+  const el = lista.value
+  if (el && alFinal.value) el.scrollTop = el.scrollHeight
+}
+
+function alDesplazar() {
+  const el = lista.value
+  if (!el) return
+  alFinal.value = el.scrollHeight - el.scrollTop - el.clientHeight < 90
 }
 
 async function sincronizarTodo() {
@@ -139,7 +169,12 @@ async function cargar() {
   cargando.value = true
   try {
     if (!props.partida) return
-    if (!estoyFueraChat.value) await registrarMiembroChat(id.value)
+    if (!estoyFueraChat.value) {
+      await registrarMiembroChat(id.value)
+      await registrarChatMio(id.value, { titulo: props.partida?.titulo || 'Partida', anfitrion: anfitrion.value, ruta: rutaChat.value })
+    } else {
+      await olvidarChatMio(id.value)
+    }
     miembrosChat.value = await leerMiembrosChat(id.value)
     await clavesAlDia()
     // Si hay épocas y soy miembro sin la última, pedir/bienvenida.
@@ -152,10 +187,13 @@ async function cargar() {
     }
     await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value), new Set(fueraChat.value))
     await sincronizarTodo()
+    alFinal.value = true
+    await siguienteCuadro()
   } catch (e) {
     error.value = e.message || 'No se ha podido abrir el chat.'
   } finally {
     cargando.value = false
+    await siguienteCuadro()
   }
 }
 
@@ -217,15 +255,29 @@ async function escribirEstadoEscribiendo(hasta) {
   } catch (e) { /* sin red: no pasa nada */ }
 }
 
-async function pararEscribiendo() {
-  if (pendienteAviso) {
-    clearTimeout(pendienteAviso)
-    pendienteAviso = null
+function pararEscribiendo() {
+  if (latidoEscribiendo) {
+    clearInterval(latidoEscribiendo)
+    latidoEscribiendo = null
   }
   if (!avisoEscribiendo) return
   avisoEscribiendo = false
   ultimoAviso = 0
-  await escribirEstadoEscribiendo(0)
+  escribirEstadoEscribiendo(0)
+}
+
+function latido() {
+  if (!texto.value.trim() || !puedeEscribir.value) {
+    pararEscribiendo()
+    return
+  }
+  if (document.visibilityState !== 'visible') return
+  const ahora = Date.now()
+  if (!avisoEscribiendo || ahora - ultimoAviso > 1200) {
+    avisoEscribiendo = true
+    ultimoAviso = ahora
+    escribirEstadoEscribiendo(ahora + TTL_ESCRIBIENDO)
+  }
 }
 
 function alEscribir() {
@@ -234,20 +286,8 @@ function alEscribir() {
     pararEscribiendo()
     return
   }
-  const ahora = Date.now()
-  if (!avisoEscribiendo || ahora - ultimoAviso > 1500) {
-    avisoEscribiendo = true
-    ultimoAviso = ahora
-    escribirEstadoEscribiendo(ahora + 4000)
-  } else if (!pendienteAviso) {
-    pendienteAviso = setTimeout(() => {
-      pendienteAviso = null
-      if (texto.value.trim() && avisoEscribiendo) {
-        ultimoAviso = Date.now()
-        escribirEstadoEscribiendo(ultimoAviso + 4000)
-      }
-    }, 1000)
-  }
+  latido()
+  if (!latidoEscribiendo) latidoEscribiendo = setInterval(latido, 1200)
 }
 
 async function leerEscribiendo() {
@@ -269,7 +309,6 @@ async function leerEscribiendo() {
         if (autor === mi.value) return
         if (Number(doc.hasta || 0) <= ahora) return
         if (fueraChat.value.has(autor)) return
-        if (!nombresMiembros.value.includes(autor)) return
         activos.push(autor)
         await cargarJugador(autor)
       } catch (e) { /* ilegible */ }
@@ -297,30 +336,38 @@ onMounted(async () => {
     try { miembrosChat.value = await leerMiembrosChat(id.value) } catch (e) { /* nada */ }
     await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value), new Set(fueraChat.value))
     await Promise.all([...new Set(mensajes.value.map((m) => m.autor))].map((d) => cargarJugador(d)))
-  }, 5000)
-  // Novedades casi en tiempo real: mensajes y "está escribiendo…" cada ~1,8 s.
+  }, 4000)
+  // Mensajes casi en tiempo real: cada ~1 s.
   temporizadorRapido = setInterval(async () => {
     if (document.visibilityState !== 'visible' || recargandoRapido) return
     recargandoRapido = true
     try {
       await recargarMensajes()
-      await leerEscribiendo()
     } finally {
       recargandoRapido = false
     }
-  }, 1800)
+  }, 1000)
+  // "Está escribiendo…" se refresca aparte, más a menudo y sin esperar al fetch de mensajes.
+  temporizadorEscribiendo = setInterval(() => {
+    if (document.visibilityState !== 'visible') return
+    leerEscribiendo()
+  }, 700)
+  if (route.query.chat) {
+    setTimeout(() => raiz.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250)
+  }
 })
 
 onBeforeUnmount(() => {
   if (temporizador) clearInterval(temporizador)
   if (temporizadorRapido) clearInterval(temporizadorRapido)
-  if (pendienteAviso) clearTimeout(pendienteAviso)
+  if (temporizadorEscribiendo) clearInterval(temporizadorEscribiendo)
+  if (latidoEscribiendo) clearInterval(latidoEscribiendo)
   if (avisoEscribiendo) escribirEstadoEscribiendo(0)
 })
 </script>
 
 <template>
-  <article class="caja">
+  <article ref="raiz" class="caja chat-partida">
     <h2 class="text-lg font-bold">Chat de la partida</h2>
     <p v-if="!estoyFueraChat" class="ayuda mt-1">En el chat: <span class="text-texto">{{ nombresMiembros.length }}</span></p>
     <p v-if="estoyFueraChat" class="mt-2 text-sm text-peligro">
@@ -359,30 +406,31 @@ onBeforeUnmount(() => {
       </div>
       <div class="esqueleto mt-3 h-10 w-full"></div>
     </div>
-    <div v-else class="mt-3">
-      <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes.</p>
-      <ul v-else class="pila">
-        <li v-for="m in mensajes" :key="m.id" class="flex gap-2" :class="m.autor === mi ? 'flex-row-reverse' : ''">
-          <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
-          <div class="max-w-[80%]">
-            <p class="text-[0.65rem] text-tenue">
-              {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}
-              <span v-if="m.epoca > 0" class="pastilla ml-1">clave nueva</span>
-            </p>
-            <p
-              class="mt-0.5 whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
-              :class="m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
-            >{{ m.texto }}</p>
-          </div>
-        </li>
-      </ul>
+    <template v-else>
+      <div ref="lista" class="chat-mensajes mt-3" @scroll="alDesplazar">
+        <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes.</p>
+        <ul v-else class="pila">
+          <li v-for="m in mensajes" :key="m.id" class="flex gap-2" :class="m.autor === mi ? 'flex-row-reverse' : ''">
+            <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
+            <div class="max-w-[80%]">
+              <p class="text-[0.65rem] text-tenue">
+                {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}
+                <span v-if="m.epoca > 0" class="pastilla ml-1">clave nueva</span>
+              </p>
+              <p
+                class="mt-0.5 whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
+                :class="m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+              >{{ m.texto }}</p>
+            </div>
+          </li>
+        </ul>
+        <p v-if="escribiendo.length" class="mt-2 text-xs italic text-tenue" aria-live="polite">{{ textoEscribiendo }}</p>
+      </div>
 
-      <p v-if="escribiendo.length" class="mt-2 text-xs italic text-tenue" aria-live="polite">{{ textoEscribiendo }}</p>
-
-      <template v-if="puedeEscribir">
-        <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
-        <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
-        <form class="mt-3 flex flex-wrap gap-3" @submit.prevent="enviar">
+      <div class="chat-pie">
+        <p v-if="error" class="mb-2 text-sm text-peligro">{{ error }}</p>
+        <p v-if="aviso" class="mb-2 text-sm text-exito">{{ aviso }}</p>
+        <form v-if="puedeEscribir" class="flex flex-wrap gap-3" @submit.prevent="enviar">
           <input
             v-model="texto"
             class="campo min-w-0 flex-1"
@@ -391,16 +439,13 @@ onBeforeUnmount(() => {
             maxlength="2000"
             autocomplete="off"
             @input="alEscribir"
+            @blur="pararEscribiendo"
           />
           <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
             {{ enviando ? 'Enviando…' : 'Enviar' }}
           </button>
         </form>
-      </template>
-      <template v-else>
-        <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
-        <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
-      </template>
-    </div>
+      </div>
+    </template>
   </article>
 </template>

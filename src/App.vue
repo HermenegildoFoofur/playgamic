@@ -7,6 +7,7 @@ import { leerPerfilUbicaciones } from './ubicaciones.js'
 import { registrarUsuario, migrarIndicePropio } from './partidas.js'
 import { asegurarIdentidad } from './claves.js'
 import { cargarPrivadas, cargarInvitaciones } from './privadas.js'
+import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones } from './avisos.js'
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
 
@@ -18,6 +19,9 @@ const instalacion = ref(null)
 const puedeInstalar = ref(false)
 const route = useRoute()
 const router = useRouter()
+const avisosAbiertos = ref(false)
+const puedeNotificar = computed(() => typeof Notification !== 'undefined' && avisos.permiso !== 'granted')
+const listaAvisos = computed(() => [...avisos.dm, ...avisos.chats].sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
 
 function irABuscar() {
   if (route.path === '/') {
@@ -25,6 +29,21 @@ function irABuscar() {
   } else {
     router.push('/')
   }
+}
+
+function alternarAvisos() {
+  avisosAbiertos.value = !avisosAbiertos.value
+  menuAbierto.value = false
+  if (avisosAbiertos.value) revisarAvisos()
+}
+
+function abrirAviso(a) {
+  avisosAbiertos.value = false
+  if (a?.ruta) router.push(a.ruta)
+}
+
+async function activarNotificaciones() {
+  await pedirPermisoNotificaciones()
 }
 
 function cambiarTema() {
@@ -70,10 +89,15 @@ onMounted(() => {
       }
     }).catch(() => {})
     // Identidad (claves), partidas privadas e invitaciones.
-    asegurarIdentidad().catch(() => {})
+    asegurarIdentidad().then(() => revisarAvisos()).catch(() => {})
     cargarPrivadas()
     cargarInvitaciones()
+    iniciarAvisos()
   }
+  window.addEventListener('playgamic:ir', (e) => {
+    avisosAbiertos.value = false
+    if (e.detail?.ruta) router.push(e.detail.ruta)
+  })
 })
 
 </script>
@@ -87,18 +111,74 @@ onMounted(() => {
           <span>Playgamic</span>
         </RouterLink>
 
-        <button
-          type="button"
-          class="ml-auto rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-          aria-label="Menú"
-          aria-haspopup="true"
-          :aria-expanded="menuAbierto"
-          @click="menuAbierto = !menuAbierto"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
+        <div class="ml-auto flex items-center gap-2">
+          <button
+            v-if="listo"
+            type="button"
+            class="relative rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
+            aria-label="Avisos"
+            aria-haspopup="true"
+            :aria-expanded="avisosAbiertos"
+            @click="alternarAvisos"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
+            <span
+              v-if="avisos.total"
+              class="aviso-badge"
+            >{{ avisos.total > 9 ? '9+' : avisos.total }}</span>
+          </button>
+          <button
+            type="button"
+            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
+            aria-label="Menú"
+            aria-haspopup="true"
+            :aria-expanded="menuAbierto"
+            @click="menuAbierto = !menuAbierto; avisosAbiertos = false"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+
+        <template v-if="avisosAbiertos">
+          <div class="fixed inset-0 z-20" aria-hidden="true" @click="avisosAbiertos = false"></div>
+          <div
+            class="absolute right-4 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-caja border border-borde bg-superficie p-2 shadow-lg"
+            role="dialog"
+            aria-label="Avisos"
+          >
+            <p class="px-2 py-1 text-sm font-semibold text-texto">Avisos</p>
+            <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">No tienes mensajes nuevos.</p>
+            <ul v-else class="max-h-80 overflow-y-auto">
+              <li v-for="a in listaAvisos" :key="a.clave">
+                <button
+                  type="button"
+                  class="flex w-full flex-col rounded-lg px-2 py-2 text-left hover:bg-superficie-2"
+                  @click="abrirAviso(a)"
+                >
+                  <span class="flex items-center justify-between gap-2 text-sm font-semibold text-texto">
+                    <span class="min-w-0 truncate">
+                      {{ a.tipo === 'dm' ? `Mensaje de ${a.nombre}` : `${a.nombre} en ${a.titulo}` }}
+                    </span>
+                    <span v-if="a.noLeidos" class="pastilla-mal shrink-0">{{ a.noLeidos }}</span>
+                  </span>
+                  <span class="line-clamp-2 text-xs text-tenue">{{ a.texto }}</span>
+                </button>
+              </li>
+            </ul>
+            <div v-if="puedeNotificar" class="mt-1 border-t border-borde pt-2">
+              <button
+                type="button"
+                class="flex w-full items-center rounded-lg px-2 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+                @click="activarNotificaciones"
+              >🔔 Activar avisos del navegador</button>
+            </div>
+          </div>
+        </template>
 
         <template v-if="menuAbierto">
           <div class="fixed inset-0 z-20" aria-hidden="true" @click="menuAbierto = false"></div>
@@ -187,7 +267,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.27.6 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.28.0 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

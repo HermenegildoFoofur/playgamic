@@ -47,6 +47,13 @@ export async function enviarMensaje(otro, texto) {
   const bloque = await cifrarBloque(bytes, new TextEncoder().encode(JSON.stringify(contenido)), `playgamic:dm:${par(mi, d)}`)
   const archivo = `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`
   await escribirJson('usuario', `${RUTA}/${claveUsuario(d)}/${archivo}`, { v: 1, tipo: 'mensaje', ...bloque })
+  // Puntero en el indexador para que el destinatario descubra el remitente
+  // y pueda recibir avisos sin conocer de antemano quién le escribe.
+  try {
+    await escribirJson('servidor', `public/playgamic/avisos/${claveUsuario(d)}/${claveUsuario(mi)}.json`, {
+      v: 1, de: mi, para: d, enviado: contenido.enviado,
+    })
+  } catch (e) { /* sin permiso del indexador: el mensaje ya está enviado */ }
   return { ...contenido, mio: true }
 }
 
