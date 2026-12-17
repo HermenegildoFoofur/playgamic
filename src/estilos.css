@@ -575,26 +575,18 @@ details.caja + details.caja { margin-top: 1.15rem; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.55rem;
-  border: 1px solid var(--tono-borde);
-  background: var(--tono-superficie-2);
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
   color: var(--tono-texto);
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   line-height: 1;
   text-decoration: none;
-  transition: border-color 0.15s ease, filter 0.15s ease;
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
-.boton-emoji:hover { border-color: var(--tono-acento); filter: brightness(1.06); }
-.boton-telegram {
-  border-color: #229ED9;
-  background-color: #229ED9;
-  color: #ffffff;
-}
-.boton-telegram:hover { border-color: #1a7fb0; }
-.boton-whatsapp {
-  border-color: #25D366;
-  background-color: #25D366;
-}
-.boton-whatsapp:hover { border-color: #1da851; }
+.boton-emoji:hover { opacity: 0.75; transform: scale(1.06); }
+.boton-telegram { color: #229ED9; }
+.boton-whatsapp { color: #25D366; }

@@ -130,16 +130,16 @@ onMounted(async () => {
   <section v-else-if="p" class="pila-ancha">
     <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
 
+    <BotonCompartir
+      class="-mb-2"
+      :ruta="`/partida/${p.id}`"
+      :titulo="`${p.titulo} — Playgamic`"
+      :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
+    />
     <article
       class="caja tarjeta-partida"
       :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO)]"
     >
-      <BotonCompartir
-        class="mb-3"
-        :ruta="`/partida/${p.id}`"
-        :titulo="`${p.titulo} — Playgamic`"
-        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
-      />
       <div class="flex flex-wrap items-start justify-between gap-3">
         <h1 class="min-w-0 text-2xl font-bold break-words">{{ p.titulo }}</h1>
         <RouterLink

@@ -480,6 +480,13 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="pila-ancha">
+    <BotonCompartir
+      v-if="conectado"
+      class="-mb-2"
+      :ruta="rutaPerfilPropio"
+      :titulo="`${perfil.nombre || 'Tu perfil'} — Playgamic`"
+      texto="Mira mi perfil de jugador en Playgamic"
+    />
     <div
       class="caja tarjeta-perfil overflow-hidden"
       :class="[
@@ -487,13 +494,6 @@ onBeforeUnmount(() => {
         claseDibujoPerfil(editando ? fondoImagenNuevo : perfil.fondoImagen),
       ]"
     >
-      <BotonCompartir
-        v-if="conectado"
-        class="mb-3"
-        :ruta="rutaPerfilPropio"
-        :titulo="`${perfil.nombre || 'Tu perfil'} — Playgamic`"
-        texto="Mira mi perfil de jugador en Playgamic"
-      />
       <h1 class="text-xl font-bold">Tu perfil</h1>
 
       <div v-if="!conectado" class="mt-3">

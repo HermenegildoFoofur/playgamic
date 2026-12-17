@@ -203,18 +203,18 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       {{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}
     </RouterLink>
 
+    <BotonCompartir
+      v-if="claveParaCompartir"
+      class="-mb-2"
+      :ruta="rutaPrivada(p.id, p.anfitrion)"
+      :fragmento="`k=${claveParaCompartir}`"
+      :titulo="`${p.titulo} — Playgamic`"
+      :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
+    />
     <article
       class="caja tarjeta-partida"
       :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO)]"
     >
-      <BotonCompartir
-        v-if="claveParaCompartir"
-        class="mb-3"
-        :ruta="rutaPrivada(p.id, p.anfitrion)"
-        :fragmento="`k=${claveParaCompartir}`"
-        :titulo="`${p.titulo} — Playgamic`"
-        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
-      />
       <p class="text-xs text-tenue"><span class="pastilla">Privada</span></p>
       <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
         <h1 class="min-w-0 text-2xl font-bold break-words">{{ p.titulo }}</h1>

@@ -74,7 +74,11 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
       rel="noopener"
       aria-label="Compartir en Telegram"
       title="Compartir en Telegram"
-    >✈️</a>
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M21.9 4.3 18.9 19c-.2 1-.9 1.3-1.8.8l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1L18.3 6c.4-.4-.1-.6-.6-.2L6.6 12.8l-4.9-1.5c-1.1-.4-1.1-1.1.2-1.6L20.5 2.7c.9-.3 1.7.2 1.4 1.6z" />
+      </svg>
+    </a>
     <a
       class="boton-emoji boton-whatsapp"
       :href="enWhatsapp"
@@ -82,7 +86,11 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
       rel="noopener"
       aria-label="Compartir en WhatsApp"
       title="Compartir en WhatsApp"
-    >💬</a>
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.1a9.8 9.8 0 0 0-8.4 14.8L2.3 22l5.2-1.3A9.8 9.8 0 1 0 12 2.1zm0 17.9a8.1 8.1 0 0 1-4.1-1.1l-.3-.2-3 .8.8-3-.2-.3A8.1 8.1 0 1 1 12 20zm4.5-6c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-1.9-1.2 7.2 7.2 0 0 1-1.3-1.7c-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.8c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.1 5 5 0 0 0 1.1 2.7 10.7 10.7 0 0 0 4.1 3.6c1.7.7 2.4.8 3.3.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.2-.2-.5-.3zM12 5.7a6.3 6.3 0 0 0-5.4 9.5l.2.3-.5 1.8 1.9-.5.3.2A6.3 6.3 0 1 0 12 5.7zm3.6 8.5" />
+      </svg>
+    </a>
     <span v-if="aviso" class="text-xs text-exito break-all">{{ aviso }}</span>
   </div>
 </template>
