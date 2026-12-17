@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { formatearFecha } from '../estado.js'
 import AvatarUsuario from './AvatarUsuario.vue'
 import CategoriaPastilla from './CategoriaPastilla.vue'
@@ -16,7 +16,13 @@ const props = defineProps({
   noQuerido: { type: Boolean, default: false },
 })
 
+const router = useRouter()
 const destino = computed(() => props.ruta || `/partida/${props.p.id}`)
+
+function abrir(event) {
+  if (event?.target?.closest?.('a, button, input, textarea, select, label')) return
+  router.push(destino.value)
+}
 
 const plazas = computed(() => {
   const total = Math.max(0, Number(props.p.maximo || 0))
@@ -37,8 +43,12 @@ const km = computed(() => {
 
 <template>
   <article
-    class="caja tarjeta-partida flex h-full w-full flex-col"
+    class="caja tarjeta-partida flex h-full w-full cursor-pointer flex-col transition hover:shadow-md"
     :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO), { 'opacity-80': noQuerido }]"
+    role="link"
+    tabindex="0"
+    @click="abrir"
+    @keydown.enter.prevent="abrir"
   >
     <div class="flex flex-wrap items-start justify-between gap-1.5">
       <RouterLink :to="destino" class="min-w-0 font-titulo text-lg font-bold text-texto break-words hover:text-acento">
@@ -84,10 +94,5 @@ const km = computed(() => {
       >+</span>
     </div>
 
-    <div class="mt-auto pt-3">
-      <slot name="acciones">
-        <RouterLink :to="destino" class="boton-suave w-full">Ver partida</RouterLink>
-      </slot>
-    </div>
   </article>
 </template>
