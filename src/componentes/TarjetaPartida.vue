@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { formatearFecha } from '../estado.js'
 import AvatarUsuario from './AvatarUsuario.vue'
+import CategoriaPastilla from './CategoriaPastilla.vue'
+import { claseFondoPerfil, FONDO_PERFIL_DEFECTO } from '../avatares.js'
 
 const props = defineProps({
   p: { type: Object, required: true },
@@ -34,7 +36,10 @@ const km = computed(() => {
 </script>
 
 <template>
-  <article class="caja tarjeta-partida flex h-full w-full flex-col" :class="{ 'opacity-80': noQuerido }">
+  <article
+    class="caja tarjeta-partida flex h-full w-full flex-col"
+    :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), { 'opacity-80': noQuerido }]"
+  >
     <div class="flex flex-wrap items-start justify-between gap-1.5">
       <RouterLink :to="destino" class="min-w-0 font-titulo text-lg font-bold text-texto break-words hover:text-acento">
         {{ p.titulo }}
@@ -51,7 +56,7 @@ const km = computed(() => {
 
     <div v-if="(p.juegos && p.juegos.length) || (p.categorias && p.categorias.length) || noQuerido" class="mt-2 flex flex-wrap gap-1.5">
       <span v-for="j in p.juegos || []" :key="j.id" class="pastilla">{{ j.nombre }}</span>
-      <span v-for="c in p.categorias || []" :key="c" class="pastilla">{{ c }}</span>
+      <CategoriaPastilla v-for="c in p.categorias || []" :key="c" :nombre="c" />
       <span v-if="noQuerido" class="pastilla pastilla-mal">tiene juegos que no quieres</span>
     </div>
 

@@ -8,6 +8,8 @@ import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { leerJuegos, guardarJuegos } from '../publico.js'
 import { leerUbicaciones, guardarUbicaciones, claveLugar, nuevoIdUbicacion } from '../ubicaciones.js'
+import { CATEGORIAS } from '../categorias.js'
+import { FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil } from '../avatares.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -16,8 +18,6 @@ const esEdicion = computed(() => Boolean(editandoId.value))
 const partidaOriginal = ref(null)
 const esPrivadaOriginal = ref(false)
 const cargandoPartida = ref(false)
-
-const categorias = ['Familiar', 'Fiesta', 'Estrategia', 'Cooperativo', 'Rol', 'Abstracto']
 
 const formInicial = () => ({
   titulo: '',
@@ -29,6 +29,7 @@ const formInicial = () => ({
   maximo: 6,
   notas: '',
   privada: false,
+  fondo: FONDO_PERFIL_DEFECTO,
 })
 const form = reactive(formInicial())
 
@@ -299,6 +300,7 @@ async function cargarParaEditar() {
     form.minimo = Number(original.minimo) || 2
     form.maximo = Number(original.maximo) || 6
     form.notas = original.notas || ''
+    form.fondo = original.fondo || FONDO_PERFIL_DEFECTO
     form.privada = Boolean(esPrivadaOriginal.value)
     lugar.elegido = {
       corto: original.lugar || '', nombre: original.lugar || '',
@@ -341,6 +343,7 @@ async function crear() {
       minimo: form.minimo,
       maximo: form.maximo,
       notas: form.notas.trim(),
+      fondo: form.fondo || FONDO_PERFIL_DEFECTO,
     }
     // El sitio queda en el historial privado para reutilizarlo en otras partidas.
     try {
@@ -625,13 +628,34 @@ onMounted(async () => {
         <span class="etiqueta">O por categorías</span>
         <div class="flex flex-wrap gap-2">
           <button
-            v-for="c in categorias"
-            :key="c"
+            v-for="c in CATEGORIAS"
+            :key="c.nombre"
             type="button"
-            class="boton-suave px-3 py-1.5 text-sm"
-            :class="{ 'boton-activo': form.categorias.includes(c) }"
-            @click="alternarCategoria(c)"
-          >{{ c }}</button>
+            class="boton-categoria"
+            :class="{ activa: form.categorias.includes(c.nombre) }"
+            :style="{ '--cat-color': c.color }"
+            :aria-pressed="form.categorias.includes(c.nombre)"
+            @click="alternarCategoria(c.nombre)"
+          >
+            <span aria-hidden="true">{{ c.icono }}</span>{{ c.nombre }}
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <p class="etiqueta">Fondo de la partida</p>
+        <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
+          <button
+            v-for="f in FONDOS_PERFIL"
+            :key="f.id"
+            type="button"
+            class="muestra-fondo h-10 rounded-xl border-2 transition"
+            :class="[claseFondoPerfil(f.id), form.fondo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+            :aria-label="`Fondo ${f.nombre}`"
+            :title="f.nombre"
+            :aria-pressed="form.fondo === f.id"
+            @click="form.fondo = f.id"
+          ></button>
         </div>
       </div>
 
