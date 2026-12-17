@@ -427,7 +427,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="caja">
+  <section
+    class="caja tarjeta-partida relative overflow-hidden"
+    :class="[claseFondoPerfil(form.fondo), claseDibujoPartida(form.fondoDibujo)]"
+  >
     <h1 class="text-xl font-bold">{{ esEdicion ? 'Editar partida' : 'Crear una partida' }}</h1>
 
     <div v-if="cargandoPartida" class="mt-4 pila-ancha" aria-busy="true">

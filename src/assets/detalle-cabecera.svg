@@ -3,7 +3,7 @@
     <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
     <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
     <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
-    <path id="mc" d="M0 -22 C7 -22 11 -17 11 -11 C11 -6 8 -2 7 2 L12 14 C13 17 11 19 9 19 L4 19 L4 24 L-4 24 L-4 19 L-9 19 C-11 19 -13 17 -12 14 L-7 2 C-8 -2 -11 -6 -11 -11 C-11 -17 -7 -22 0 -22 Z"/>
+    <path id="mc" d="M0 -36 C8 -36 14 -30 14 -22 C14 -17 12 -13 9 -11 C8 -10 7.5 -9 7 -8 C9 -8 14 -7.5 20 -6.5 C27 -5.5 33 -3.5 33 2 C33 7 28 9.5 23 8.5 C18 7.5 13 8 9 7.5 C8.5 9 8.5 11 9 13.5 C11 20 16 26 20 30 C22 32.5 21 35 18 35 L11 35 C9 35 8 33.5 7.5 31 L1.5 20.5 C0.6 18.8 -0.6 18.8 -1.5 20.5 L-7.5 31 C-8 33.5 -9 35 -11 35 L-18 35 C-21 35 -22 32.5 -20 30 C-16 26 -11 20 -9 13.5 C-8.5 11 -8.5 9 -9 7.5 C-13 8 -18 7.5 -23 8.5 C-28 9.5 -33 7 -33 2 C-33 -3.5 -27 -5.5 -20 -6.5 C-14 -7.5 -9 -8 -7 -8 C-7.5 -9 -8 -10 -9 -11 C-12 -13 -14 -17 -14 -22 C-14 -30 -8 -36 0 -36 Z"/>
   </defs>
   <g opacity="0.9">
     <path d="M-20 108 C180 38 360 132 560 78 S940 30 1180 86" fill="none" stroke="url(#g1)" stroke-width="7" stroke-dasharray="2 20" stroke-linecap="round" opacity="0.55"/>

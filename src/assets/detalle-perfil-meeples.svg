@@ -3,30 +3,28 @@
     <linearGradient id="mp1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
     <linearGradient id="mp2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
     <linearGradient id="mp3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
-    <path id="mm" d="M0 -28 C10 -28 17 -22 17 -15 C17 -9 10 -3 9 2 L18 18 C19 21 17 24 14 24 L5 24 L5 30 L-5 30 L-5 24 L-14 24 C-17 24 -19 21 -18 18 L-9 2 C-10 -3 -17 -9 -17 -15 C-17 -22 -10 -28 0 -28 Z"/>
+    <path id="mm" d="M0 -36 C8 -36 14 -30 14 -22 C14 -17 12 -13 9 -11 C8 -10 7.5 -9 7 -8 C9 -8 14 -7.5 20 -6.5 C27 -5.5 33 -3.5 33 2 C33 7 28 9.5 23 8.5 C18 7.5 13 8 9 7.5 C8.5 9 8.5 11 9 13.5 C11 20 16 26 20 30 C22 32.5 21 35 18 35 L11 35 C9 35 8 33.5 7.5 31 L1.5 20.5 C0.6 18.8 -0.6 18.8 -1.5 20.5 L-7.5 31 C-8 33.5 -9 35 -11 35 L-18 35 C-21 35 -22 32.5 -20 30 C-16 26 -11 20 -9 13.5 C-8.5 11 -8.5 9 -9 7.5 C-13 8 -18 7.5 -23 8.5 C-28 9.5 -33 7 -33 2 C-33 -3.5 -27 -5.5 -20 -6.5 C-14 -7.5 -9 -8 -7 -8 C-7.5 -9 -8 -10 -9 -11 C-12 -13 -14 -17 -14 -22 C-14 -30 -8 -36 0 -36 Z"/>
   </defs>
   <g>
-    <path d="M28 206 C86 176 132 222 196 176 S250 116 268 108" fill="none" stroke="url(#mp1)" stroke-width="6" stroke-dasharray="3 16" stroke-linecap="round" opacity="0.7"/>
-    <g transform="translate(112,160) rotate(-12)">
-      <use href="#mm" transform="scale(1.7)" fill="url(#mp1)" stroke="#1e3a8a" stroke-width="2.4"/>
-      <circle cx="-14" cy="-50" r="6" fill="#ffffff" opacity="0.9"/><circle cx="14" cy="-50" r="6" fill="#ffffff" opacity="0.9"/>
+    <path d="M26 206 C84 176 130 222 194 178 S250 118 268 110" fill="none" stroke="url(#mp1)" stroke-width="6" stroke-dasharray="3 16" stroke-linecap="round" opacity="0.7"/>
+    <g transform="translate(88,136) rotate(-10)">
+      <use href="#mm" transform="scale(1.75)" fill="url(#mp1)" stroke="#1e3a8a" stroke-width="1.9"/>
     </g>
-    <g transform="translate(196,138) rotate(12)">
-      <use href="#mm" transform="scale(2.05)" fill="url(#mp2)" stroke="#4c1d95" stroke-width="2"/>
-      <circle cx="-16" cy="-56" r="6" fill="#ffffff" opacity="0.9"/><circle cx="16" cy="-56" r="6" fill="#ffffff" opacity="0.9"/>
+    <g transform="translate(186,132) rotate(9)">
+      <use href="#mm" transform="scale(2.05)" fill="url(#mp2)" stroke="#4c1d95" stroke-width="1.7"/>
     </g>
-    <g transform="translate(58,170) rotate(-22)">
-      <use href="#mm" transform="scale(1.35)" fill="url(#mp3)" stroke="#92400e" stroke-width="2.6"/>
+    <g transform="translate(48,180) rotate(-20)">
+      <use href="#mm" transform="scale(1.12)" fill="url(#mp3)" stroke="#92400e" stroke-width="2.6"/>
     </g>
     <g fill="#fbbf24">
-      <path d="M222 56 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5 z"/>
-      <circle cx="150" cy="64" r="7"/>
+      <path d="M226 44 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5 z"/>
+      <circle cx="142" cy="52" r="7"/>
     </g>
     <g fill="url(#mp1)" opacity="0.8">
-      <circle cx="60" cy="78" r="8"/><circle cx="242" cy="200" r="8"/>
+      <circle cx="52" cy="66" r="8"/><circle cx="244" cy="206" r="8"/>
     </g>
     <g fill="url(#mp2)" opacity="0.65">
-      <circle cx="172" cy="84" r="5"/><circle cx="54" cy="118" r="5"/>
+      <circle cx="166" cy="74" r="5"/><circle cx="44" cy="112" r="5"/>
     </g>
   </g>
 </svg>
