@@ -569,3 +569,32 @@ details.caja + details.caja { margin-top: 1.15rem; }
     justify-content: flex-end;
   }
 }
+
+/* Botones de compartir solo con emoji. */
+.boton-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--tono-borde);
+  background: var(--tono-superficie-2);
+  color: var(--tono-texto);
+  font-size: 1.05rem;
+  line-height: 1;
+  text-decoration: none;
+  transition: border-color 0.15s ease, filter 0.15s ease;
+}
+.boton-emoji:hover { border-color: var(--tono-acento); filter: brightness(1.06); }
+.boton-telegram {
+  border-color: #229ED9;
+  background-color: #229ED9;
+  color: #ffffff;
+}
+.boton-telegram:hover { border-color: #1a7fb0; }
+.boton-whatsapp {
+  border-color: #25D366;
+  background-color: #25D366;
+}
+.boton-whatsapp:hover { border-color: #1da851; }
