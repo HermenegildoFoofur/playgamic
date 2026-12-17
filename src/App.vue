@@ -20,7 +20,7 @@ const puedeInstalar = ref(false)
 const route = useRoute()
 const router = useRouter()
 const avisosAbiertos = ref(false)
-const puedeNotificar = computed(() => typeof Notification !== 'undefined' && avisos.permiso !== 'granted')
+const puedeNotificar = computed(() => typeof Notification !== 'undefined' && avisos.permiso !== 'granted' && avisos.permiso !== 'denied' && avisos.permiso !== 'no')
 const listaAvisos = computed(() => [...avisos.dm, ...avisos.chats].sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
 
 function irABuscar() {
@@ -98,6 +98,14 @@ onMounted(() => {
     avisosAbiertos.value = false
     if (e.detail?.ruta) router.push(e.detail.ruta)
   })
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data?.tipo === 'playgamic:ir' && e.data.ruta) {
+        avisosAbiertos.value = false
+        router.push(e.data.ruta)
+      }
+    })
+  }
 })
 
 </script>
@@ -170,12 +178,22 @@ onMounted(() => {
                 </button>
               </li>
             </ul>
-            <div v-if="puedeNotificar" class="mt-1 border-t border-borde pt-2">
+            <div
+              v-if="typeof Notification !== 'undefined'"
+              class="mt-1 border-t border-borde pt-2"
+            >
               <button
+                v-if="puedeNotificar"
                 type="button"
                 class="flex w-full items-center rounded-lg px-2 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="activarNotificaciones"
               >🔔 Activar avisos del navegador</button>
+              <p v-else-if="avisos.permiso === 'granted'" class="px-2 py-1 text-xs text-tenue">
+                ✅ Avisos del navegador activados
+              </p>
+              <p v-else-if="avisos.permiso === 'denied'" class="px-2 py-1 text-xs text-tenue">
+                Las notificaciones están bloqueadas por el navegador. Actívalas en los ajustes del sitio.
+              </p>
             </div>
           </div>
         </template>
@@ -267,7 +285,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.28.3 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.28.4 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

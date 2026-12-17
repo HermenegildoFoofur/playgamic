@@ -1,6 +1,6 @@
 // Service worker de Playgamic: app shell offline y carga rápida.
 // No toca otras origins (remoteStorage, OSM, BGG) ni peticiones que no sean GET.
-const VERSION = 'playgamic-v1'
+const VERSION = 'playgamic-v2'
 const BASE = new URL('./', self.registration.scope).pathname // '/playgamic/' o '/'
 const SHELL = [
   BASE,
@@ -81,5 +81,27 @@ self.addEventListener('fetch', (event) => {
     } catch (e) {
       return cached || Response.error()
     }
+  })())
+})
+
+
+// Clic en una notificación: lleva a la conversación o al chat de la partida.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const data = event.notification.data || {}
+  const ruta = String(data.ruta || '/').replace(/^\/+/, '')
+  const url = new URL(BASE + ruta, self.location.origin).href
+  event.waitUntil((async () => {
+    const clientes = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const c of clientes) {
+      if (c.url.startsWith(self.location.origin + BASE)) {
+        try {
+          c.postMessage({ tipo: 'playgamic:ir', ruta: '/' + ruta })
+          if ('focus' in c) await c.focus()
+          return
+        } catch (e) { /* siguiente cliente */ }
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(url)
   })())
 })

@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { rs } from './rs.js'
+import { rs, listar, leerJson } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { claveUsuario, leerPartidaPublica } from './partidas.js'
 import { cargarConversacion } from './mensajes.js'
@@ -97,10 +97,17 @@ export async function pedirPermisoNotificaciones() {
     return
   }
   try {
-    const p = await Notification.requestPermission()
-    avisos.permiso = p
+    const p = await new Promise((resolve) => {
+      let resuelto = false
+      const acabar = (valor) => { if (!resuelto) { resuelto = true; resolve(valor) } }
+      try {
+        const ret = Notification.requestPermission(acabar)
+        if (ret && typeof ret.then === 'function') ret.then(acabar).catch(() => acabar(Notification.permission))
+      } catch (e) { acabar(Notification.permission) }
+    })
+    avisos.permiso = p || Notification.permission
   } catch (e) {
-    avisos.permiso = Notification.permission
+    avisos.permiso = (typeof Notification !== 'undefined' ? Notification.permission : 'no')
   }
 }
 
@@ -109,6 +116,44 @@ export function irARuta(ruta) {
     window.dispatchEvent(new CustomEvent('playgamic:ir', { detail: { ruta } }))
   } catch (e) {
     window.location.assign(`${import.meta.env.BASE_URL}${String(ruta || '').replace(/^\//, '')}`)
+  }
+}
+
+async function mostrarNotificacion(titulo, cuerpo, ruta, clave) {
+  const base = import.meta.env.BASE_URL || '/'
+  const opciones = {
+    body: cuerpo,
+    icon: `${base}icono-192.png`,
+    badge: `${base}icono-192.png`,
+    tag: clave,
+    data: { ruta },
+  }
+  // En Android/PWA new Notification() no vale: hay que usar el service worker.
+  if ('serviceWorker' in navigator) {
+    try {
+      let reg = await navigator.serviceWorker.getRegistration()
+      if (!reg) {
+        reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((r) => setTimeout(() => r(null), 2500)),
+        ])
+      }
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(titulo, opciones)
+        return true
+      }
+    } catch (e) { /* probar constructor normal */ }
+  }
+  try {
+    const n = new Notification(titulo, opciones)
+    n.onclick = () => {
+      try { window.focus() } catch (e) { /* nada */ }
+      irARuta(ruta)
+      try { n.close() } catch (e) { /* nada */ }
+    }
+    return true
+  } catch (e) {
+    return false
   }
 }
 
@@ -122,15 +167,30 @@ function notificarNavegador(clave, titulo, cuerpo, ruta) {
     claves.sort((a, b) => notificados[a] - notificados[b]).slice(0, claves.length - 100).forEach((k) => delete notificados[k])
   }
   guardarMapa('notificados', notificados)
+  mostrarNotificacion(titulo, cuerpo, ruta, clave).catch(() => {})
+}
+
+// Descubre remitentes de mensajes directos aunque no exista el puntero del
+// indexador: mira la carpeta de mensajes de cada usuario del índice del servidor.
+async function descubrirDMsLegacy(mi, candidatos, contactos) {
   try {
-    const base = import.meta.env.BASE_URL || '/'
-    const n = new Notification(titulo, { body: cuerpo, icon: `${base}icono-192.png`, tag: clave })
-    n.onclick = () => {
-      try { window.focus() } catch (e) { /* nada */ }
-      irARuta(ruta)
-      try { n.close() } catch (e) { /* nada */ }
+    const items = await listar('servidor', 'playgamic/usuarios')
+    const nombres = Object.keys(items || {}).filter((n) => n.endsWith('.json'))
+    let nuevos = false
+    for (const nombre of nombres) {
+      try {
+        const { documento } = await leerJson('servidor', `playgamic/usuarios/${nombre}`)
+        const otro = String(documento?.direccion || '').toLowerCase()
+        if (!otro || otro === mi || candidatos.has(otro)) continue
+        const carpeta = await listarPublico(otro, `public/playgamic/mensajes/${claveUsuario(mi)}`)
+        if (Object.keys(carpeta).some((k) => k.endsWith('.json'))) {
+          candidatos.add(otro)
+          if (!contactos[otro]) { contactos[otro] = true; nuevos = true }
+        }
+      } catch (e) { /* usuario ilegible */ }
     }
-  } catch (e) { /* sin permiso o entorno sin Notification */ }
+    if (nuevos) guardarMapa('contactos', contactos)
+  } catch (e) { /* sin índice de usuarios */ }
 }
 
 const solicitudesPedidas = new Map()
@@ -178,28 +238,47 @@ export async function revisarAvisos() {
 
     // ---- Mensajes directos ----
     const candidatos = new Set(Object.keys(contactos).filter((d) => d && d !== mi))
+    const punterosDM = new Map()
     const punteros = await listarPublico(almacenIndice(), `public/playgamic/avisos/${claveUsuario(mi)}`)
     for (const nombre of Object.keys(punteros)) {
       if (!nombre.endsWith('.json')) continue
       try {
         const doc = await leerPublicoJson(almacenIndice(), `public/playgamic/avisos/${claveUsuario(mi)}/${nombre}`)
         const de = String(doc?.de || '').toLowerCase()
-        if (de && de !== mi) candidatos.add(de)
+        if (de && de !== mi) {
+          candidatos.add(de)
+          punterosDM.set(de, String(doc.enviado || ''))
+        }
       } catch (e) { /* ilegible */ }
     }
+    try {
+      const claveDescDM = `${prefijo()}:descubrirDM`
+      const ultimaDM = Number(localStorage.getItem(claveDescDM) || 0)
+      if (Date.now() - ultimaDM > 20 * 1000) {
+        await descubrirDMsLegacy(mi, candidatos, contactos)
+        try { localStorage.setItem(claveDescDM, String(Date.now())) } catch (e) { /* nada */ }
+      }
+    } catch (e) { /* sin escaneo legacy */ }
 
     const dm = []
     const limite = hace24h()
     for (const otro of candidatos) {
       try {
-        const mensajes = await cargarConversacion(otro)
-        if (!mensajes.length) continue
+        const desde = leidoDM[otro] || limite
+        const mensajes = await cargarConversacion(otro).catch(() => [])
+        const noLeidos = mensajes.filter((m) => String(m.de || '').toLowerCase() !== mi && String(m.enviado || '') > desde)
+        let ultimo = noLeidos.length ? noLeidos[noLeidos.length - 1] : null
+        let total = noLeidos.length
+        if (!ultimo) {
+          const enviadoPuntero = punterosDM.get(otro) || ''
+          if (enviadoPuntero && enviadoPuntero > desde && enviadoPuntero >= limite) {
+            ultimo = { texto: 'Tienes un mensaje nuevo.', enviado: enviadoPuntero }
+            total = 1
+          }
+        }
+        if (!ultimo) continue
         let contactoNuevo = false
         if (!contactos[otro]) { contactos[otro] = true; contactoNuevo = true }
-        const desde = leidoDM[otro] || limite
-        const noLeidos = mensajes.filter((m) => String(m.de || '').toLowerCase() !== mi && String(m.enviado || '') > desde)
-        if (!noLeidos.length) continue
-        const ultimo = noLeidos[noLeidos.length - 1]
         try { await cargarJugador(otro) } catch (e) { /* nada */ }
         const ruta = rutaMensaje(otro)
         const entrada = {
@@ -209,7 +288,7 @@ export async function revisarAvisos() {
           nombre: jugadorDe(otro)?.nombre || otro.split('@')[0],
           texto: String(ultimo.texto || ''),
           enviado: String(ultimo.enviado || ''),
-          noLeidos: noLeidos.length,
+          noLeidos: total,
           ruta,
         }
         dm.push(entrada)
@@ -307,7 +386,7 @@ export function iniciarAvisos() {
   revisarAvisos()
   temporizador = setInterval(() => {
     if (document.visibilityState === 'visible') revisarAvisos()
-  }, 10000)
+  }, 8000)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') revisarAvisos()
   })
