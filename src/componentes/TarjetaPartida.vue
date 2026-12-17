@@ -34,7 +34,7 @@ const km = computed(() => {
 </script>
 
 <template>
-  <article class="caja flex h-full w-full flex-col" :class="{ 'opacity-80': noQuerido }">
+  <article class="caja tarjeta-partida flex h-full w-full flex-col" :class="{ 'opacity-80': noQuerido }">
     <div class="flex flex-wrap items-start justify-between gap-1.5">
       <RouterLink :to="destino" class="min-w-0 font-titulo text-lg font-bold text-texto break-words hover:text-acento">
         {{ p.titulo }}

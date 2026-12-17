@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" preserveAspectRatio="xMaxYMax meet">
+  <defs>
+    <linearGradient id="pg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="pg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+    <linearGradient id="pg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+    <path id="mp" d="M0 -24 C7 -24 12 -19 12 -12 C12 -6 8 -2 7 2 L13 15 C14 18 12 20 10 20 L4 20 L4 25 L-4 25 L-4 20 L-10 20 C-12 20 -14 18 -13 15 L-7 2 C-8 -2 -12 -6 -12 -12 C-12 -19 -7 -24 0 -24 Z"/>
+  </defs>
+  <g opacity="0.85">
+    <path d="M160 190 C260 120 360 176 470 128 S560 104 620 118" fill="none" stroke="url(#pg1)" stroke-width="6" stroke-dasharray="2 18" stroke-linecap="round" opacity="0.5"/>
+    <g transform="translate(350,170) rotate(-10)" fill="none" stroke="url(#pg2)" stroke-width="5" opacity="0.6">
+      <path d="M0 -26 L24 -12 L24 12 L0 26 L-24 12 L-24 -12 Z"/>
+      <circle cx="0" cy="0" r="6" fill="url(#pg2)" stroke="none"/>
+    </g>
+    <g transform="translate(470,150) rotate(12)" fill="none" stroke="url(#pg1)" stroke-width="5" opacity="0.65">
+      <rect x="-34" y="-34" width="68" height="68" rx="14"/>
+      <circle cx="-15" cy="-15" r="5" fill="url(#pg1)" stroke="none"/><circle cx="15" cy="-15" r="5" fill="url(#pg1)" stroke="none"/>
+      <circle cx="0" cy="0" r="5" fill="url(#pg1)" stroke="none"/><circle cx="-15" cy="15" r="5" fill="url(#pg1)" stroke="none"/><circle cx="15" cy="15" r="5" fill="url(#pg1)" stroke="none"/>
+    </g>
+    <g transform="translate(555,120) rotate(10)" opacity="0.75">
+      <use href="#mp" transform="scale(1.45)" fill="url(#pg2)"/>
+    </g>
+    <g transform="translate(408,116) rotate(-8)" opacity="0.75">
+      <use href="#mp" transform="scale(1.15)" fill="url(#pg3)"/>
+    </g>
+    <g fill="url(#pg3)" opacity="0.8">
+      <path d="M300 90 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 l9 -4 z"/>
+      <circle cx="520" cy="70" r="8"/>
+    </g>
+    <g fill="url(#pg1)" opacity="0.55">
+      <circle cx="430" cy="66" r="9"/><circle cx="250" cy="148" r="9"/>
+    </g>
+  </g>
+</svg>

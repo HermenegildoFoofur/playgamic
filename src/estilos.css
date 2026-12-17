@@ -168,3 +168,69 @@ details.caja + details.caja { margin-top: 1.15rem; }
 @media (prefers-reduced-motion: reduce) {
   .esqueleto { animation: none; opacity: 0.7; }
 }
+
+
+/* Aire de juego: cabecera, pie y tarjetas de partida con degradados y motivos sutiles. */
+:root,
+:root[data-theme="light"] {
+  --tinte-teal: rgba(20, 184, 166, 0.12);
+  --tinte-violet: rgba(124, 58, 237, 0.10);
+  --tinte-amber: rgba(251, 146, 60, 0.10);
+}
+:root[data-theme="dark"] {
+  --tinte-teal: rgba(45, 212, 191, 0.16);
+  --tinte-violet: rgba(168, 85, 247, 0.16);
+  --tinte-amber: rgba(251, 146, 60, 0.14);
+}
+.cabecera {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 180% at 0% 0%, var(--tinte-teal) 0%, transparent 55%),
+    linear-gradient(100deg, var(--tono-superficie) 0%, color-mix(in srgb, var(--tono-superficie) 88%, #14b8a6 12%) 48%, color-mix(in srgb, var(--tono-superficie) 82%, #7c3aed 18%) 100%);
+}
+.cabecera::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("./assets/detalle-cabecera.svg") right center / cover no-repeat;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.pie {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 180% at 100% 100%, var(--tinte-violet) 0%, transparent 60%),
+    linear-gradient(95deg, var(--tono-superficie) 0%, color-mix(in srgb, var(--tono-superficie) 88%, #14b8a6 12%) 55%, color-mix(in srgb, var(--tono-superficie) 82%, #f472b6 18%) 100%);
+}
+.pie::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("./assets/detalle-pie.svg") right center / contain no-repeat;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.tarjeta-partida {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--tono-superficie);
+  background-image: linear-gradient(135deg, var(--tinte-teal) 0%, transparent 36%, transparent 64%, var(--tinte-violet) 100%);
+}
+.tarjeta-partida::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("./assets/detalle-tarjeta.svg") right -18px bottom -20px / 185px 185px no-repeat;
+  opacity: 0.38;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .tarjeta-partida::before { opacity: 0.42; }

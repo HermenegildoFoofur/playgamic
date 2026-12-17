@@ -127,7 +127,7 @@ onMounted(async () => {
   <section v-else-if="p" class="pila-ancha">
     <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
 
-    <article class="caja">
+    <article class="caja tarjeta-partida">
       <h1 class="text-2xl font-bold">{{ p.titulo }}</h1>
       <p class="mt-2 text-texto">
         <strong>{{ formatearFecha(p.fecha) }}</strong> a las {{ p.hora }}

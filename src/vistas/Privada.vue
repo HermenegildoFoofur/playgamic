@@ -177,7 +177,7 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       {{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}
     </RouterLink>
 
-    <article class="caja">
+    <article class="caja tarjeta-partida">
       <p class="text-xs text-tenue"><span class="pastilla">Privada</span></p>
       <h1 class="mt-1 text-2xl font-bold">{{ p.titulo }}</h1>
       <p class="mt-2 text-texto">
