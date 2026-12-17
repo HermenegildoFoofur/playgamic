@@ -97,9 +97,10 @@ function entrar() {
     <div class="caja">
       <h1 class="text-xl font-bold">Conecta tus almacenes</h1>
       <p class="mt-1 text-sm">
-        Playgamic no tiene base de datos propia. Primero se conecta el almacén del servidor (donde se juntan las
-        partidas) y luego tu almacén personal (donde vivirá tu perfil). En los dos casos el permiso lo das tú en la
-        página del servidor: aquí no se escribe ninguna contraseña.
+        Playgamic no tiene base de datos propia. <strong>El almacén del servidor es el más importante</strong>: es el
+        punto de encuentro donde se juntan las partidas e invitaciones de todos los jugadores, y sin él no puedes
+        conectar con los demás. Luego se conecta tu almacén personal (donde vivirán tu perfil y tus datos). En los dos
+        casos el permiso lo das tú en la página del servidor: aquí no se escribe ninguna contraseña.
       </p>
       <p class="ayuda mt-1">
         Se pide permiso para la carpeta <span class="mono">playgamic</span> (leer y escribir). Puedes retirarlo
@@ -123,9 +124,10 @@ function entrar() {
         <span class="paso">1</span>
         <div class="min-w-0 flex-1">
           <h2 class="text-lg font-bold">Almacén del servidor</h2>
-          <p class="ayuda">
-            El almacén compartido donde se juntan las partidas (índice y apuntes). Si no tienes uno, usa el de por
-            defecto: <span class="mono">{{ SERVIDOR_POR_DEFECTO }}</span>.
+          <p class="mt-1 text-sm">
+            <strong>Es el más importante:</strong> es la conexión con todo el resto de jugadores: el índice y los
+            apuntes de las partidas que todos comparten. Si no tienes uno, usa el de por defecto:
+            <span class="mono">{{ SERVIDOR_POR_DEFECTO }}</span>.
           </p>
 
           <div v-if="conectadoServidor" class="mt-3 pila">
