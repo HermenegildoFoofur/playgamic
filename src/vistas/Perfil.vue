@@ -433,11 +433,6 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <p class="ayuda mt-3">
-            Se guarda en la parte pública de tu almacén:
-            <span class="mono">public/playgamic/jugador.json</span> (y el avatar en
-            <span class="mono">public/playgamic/avatar.jpg</span>). Es lo que ven los demás al mirar una partida.
-          </p>
           <p class="ayuda">{{ rs.almacenes.usuario.direccion }}</p>
 
           <button type="button" class="boton-principal mt-4 w-full sm:w-auto" @click="abrirEdicion">
@@ -516,10 +511,6 @@ onBeforeUnmount(() => {
 
     <div class="caja">
       <h2 class="text-lg font-bold">Juegos de mesa</h2>
-      <p class="ayuda">
-        Se guardan en la parte pública de tu almacén, en <span class="mono">public/playgamic/juegos.json</span>. La
-        búsqueda y la importación usan el token de BGG que está en el almacén del servidor.
-      </p>
 
       <p v-if="!bgg.token" class="mt-3 text-sm text-tenue">
         Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu
@@ -624,35 +615,36 @@ onBeforeUnmount(() => {
           {{ j.nombre }}
           <button
             type="button"
-            class="ml-1 text-tenue disabled:opacity-30"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === 0"
             :aria-label="`Subir ${j.nombre}`"
             @click="mover('tengo', j.id, -1)"
           >↑</button>
           <button
             type="button"
-            class="text-tenue disabled:opacity-30"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === tengoOrdenado.length - 1"
             :aria-label="`Bajar ${j.nombre}`"
             @click="mover('tengo', j.id, 1)"
           >↓</button>
           <button
             type="button"
-            class="text-peligro"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
             :aria-label="`Quitar ${j.nombre}`"
             @click="quitar('tengo', j.id)"
           >×</button>
           <button
             type="button"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
             :class="enQuiero(j.id) ? 'text-acento' : 'text-tenue'"
             :aria-label="enQuiero(j.id) ? `Quitar ${j.nombre} de quiero jugar` : `Poner ${j.nombre} en quiero jugar`"
             :title="enQuiero(j.id) ? 'Está en quiero jugar (pulsa para quitarlo)' : 'Poner también en quiero jugar'"
             @click="alternarQuiero(j)"
           >
-            <svg v-if="enQuiero(j.id)" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg v-if="enQuiero(j.id)" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
             </svg>
-            <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
             </svg>
           </button>
@@ -673,21 +665,21 @@ onBeforeUnmount(() => {
           {{ j.nombre }}
           <button
             type="button"
-            class="ml-1 text-tenue disabled:opacity-30"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === 0"
             :aria-label="`Subir ${j.nombre}`"
             @click="mover('quieroJugar', j.id, -1)"
           >↑</button>
           <button
             type="button"
-            class="text-tenue disabled:opacity-30"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === quieroOrdenado.length - 1"
             :aria-label="`Bajar ${j.nombre}`"
             @click="mover('quieroJugar', j.id, 1)"
           >↓</button>
           <button
             type="button"
-            class="ml-1 text-peligro"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
             :aria-label="`Quitar ${j.nombre}`"
             @click="quitar('quieroJugar', j.id)"
           >×</button>
@@ -706,7 +698,7 @@ onBeforeUnmount(() => {
           {{ j.nombre }}
           <button
             type="button"
-            class="ml-1"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
             :aria-label="`Quitar ${j.nombre}`"
             @click="quitar('noQuieroJugar', j.id)"
           >×</button>
@@ -716,11 +708,6 @@ onBeforeUnmount(() => {
 
     <div class="caja">
       <h2 class="text-lg font-bold">Lugares para partidas (privado)</h2>
-      <p class="ayuda">
-        Se guardan en tu parte privada, en <span class="mono">playgamic/ubicaciones.json</span>. Se proponen al buscar
-        partidas y al crearlas; el último sitio que buscas queda como tu sitio actual. Aquí puedes añadir, renombrar o
-        quitar.
-      </p>
       <p class="ayuda mt-2">
         Último sitio usado: <strong class="text-texto">{{ ultimaSitio?.nombre || estado.ubicacion.nombre }}</strong>
       </p>
@@ -771,7 +758,6 @@ onBeforeUnmount(() => {
           {{ busqSitio.buscando ? 'Buscando…' : 'Buscar lugar' }}
         </button>
       </div>
-      <p class="ayuda">Se busca en OpenStreetMap; elige uno de los resultados para añadirlo.</p>
       <p v-if="busqSitio.error" class="mt-2 text-sm text-peligro">{{ busqSitio.error }}</p>
       <ul v-if="busqSitio.resultados.length" class="mt-3 pila">
         <li v-for="(r, i) in busqSitio.resultados" :key="i" class="border-t border-borde pt-2">
