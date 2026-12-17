@@ -24,6 +24,14 @@ const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const sigueA = ref([])
 const leSiguen = ref([])
 const enComun = ref([])
+const amistadesPerfil = computed(() => {
+  const sigueSet = new Set(sigueA.value.map((x) => x.direccion))
+  return leSiguen.value.filter((x) => sigueSet.has(x.direccion))
+})
+const amistadesPerfilSet = computed(() => new Set(amistadesPerfil.value.map((x) => x.direccion)))
+const enComunSinAmistades = computed(() => enComun.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion)))
+const sigueSinAmistades = computed(() => sigueA.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion)))
+const leSiguenSinAmistades = computed(() => leSiguen.value.filter((x) => !amistadesPerfilSet.value.has(x.direccion)))
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -157,12 +165,27 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 
       <article v-if="!esYo" class="caja">
         <h2 class="text-lg font-bold">Comunidad</h2>
-        <div v-if="conectado" class="mt-3">
-          <h3 class="text-sm font-semibold text-texto">En común: a quién seguís los dos ({{ enComun.length }})</h3>
-          <p v-if="!enComun.length" class="ayuda mt-1">No seguís a nadie en común todavía.</p>
+        <div class="mt-3">
+          <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfil.length }})</h3>
+          <p v-if="!amistadesPerfil.length" class="ayuda mt-1">No tiene amistades mutuas todavía.</p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
-              v-for="x in enComun"
+              v-for="x in amistadesPerfil"
+              :key="'a-' + x.direccion"
+              :to="rutaPerfil(x.direccion)"
+              class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
+            >
+              <AvatarUsuario :direccion="x.direccion" tamano="size-5" letra="text-[0.6rem]" :enlace="false" />
+              {{ jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0] }}
+            </RouterLink>
+          </div>
+        </div>
+        <div v-if="conectado" class="mt-4">
+          <h3 class="text-sm font-semibold text-texto">En común: a quién seguís los dos ({{ enComunSinAmistades.length }})</h3>
+          <p v-if="!enComunSinAmistades.length" class="ayuda mt-1">No seguís a nadie en común todavía.</p>
+          <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
+            <RouterLink
+              v-for="x in enComunSinAmistades"
               :key="'c-' + x.direccion"
               :to="rutaPerfil(x.direccion)"
               class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
@@ -173,11 +196,11 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           </div>
         </div>
         <div class="mt-4">
-          <h3 class="text-sm font-semibold text-texto">A quién sigue ({{ sigueA.length }})</h3>
-          <p v-if="!sigueA.length" class="ayuda mt-1">No sigue a nadie todavía.</p>
+          <h3 class="text-sm font-semibold text-texto">A quién sigue ({{ sigueSinAmistades.length }})</h3>
+          <p v-if="!sigueSinAmistades.length" class="ayuda mt-1">No sigue a nadie más.</p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
-              v-for="x in sigueA"
+              v-for="x in sigueSinAmistades"
               :key="'s-' + x.direccion"
               :to="rutaPerfil(x.direccion)"
               class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
@@ -188,11 +211,11 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           </div>
         </div>
         <div class="mt-4">
-          <h3 class="text-sm font-semibold text-texto">Quién le sigue ({{ leSiguen.length }})</h3>
-          <p v-if="!leSiguen.length" class="ayuda mt-1">Nadie le sigue todavía.</p>
+          <h3 class="text-sm font-semibold text-texto">Quién le sigue ({{ leSiguenSinAmistades.length }})</h3>
+          <p v-if="!leSiguenSinAmistades.length" class="ayuda mt-1">Nadie más le sigue.</p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
-              v-for="x in leSiguen"
+              v-for="x in leSiguenSinAmistades"
               :key="'f-' + x.direccion"
               :to="rutaPerfil(x.direccion)"
               class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
