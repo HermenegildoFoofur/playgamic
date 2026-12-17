@@ -183,7 +183,6 @@ details.caja + details.caja { margin-top: 1.15rem; }
   --tinte-amber: rgba(251, 146, 60, 0.14);
 }
 .cabecera {
-  position: relative;
   isolation: isolate;
   background:
     radial-gradient(120% 180% at 0% 0%, var(--tinte-teal) 0%, transparent 55%),
