@@ -222,16 +222,16 @@ details.caja + details.caja { margin-top: 1.15rem; }
   overflow: hidden;
   background-color: var(--tono-superficie);
   background-image:
-    radial-gradient(120% 125% at 0% 0%, color-mix(in srgb, var(--pf1) 34%, transparent) 0%, transparent 56%),
-    linear-gradient(135deg, transparent 42%, color-mix(in srgb, var(--pf2) 28%, transparent) 100%);
+    radial-gradient(120% 130% at 0% 0%, color-mix(in srgb, var(--pf1) 62%, var(--tono-superficie)) 0%, transparent 62%),
+    linear-gradient(135deg, transparent 35%, color-mix(in srgb, var(--pf2) 54%, var(--tono-superficie)) 100%);
 }
 .tarjeta-partida::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url("./assets/detalle-tarjeta.svg") right -18px bottom -20px / 195px 195px no-repeat;
-  opacity: 0.55;
+  background: url("./assets/detalle-tarjeta.svg") right -18px bottom -20px / 200px 200px no-repeat;
+  opacity: 0.62;
   transform: rotate(-6deg);
   pointer-events: none;
 }
