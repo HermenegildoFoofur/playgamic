@@ -51,6 +51,7 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
+    <span class="text-sm text-tenue">Compartir</span>
     <button
       v-if="puedeCompartir"
       type="button"

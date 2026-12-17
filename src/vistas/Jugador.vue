@@ -155,6 +155,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             </div>
           </div>
           <BotonCompartir
+            v-if="esYo"
             class="mt-4"
             :ruta="rutaPerfil(direccion)"
             :titulo="`${j.nombre} — Playgamic`"
