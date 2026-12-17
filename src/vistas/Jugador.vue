@@ -160,25 +160,30 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             :titulo="`${j.nombre} — Playgamic`"
             texto="Mira este perfil de jugador en Playgamic"
           />
-          <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              class="boton-suave px-3 py-1.5 text-sm"
-              :class="{ 'boton-activo': siguiendoA }"
-              :aria-pressed="siguiendoA"
-              @click="alternar"
-            >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
-            <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">Mandar mensaje</RouterLink>
-          </div>
-          <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
+
         </div>
       </article>
 
       <article v-if="!esYo" class="caja">
-        <h2 class="text-lg font-bold">Comunidad</h2>
-        <p v-if="relacion" class="mt-2">
-          <span class="pastilla" :class="{ 'pastilla-bien': relacion === 'Sois amigos' }">{{ relacion }}</span>
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">Comunidad</h2>
+          <span
+            v-if="relacion"
+            class="pastilla ml-auto"
+            :class="{ 'pastilla-bien': relacion === 'Sois amigos' }"
+          >{{ relacion }}</span>
+        </div>
+        <div v-if="conectado && !esYo" class="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="boton-suave px-3 py-1.5 text-sm"
+            :class="{ 'boton-activo': siguiendoA }"
+            :aria-pressed="siguiendoA"
+            @click="alternar"
+          >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
+          <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">💬 Chat</RouterLink>
+        </div>
+        <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
         <div class="mt-3">
           <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfilOtros.length }})</h3>
           <p v-if="!amistadesPerfilOtros.length" class="ayuda mt-1">
