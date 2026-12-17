@@ -40,8 +40,13 @@ function recalcular() {
 }
 function actualizarBadgeApp(total) {
   try {
-    if (total > 0 && navigator.setAppBadge) navigator.setAppBadge(total).catch(() => {})
-    else if (total === 0 && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {})
+    if (total > 0 && typeof navigator.setAppBadge === 'function') {
+      const r = navigator.setAppBadge(total)
+      if (r && typeof r.catch === 'function') r.catch(() => {})
+    } else if (total === 0 && typeof navigator.clearAppBadge === 'function') {
+      const r = navigator.clearAppBadge()
+      if (r && typeof r.catch === 'function') r.catch(() => {})
+    }
   } catch (e) { /* nada */ }
 }
 
@@ -163,7 +168,8 @@ async function descubrirChatsLegacy(mi, chats) {
 export async function revisarAvisos() {
   if (avisos.revisando) return
   const mi = miDireccion()
-  if (!mi || !rs.almacenes.usuario?.token || !rs.almacenes.servidor?.token) return
+  if (!mi || !rs.almacenes.usuario?.token || !rs.almacenes.servidor?.token) {
+; return }
   avisos.revisando = true
   try {
     const contactos = leerMapa('contactos')
@@ -213,7 +219,6 @@ export async function revisarAvisos() {
         if (contactoNuevo) guardarMapa('contactos', contactos)
       } catch (e) { /* conversación no disponible */ }
     }
-
     // ---- Chats de partidas ----
     const chats = await leerChatsMios().catch(() => ({}))
     try {
@@ -280,7 +285,6 @@ export async function revisarAvisos() {
         }
       } catch (e) { /* chat no disponible */ }
     }
-
     avisos.dm = dm.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.chats = listaChats.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.ultimaRevision = new Date().toISOString()
