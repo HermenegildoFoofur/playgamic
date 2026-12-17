@@ -36,6 +36,7 @@ const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerC
 const esAnfitrion = computed(() => Boolean(anfitrion.value && anfitrion.value === mi.value))
 const fueraChat = computed(() => new Set((props.partida?.fueraChat || []).map((x) => String(x).toLowerCase())))
 const estoyFueraChat = computed(() => fueraChat.value.has(mi.value))
+const expulsados = computed(() => [...fueraChat.value].filter(Boolean))
 
 const mensajes = ref([])
 const texto = ref('')
@@ -44,6 +45,9 @@ const error = ref('')
 const aviso = ref('')
 const enviando = ref(false)
 const expulsando = ref('')
+const readmitiendo = ref('')
+let miembroRegistrado = false
+let expulsadoOlvidado = false
 const miembrosChat = ref([])
 let claves = {}
 let temporizador = null
@@ -165,16 +169,30 @@ async function sincronizarTodo() {
   } catch (e) { /* siguiente vuelta */ }
 }
 
+async function asegurarRegistroChat() {
+  if (!id.value) return
+  if (estoyFueraChat.value) {
+    if (!expulsadoOlvidado) {
+      expulsadoOlvidado = true
+      miembroRegistrado = false
+      await olvidarChatMio(id.value)
+    }
+    return
+  }
+  expulsadoOlvidado = false
+  if (miembroRegistrado) return
+  miembroRegistrado = true
+  try {
+    await registrarMiembroChat(id.value)
+    await registrarChatMio(id.value, { titulo: props.partida?.titulo || 'Partida', anfitrion: anfitrion.value, ruta: rutaChat.value })
+  } catch (e) { miembroRegistrado = false }
+}
+
 async function cargar() {
   cargando.value = true
   try {
     if (!props.partida) return
-    if (!estoyFueraChat.value) {
-      await registrarMiembroChat(id.value)
-      await registrarChatMio(id.value, { titulo: props.partida?.titulo || 'Partida', anfitrion: anfitrion.value, ruta: rutaChat.value })
-    } else {
-      await olvidarChatMio(id.value)
-    }
+    await asegurarRegistroChat()
     miembrosChat.value = await leerMiembrosChat(id.value)
     await clavesAlDia()
     // Si hay épocas y soy miembro sin la última, pedir/bienvenida.
@@ -240,6 +258,31 @@ async function echarDelChat(direccion) {
     error.value = e.message || 'No se ha podido echar del chat.'
   } finally {
     expulsando.value = ''
+  }
+}
+
+async function readmitir(direccion) {
+  if (!esAnfitrion.value || !props.actualizarFueraChat || readmitiendo.value) return
+  const d = String(direccion || '').toLowerCase()
+  if (!d) return
+  const nombre = jugadorDe(d)?.nombre || d
+  readmitiendo.value = d
+  error.value = ''
+  aviso.value = ''
+  try {
+    const nuevaLista = [...fueraChat.value].filter((x) => x !== d)
+    await props.actualizarFueraChat(nuevaLista)
+    const prohibidos = new Set(nuevaLista)
+    const destinos = [...new Set([...unionMiembros(), d])]
+      .filter((x) => x && x !== mi.value && !prohibidos.has(x))
+    await nuevaEpocaChat(id.value, destinos)
+    await clavesAlDia()
+    await recargarMensajes()
+    aviso.value = `${nombre} vuelve a estar en el chat. Se ha repartido una clave nueva.`
+  } catch (e) {
+    error.value = e.message || 'No se ha podido volver a admitir.'
+  } finally {
+    readmitiendo.value = ''
   }
 }
 
@@ -329,13 +372,14 @@ function hora(iso) {
 
 onMounted(async () => {
   await cargar()
-  await Promise.all([...new Set([...nombresMiembros.value, ...mensajes.value.map((m) => m.autor)])].map((d) => cargarJugador(d)))
+  await Promise.all([...new Set([...nombresMiembros.value, ...expulsados.value, ...mensajes.value.map((m) => m.autor)])].map((d) => cargarJugador(d)))
   temporizador = setInterval(async () => {
     if (props.refrescar) { try { await props.refrescar() } catch (e) { /* nada */ } }
+    await asegurarRegistroChat()
     await sincronizarTodo()
     try { miembrosChat.value = await leerMiembrosChat(id.value) } catch (e) { /* nada */ }
     await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value), new Set(fueraChat.value))
-    await Promise.all([...new Set(mensajes.value.map((m) => m.autor))].map((d) => cargarJugador(d)))
+    await Promise.all([...new Set([...mensajes.value.map((m) => m.autor), ...expulsados.value, ...nombresMiembros.value])].map((d) => cargarJugador(d)))
   }, 4000)
   // Mensajes casi en tiempo real: cada ~1 s.
   temporizadorRapido = setInterval(async () => {
@@ -387,6 +431,22 @@ onBeforeUnmount(() => {
           >Echar del chat</button>
         </span>
       </template>
+    </div>
+
+    <div v-if="esAnfitrion && expulsados.length" class="mt-2 rounded-xl border border-borde p-2">
+      <p class="text-xs font-semibold text-tenue">Echados del chat</p>
+      <ul class="mt-1 flex flex-wrap gap-2">
+        <li v-for="d in expulsados" :key="d" class="inline-flex items-center gap-1.5">
+          <RouterLink :to="rutaPerfil(d)" class="pastilla">{{ jugadorDe(d)?.nombre || d.split('@')[0] }}</RouterLink>
+          <button
+            type="button"
+            class="text-xs text-acento"
+            :disabled="readmitiendo === d"
+            :aria-label="`Volver a admitir en el chat a ${jugadorDe(d)?.nombre || d}`"
+            @click="readmitir(d)"
+          >{{ readmitiendo === d ? 'Admitiendo…' : 'Volver a admitir' }}</button>
+        </li>
+      </ul>
     </div>
 
     <div v-if="cargando" class="mt-3" aria-busy="true">
