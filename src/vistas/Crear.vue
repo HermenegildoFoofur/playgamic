@@ -19,7 +19,7 @@ const cargandoPartida = ref(false)
 
 const categorias = ['Familiar', 'Fiesta', 'Estrategia', 'Cooperativo', 'Rol', 'Abstracto']
 
-const form = reactive({
+const formInicial = () => ({
   titulo: '',
   fecha: '2026-12-20',
   hora: '18:00',
@@ -30,6 +30,7 @@ const form = reactive({
   notas: '',
   privada: false,
 })
+const form = reactive(formInicial())
 
 // Lugar buscado en OpenStreetMap.
 const lugar = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '', elegido: null })
@@ -375,6 +376,38 @@ async function crear() {
     guardando.value = false
   }
 }
+
+// El mismo componente sirve para crear y editar: al cambiar de ruta hay que
+// vaciar el formulario (o cargar la otra partida) en vez de arrastrar datos.
+function reiniciarFormulario() {
+  Object.assign(form, formInicial())
+  consulta.value = ''
+  resultados.value = []
+  resumenBusqueda.value = ''
+  buscando.value = false
+  buscado.value = false
+  errorBusqueda.value = ''
+  tituloAutomatico.value = ''
+  error.value = ''
+  partidaOriginal.value = null
+  esPrivadaOriginal.value = false
+  lugar.texto = ''
+  lugar.resultados = []
+  lugar.buscando = false
+  lugar.buscado = false
+  lugar.error = ''
+  lugar.elegido = null
+}
+
+watch(editandoId, async () => {
+  reiniciarFormulario()
+  if (esEdicion.value) {
+    cargandoPartida.value = true
+    await cargarParaEditar()
+  } else {
+    cargandoPartida.value = false
+  }
+})
 
 onMounted(async () => {
   cargarListas()
