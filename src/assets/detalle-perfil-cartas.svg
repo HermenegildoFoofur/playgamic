@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" preserveAspectRatio="xMaxYMax meet">
+  <defs>
+    <linearGradient id="ct1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+    <linearGradient id="ct2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="ct3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#fb7185"/></linearGradient>
+    <path id="mc" d="M0 -22 C7 -22 11 -17 11 -11 C11 -6 8 -2 7 2 L12 14 C13 17 11 19 9 19 L4 19 L4 24 L-4 24 L-4 19 L-9 19 C-11 19 -13 17 -12 14 L-7 2 C-8 -2 -11 -6 -11 -11 C-11 -17 -7 -22 0 -22 Z"/>
+  </defs>
+  <g opacity="0.95">
+    <g transform="translate(102,178) rotate(-24)">
+      <rect x="-42" y="-60" width="84" height="120" rx="14" fill="#fff7ed" stroke="url(#ct2)" stroke-width="7"/>
+      <path d="M0 -28 L22 0 L0 28 L-22 0 Z" fill="url(#ct2)" opacity="0.9"/>
+      <circle cx="0" cy="0" r="7" fill="#ffffff"/>
+    </g>
+    <g transform="translate(160,170) rotate(0)">
+      <rect x="-42" y="-60" width="84" height="120" rx="14" fill="#fff7ed" stroke="url(#ct3)" stroke-width="7"/>
+      <circle cx="0" cy="-4" r="24" fill="url(#ct3)" opacity="0.9"/>
+      <path d="M0 -26 l5 13 l13 5 l-13 5 l-5 13 l-5 -13 l-13 -5 l13 -5 z" fill="#ffffff" transform="translate(0,0) scale(0.72)"/>
+    </g>
+    <g transform="translate(216,188) rotate(22)">
+      <rect x="-42" y="-60" width="84" height="120" rx="14" fill="#fff7ed" stroke="url(#ct1)" stroke-width="7"/>
+      <path d="M-18 22 C-18 -2 -8 -22 0 -34 C8 -22 18 -2 18 22 Z" fill="url(#ct1)" opacity="0.9"/>
+      <circle cx="0" cy="8" r="8" fill="#ffffff"/>
+    </g>
+    <g transform="translate(196,76) rotate(14)">
+      <use href="#mc" transform="scale(1.35)" fill="url(#ct2)" stroke="#1e3a8a" stroke-width="2.6"/>
+    </g>
+    <g transform="translate(58,108) rotate(-10)">
+      <use href="#mc" transform="scale(1.1)" fill="url(#ct3)" stroke="#9a3412" stroke-width="2.6"/>
+    </g>
+    <g transform="translate(202,142) rotate(-14)" fill="none" stroke="url(#ct3)" stroke-width="5">
+      <rect x="-25" y="-25" width="50" height="50" rx="12"/>
+      <circle cx="-10" cy="-10" r="4" fill="url(#ct3)" stroke="none"/><circle cx="10" cy="-10" r="4" fill="url(#ct3)" stroke="none"/>
+      <circle cx="0" cy="0" r="4" fill="url(#ct3)" stroke="none"/><circle cx="-10" cy="10" r="4" fill="url(#ct3)" stroke="none"/><circle cx="10" cy="10" r="4" fill="url(#ct3)" stroke="none"/>
+    </g>
+    <g fill="url(#ct1)" opacity="0.9">
+      <path d="M52 54 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z"/>
+      <circle cx="110" cy="52" r="7"/>
+    </g>
+    <g fill="url(#ct2)" opacity="0.85">
+      <circle cx="240" cy="52" r="7"/><circle cx="36" cy="200" r="8"/>
+    </g>
+  </g>
+</svg>

@@ -10,7 +10,8 @@ import {
 } from '../publico.js'
 import { olvidarJugador } from '../jugadores.js'
 import {
-  AVATARES, FONDOS_AVATAR, FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, presetPorId, claseFondoPerfil,
+  AVATARES, FONDOS_AVATAR, FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
+  presetPorId, claseFondoPerfil, claseDibujoPerfil,
 } from '../avatares.js'
 import { registrarUsuario } from '../partidas.js'
 import { buscarLugares } from '../lugares.js'
@@ -26,7 +27,7 @@ const editando = ref(false)
 const error = ref('')
 const aviso = ref('')
 
-const perfil = reactive({ nombre: '', ciudad: '', avatar: null, avatarPreset: '', avatarFondo: '', fondoPerfil: FONDO_PERFIL_DEFECTO })
+const perfil = reactive({ nombre: '', ciudad: '', avatar: null, avatarPreset: '', avatarFondo: '', fondoPerfil: FONDO_PERFIL_DEFECTO, fondoImagen: FONDO_IMAGEN_DEFECTO })
 const tieneAvatar = ref(false)
 const borrador = reactive({ nombre: '', ciudad: '' })
 const avatarUrl = ref('')
@@ -35,6 +36,7 @@ const avatarNuevoUrl = ref('')
 const avatarPresetNuevo = ref('')
 const avatarFondoNuevo = ref('')
 const fondoPerfilNuevo = ref(FONDO_PERFIL_DEFECTO)
+const fondoImagenNuevo = ref(FONDO_IMAGEN_DEFECTO)
 const avatarEliminado = ref(false)
 
 const previewAvatarUrl = computed(() => {
@@ -249,8 +251,10 @@ async function cargarPerfil() {
       perfil.avatarPreset = String(documento.avatarPreset || '')
       perfil.avatarFondo = String(documento.avatarFondo || '')
       perfil.fondoPerfil = String(documento.fondoPerfil || FONDO_PERFIL_DEFECTO)
+      perfil.fondoImagen = String(documento.fondoImagen || FONDO_IMAGEN_DEFECTO)
       avatarFondoNuevo.value = perfil.avatarFondo
       fondoPerfilNuevo.value = perfil.fondoPerfil
+      fondoImagenNuevo.value = perfil.fondoImagen
       avatarPresetNuevo.value = perfil.avatarPreset
     }
     const blob = await leerAvatar()
@@ -284,6 +288,7 @@ function abrirEdicion() {
   avatarPresetNuevo.value = perfil.avatarPreset || ''
   avatarFondoNuevo.value = perfil.avatarFondo || ''
   fondoPerfilNuevo.value = perfil.fondoPerfil || FONDO_PERFIL_DEFECTO
+  fondoImagenNuevo.value = perfil.fondoImagen || FONDO_IMAGEN_DEFECTO
   avatarEliminado.value = false
   error.value = ''
   aviso.value = ''
@@ -295,6 +300,7 @@ function cancelar() {
   avatarPresetNuevo.value = perfil.avatarPreset || ''
   avatarFondoNuevo.value = perfil.avatarFondo || ''
   fondoPerfilNuevo.value = perfil.fondoPerfil || FONDO_PERFIL_DEFECTO
+  fondoImagenNuevo.value = perfil.fondoImagen || FONDO_IMAGEN_DEFECTO
   avatarEliminado.value = false
   editando.value = false
   error.value = ''
@@ -337,6 +343,7 @@ async function guardar() {
       avatarPreset: avatarPresetNuevo.value || null,
       avatarFondo: avatarFondoNuevo.value || null,
       fondoPerfil: fondoPerfilNuevo.value || FONDO_PERFIL_DEFECTO,
+      fondoImagen: fondoImagenNuevo.value || FONDO_IMAGEN_DEFECTO,
       actualizado: new Date().toISOString(),
     }
     await guardarJugador(documento)
@@ -345,6 +352,7 @@ async function guardar() {
     perfil.avatarPreset = avatarPresetNuevo.value || ''
     perfil.avatarFondo = avatarFondoNuevo.value || ''
     perfil.fondoPerfil = documento.fondoPerfil
+    perfil.fondoImagen = documento.fondoImagen
     estado.usuario.nick = nombre
     const miDir = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
     if (miDir) {
@@ -470,11 +478,13 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="pila-ancha">
-    <div class="caja overflow-hidden">
-      <div
-        class="fondo-perfil -mx-5 -mt-5 mb-4 h-16 rounded-t-caja sm:-mx-6 sm:-mt-6"
-        :class="claseFondoPerfil(editando ? fondoPerfilNuevo : perfil.fondoPerfil)"
-      ></div>
+    <div
+      class="caja tarjeta-perfil overflow-hidden"
+      :class="[
+        claseFondoPerfil(editando ? fondoPerfilNuevo : perfil.fondoPerfil),
+        claseDibujoPerfil(editando ? fondoImagenNuevo : perfil.fondoImagen),
+      ]"
+    >
       <h1 class="text-xl font-bold">Tu perfil</h1>
 
       <div v-if="!conectado" class="mt-3">
@@ -598,13 +608,32 @@ onBeforeUnmount(() => {
                 v-for="f in FONDOS_PERFIL"
                 :key="f.id"
                 type="button"
-                class="fondo-perfil h-12 rounded-xl border-2 transition"
+                class="muestra-fondo h-12 rounded-xl border-2 transition"
                 :class="[claseFondoPerfil(f.id), fondoPerfilNuevo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
                 :aria-label="`Fondo ${f.nombre}`"
                 :title="f.nombre"
                 :aria-pressed="fondoPerfilNuevo === f.id"
                 @click="fondoPerfilNuevo = f.id"
               ></button>
+            </div>
+          </div>
+
+          <div>
+            <p class="etiqueta">Dibujo del fondo</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                v-for="d in FONDOS_IMAGEN_PERFIL"
+                :key="d.id"
+                type="button"
+                class="tarjeta-perfil muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
+                :class="[claseDibujoPerfil(d.id), fondoImagenNuevo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+                :aria-label="`Dibujo ${d.nombre}`"
+                :title="d.nombre"
+                :aria-pressed="fondoImagenNuevo === d.id"
+                @click="fondoImagenNuevo = d.id"
+              >
+                <span class="relative z-10 text-xs font-semibold text-texto">{{ d.nombre }}</span>
+              </button>
             </div>
           </div>
 

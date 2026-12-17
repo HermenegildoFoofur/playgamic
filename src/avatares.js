@@ -4,28 +4,31 @@ import avGato from './assets/avatar-gato.svg'
 import avBuho from './assets/avatar-buho.svg'
 import avFantasma from './assets/avatar-fantasma.svg'
 import avRobot from './assets/avatar-robot.svg'
+import dibJuego from './assets/detalle-tarjeta.svg'
+import dibFichas from './assets/detalle-perfil-fichas.svg'
+import dibCartas from './assets/detalle-perfil-cartas.svg'
 
 // Avatares graciosos listos para elegir (SVG propios, sin fondo para que se vea el color).
 export const AVATARES = [
-  { id: 'dado', nombre: 'Dado risueño', src: avDado, color: '#fde68a' },
-  { id: 'meeple', nombre: 'Meeple feliz', src: avMeeple, color: '#ddd6fe' },
-  { id: 'gato', nombre: 'Gato jugón', src: avGato, color: '#fed7aa' },
-  { id: 'buho', nombre: 'Búho sabio', src: avBuho, color: '#c7d2fe' },
-  { id: 'fantasma', nombre: 'Fantasma tramposo', src: avFantasma, color: '#bae6fd' },
-  { id: 'robot', nombre: 'Robot con dados', src: avRobot, color: '#bbf7d0' },
+  { id: 'dado', nombre: 'Dado risueño', src: avDado, color: '#facc15' },
+  { id: 'meeple', nombre: 'Meeple feliz', src: avMeeple, color: '#c084fc' },
+  { id: 'gato', nombre: 'Gato jugón', src: avGato, color: '#fb923c' },
+  { id: 'buho', nombre: 'Búho sabio', src: avBuho, color: '#818cf8' },
+  { id: 'fantasma', nombre: 'Fantasma tramposo', src: avFantasma, color: '#38bdf8' },
+  { id: 'robot', nombre: 'Robot con dados', src: avRobot, color: '#4ade80' },
 ]
 
 export const FONDOS_AVATAR = [
-  { id: 'amarillo', color: '#fde68a', nombre: 'Amarillo' },
-  { id: 'melocoton', color: '#fed7aa', nombre: 'Melocotón' },
-  { id: 'rosa', color: '#fbcfe8', nombre: 'Rosa' },
-  { id: 'rojo', color: '#fecaca', nombre: 'Coral' },
-  { id: 'lila', color: '#ddd6fe', nombre: 'Lila' },
-  { id: 'azul', color: '#bae6fd', nombre: 'Azul cielo' },
-  { id: 'turquesa', color: '#99f6e4', nombre: 'Turquesa' },
-  { id: 'verde', color: '#bbf7d0', nombre: 'Verde menta' },
-  { id: 'arena', color: '#e7d3b3', nombre: 'Arena' },
-  { id: 'gris', color: '#cbd5e1', nombre: 'Gris' },
+  { id: 'amarillo', color: '#facc15', nombre: 'Amarillo' },
+  { id: 'naranja', color: '#fb923c', nombre: 'Naranja' },
+  { id: 'coral', color: '#fb7185', nombre: 'Coral' },
+  { id: 'rosa', color: '#f472b6', nombre: 'Rosa' },
+  { id: 'violeta', color: '#c084fc', nombre: 'Violeta' },
+  { id: 'indigo', color: '#818cf8', nombre: 'Índigo' },
+  { id: 'azul', color: '#38bdf8', nombre: 'Azul' },
+  { id: 'turquesa', color: '#2dd4bf', nombre: 'Turquesa' },
+  { id: 'verde', color: '#4ade80', nombre: 'Verde' },
+  { id: 'rojo', color: '#f87171', nombre: 'Rojo' },
 ]
 
 export const FONDOS_PERFIL = [
@@ -39,7 +42,14 @@ export const FONDOS_PERFIL = [
   { id: 'arena', nombre: 'Arena' },
 ]
 
+export const FONDOS_IMAGEN_PERFIL = [
+  { id: 'juego', nombre: 'Juegos', src: dibJuego },
+  { id: 'fichas', nombre: 'Fichas', src: dibFichas },
+  { id: 'cartas', nombre: 'Cartas', src: dibCartas },
+]
+
 export const FONDO_PERFIL_DEFECTO = 'suave'
+export const FONDO_IMAGEN_DEFECTO = 'juego'
 
 export function presetPorId(id) {
   return AVATARES.find((a) => a.id === id) || null
@@ -59,4 +69,12 @@ export function esFondoPerfilValido(id) {
 
 export function claseFondoPerfil(id) {
   return `fondo-perfil-${esFondoPerfilValido(id) ? id : FONDO_PERFIL_DEFECTO}`
+}
+
+export function esFondoImagenValido(id) {
+  return FONDOS_IMAGEN_PERFIL.some((d) => d.id === id)
+}
+
+export function claseDibujoPerfil(id) {
+  return `dibujo-perfil-${esFondoImagenValido(id) ? id : FONDO_IMAGEN_DEFECTO}`
 }

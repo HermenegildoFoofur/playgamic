@@ -1,5 +1,5 @@
 import { leerJson, leerBinario, escribirJson, escribirBinario, borrar, descubrir } from './rs.js'
-import { esPresetValido, esFondoAvatarValido, esFondoPerfilValido } from './avatares.js'
+import { esPresetValido, esFondoAvatarValido, esFondoPerfilValido, esFondoImagenValido } from './avatares.js'
 
 // Lo público de cada jugador vive en la carpeta public/ de SU almacén, que es
 // la que se puede leer sin token: tarjeta (nombre, ciudad), avatar y listas de
@@ -125,6 +125,7 @@ export async function tarjetaDe(direccion) {
       avatarPreset: esPresetValido(t.avatarPreset) ? String(t.avatarPreset) : '',
       avatarFondo: esFondoAvatarValido(t.avatarFondo) ? String(t.avatarFondo).toLowerCase() : '',
       fondoPerfil: esFondoPerfilValido(t.fondoPerfil) ? String(t.fondoPerfil) : '',
+      fondoImagen: esFondoImagenValido(t.fondoImagen) ? String(t.fondoImagen) : '',
     }
     tarjetas.set(d, val)
     return val

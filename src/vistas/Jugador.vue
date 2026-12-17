@@ -7,7 +7,7 @@ import { sigo, cargarSiguiendo, alternarSeguir } from '../siguiendo.js'
 import { configurado } from '../rs.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
-import { claseFondoPerfil } from '../avatares.js'
+import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
 const ruta = useRoute()
@@ -99,10 +99,12 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
     </template>
 
     <template v-else-if="j && j.existe">
-      <article class="caja overflow-hidden p-0">
-        <div class="fondo-perfil relative z-0 h-24 sm:h-28" :class="claseFondoPerfil(j.fondoPerfil)"></div>
-        <div class="relative z-10 px-5 pb-5 sm:px-6 sm:pb-6">
-          <div class="-mt-10 flex flex-wrap items-end gap-4">
+      <article
+        class="caja tarjeta-perfil overflow-hidden"
+        :class="[claseFondoPerfil(j.fondoPerfil), claseDibujoPerfil(j.fondoImagen)]"
+      >
+        <div class="relative z-10">
+          <div class="flex flex-wrap items-center gap-4">
             <AvatarUsuario
               :direccion="direccion"
               tamano="size-20"
