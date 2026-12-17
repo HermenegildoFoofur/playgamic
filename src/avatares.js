@@ -32,7 +32,7 @@ export const FONDOS_AVATAR = [
 ]
 
 export const FONDOS_PERFIL = [
-  { id: 'neutro', nombre: 'Neutro' },
+  { id: 'neutro', nombre: 'Sin fondo' },
   { id: 'oceano', nombre: 'Océano' },
   { id: 'atardecer', nombre: 'Atardecer' },
   { id: 'bosque', nombre: 'Bosque' },

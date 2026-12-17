@@ -651,7 +651,7 @@ onMounted(async () => {
             type="button"
             class="muestra-fondo h-10 rounded-xl border-2 transition"
             :class="[claseFondoPerfil(f.id), form.fondo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-            :aria-label="`Fondo ${f.nombre}`"
+            :aria-label="f.nombre === 'Sin fondo' ? 'Sin fondo' : `Fondo ${f.nombre}`"
             :title="f.nombre"
             :aria-pressed="form.fondo === f.id"
             @click="form.fondo = f.id"

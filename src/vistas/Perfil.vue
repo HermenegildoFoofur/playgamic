@@ -610,7 +610,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="muestra-fondo h-12 rounded-xl border-2 transition"
                 :class="[claseFondoPerfil(f.id), fondoPerfilNuevo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-                :aria-label="`Fondo ${f.nombre}`"
+                :aria-label="f.nombre === 'Sin fondo' ? 'Sin fondo' : `Fondo ${f.nombre}`"
                 :title="f.nombre"
                 :aria-pressed="fondoPerfilNuevo === f.id"
                 @click="fondoPerfilNuevo = f.id"

@@ -348,3 +348,21 @@ details.caja + details.caja { margin-top: 1.15rem; }
   background-color: color-mix(in srgb, var(--cat-color) 22%, var(--tono-superficie));
   font-weight: 600;
 }
+
+/* Sin fondo: la tarjeta queda como cualquier tarjeta normal, sin tinte ni dibujo. */
+.tarjeta-partida.fondo-perfil-neutro,
+.tarjeta-perfil.fondo-perfil-neutro {
+  background-image: none;
+  border-color: var(--tono-borde);
+}
+.tarjeta-partida.fondo-perfil-neutro::before,
+.tarjeta-perfil.fondo-perfil-neutro::before {
+  content: none;
+  display: none;
+}
+.tarjeta-partida.fondo-perfil-neutro .text-tenue { color: var(--tono-tenue); }
+.muestra-fondo.fondo-perfil-neutro {
+  background-image: none;
+  background-color: var(--tono-superficie-2);
+  border-color: var(--tono-borde);
+}
