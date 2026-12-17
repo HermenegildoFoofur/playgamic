@@ -16,12 +16,16 @@ const miCiudad = ref('')
 const trabajando = ref('')
 
 const amigos = computed(() => seguidores.value.filter((s) => sigo(s.direccion)))
+const amigosSet = computed(() => new Set(amigos.value.map((x) => x.direccion)))
+const seguidoresNoAmigos = computed(() => seguidores.value.filter((s) => !sigo(s.direccion)))
 const listaSiguiendo = computed(() =>
-  siguiendo.map((x) => ({
-    direccion: x.direccion,
-    nombre: jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0],
-    ciudad: jugadorDe(x.direccion)?.ciudad || '',
-  }))
+  siguiendo
+    .filter((x) => !amigosSet.value.has(x.direccion))
+    .map((x) => ({
+      direccion: x.direccion,
+      nombre: jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0],
+      ciudad: jugadorDe(x.direccion)?.ciudad || '',
+    }))
 )
 
 function normalizarCiudad(c) {
@@ -165,7 +169,6 @@ onMounted(cargar)
                 <span class="block truncate text-xs text-tenue">{{ s.ciudad || s.direccion }}</span>
               </span>
             </RouterLink>
-            <span v-if="seguidores.some((x) => x.direccion === s.direccion)" class="pastilla shrink-0">Amistad</span>
             <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla hover:border-acento">Mensaje</RouterLink>
             <button
               type="button"
@@ -178,12 +181,12 @@ onMounted(cargar)
       </div>
 
       <div class="caja">
-        <h2 class="text-lg font-bold">Quién me sigue <span class="text-sm font-normal text-tenue">({{ seguidores.length }})</span></h2>
-        <p v-if="!seguidores.length" class="mt-2 text-sm text-tenue">
+        <h2 class="text-lg font-bold">Quién me sigue <span class="text-sm font-normal text-tenue">({{ seguidoresNoAmigos.length }})</span></h2>
+        <p v-if="!seguidoresNoAmigos.length" class="mt-2 text-sm text-tenue">
           Nadie te sigue todavía.
         </p>
         <ul v-else class="mt-3 pila">
-          <li v-for="s in seguidores" :key="s.direccion" class="flex flex-wrap items-center gap-2">
+          <li v-for="s in seguidoresNoAmigos" :key="s.direccion" class="flex flex-wrap items-center gap-2">
             <RouterLink :to="rutaPerfil(s.direccion)" class="flex min-w-0 flex-1 items-center gap-2.5">
               <AvatarUsuario :direccion="s.direccion" tamano="size-9" letra="text-xs" :enlace="false" />
               <span class="min-w-0">
