@@ -48,48 +48,21 @@ onMounted(() => {
       <div class="relative mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
         <RouterLink to="/" class="flex min-w-0 items-center gap-2 font-titulo text-lg font-bold text-texto">
           <img :src="`${base}icono-192.png`" width="28" height="28" alt="" class="size-7 shrink-0 rounded-lg shadow-sm" />
-          <span class="truncate">Playgamic</span>
+          <span>Playgamic</span>
         </RouterLink>
 
-        <nav v-if="listo" class="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <RouterLink
-            to="/"
-            class="boton-suave shrink-0 px-3 py-1.5 text-sm"
-            active-class="boton-activo"
-          >Buscar Partida</RouterLink>
-          <RouterLink
-            to="/crear"
-            class="boton-suave shrink-0 px-3 py-1.5 text-sm"
-            active-class="boton-activo"
-          >Crear partida</RouterLink>
-          <button
-            type="button"
-            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-            :aria-label="'Menú'"
-            aria-haspopup="true"
-            :aria-expanded="menuAbierto"
-            @click="menuAbierto = !menuAbierto"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-        </nav>
-        <nav v-else class="ml-auto flex items-center gap-2">
-          <RouterLink to="/conectar" class="boton-suave shrink-0 px-3 py-1.5 text-sm">Conectar</RouterLink>
-          <button
-            type="button"
-            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-            aria-label="Menú"
-            aria-haspopup="true"
-            :aria-expanded="menuAbierto"
-            @click="menuAbierto = !menuAbierto"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-        </nav>
+        <button
+          type="button"
+          class="ml-auto rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
+          aria-label="Menú"
+          aria-haspopup="true"
+          :aria-expanded="menuAbierto"
+          @click="menuAbierto = !menuAbierto"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
 
         <template v-if="menuAbierto">
           <div class="fixed inset-0 z-20" aria-hidden="true" @click="menuAbierto = false"></div>
@@ -133,7 +106,7 @@ onMounted(() => {
     </main>
 
     <footer class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-8 text-xs text-tenue">
-      <span>Playgamic v0.22.1 Beta · software libre (AGPL-3.0)</span>
+      <span>Playgamic v0.23.0 Beta · software libre (AGPL-3.0)</span>
       <span aria-hidden="true">·</span>
       <a
         class="boton-enlace"

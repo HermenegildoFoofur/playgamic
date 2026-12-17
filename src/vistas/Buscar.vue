@@ -14,9 +14,16 @@ import { buscarLugares } from '../lugares.js'
 import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 import TarjetaEsqueleto from '../componentes/TarjetaEsqueleto.vue'
+import imgBuscar from '../assets/buscar-partida.svg'
+import imgCrear from '../assets/crear-partida.svg'
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const cargandoInicio = ref(true)
+const cajaBuscar = ref(null)
+
+function irABuscar() {
+  cajaBuscar.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -297,6 +304,39 @@ onMounted(async () => {
 
 <template>
   <section class="pila-ancha">
+    <!-- Botones grandes de las dos acciones principales -->
+    <div class="grid grid-cols-2 gap-3 sm:gap-4">
+      <button
+        type="button"
+        class="group relative flex h-40 items-end overflow-hidden rounded-caja border border-borde bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-48"
+        @click="irABuscar"
+      >
+        <img
+          :src="imgBuscar"
+          alt=""
+          class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
+        />
+        <span class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></span>
+        <span class="relative z-10 p-3 font-titulo text-lg font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
+          Buscar Partida
+        </span>
+      </button>
+      <RouterLink
+        to="/crear"
+        class="group relative flex h-40 items-end overflow-hidden rounded-caja border border-borde bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-48"
+      >
+        <img
+          :src="imgCrear"
+          alt=""
+          class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
+        />
+        <span class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></span>
+        <span class="relative z-10 p-3 font-titulo text-lg font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
+          Crear partida
+        </span>
+      </RouterLink>
+    </div>
+
     <!-- Arriba del todo: slide con mis partidas y las invitaciones -->
     <section v-if="cargandoInicio && listo" class="pila" aria-busy="true">
       <span class="sr-only">Cargando…</span>
@@ -387,7 +427,7 @@ onMounted(async () => {
     </section>
 
     <!-- Búsqueda de otras partidas -->
-    <div class="caja">
+    <div ref="cajaBuscar" class="caja scroll-mt-20">
       <h1 class="text-xl font-bold">Buscar partidas</h1>
       <p class="ayuda mt-1">
         Buscando desde <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>.
