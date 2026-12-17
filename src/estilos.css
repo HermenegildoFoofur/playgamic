@@ -185,7 +185,6 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .cabecera {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   background:
     radial-gradient(120% 180% at 0% 0%, var(--tinte-teal) 0%, transparent 55%),
     linear-gradient(100deg, var(--tono-superficie) 0%, color-mix(in srgb, var(--tono-superficie) 88%, #14b8a6 12%) 48%, color-mix(in srgb, var(--tono-superficie) 82%, #7c3aed 18%) 100%);

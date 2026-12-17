@@ -78,7 +78,7 @@ onMounted(() => {
 
         <template v-if="menuAbierto">
           <div class="fixed inset-0 z-20" aria-hidden="true" @click="menuAbierto = false"></div>
-          <div class="absolute right-4 top-full z-30 mt-1 w-52 rounded-caja border border-borde bg-superficie p-2 shadow-lg">
+          <div class="absolute right-4 top-full z-50 mt-1 w-52 rounded-caja border border-borde bg-superficie p-2 shadow-lg">
             <template v-if="listo">
               <button
                 type="button"
@@ -166,7 +166,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.23.2 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.23.3 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
