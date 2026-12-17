@@ -3,6 +3,7 @@ import { onMounted, reactive, ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { rs } from '../rs.js'
 import { nuevoId, guardarPartida } from '../partidas.js'
+import { crearPrivada, rutaPrivada } from '../privadas.js'
 import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { leerJuegos, guardarJuegos } from '../publico.js'
@@ -21,6 +22,7 @@ const form = reactive({
   minimo: 2,
   maximo: 6,
   notas: '',
+  privada: false,
 })
 
 // Lugar buscado en OpenStreetMap.
@@ -261,7 +263,7 @@ async function crear() {
   guardando.value = true
   const id = nuevoId()
   try {
-    await guardarPartida({
+    const partida = {
       id,
       titulo: form.titulo.trim(),
       fecha: form.fecha,
@@ -275,7 +277,7 @@ async function crear() {
       maximo: form.maximo,
       notas: form.notas.trim(),
       creada: new Date().toISOString(),
-    })
+    }
     // El sitio queda en el historial privado para reutilizarlo en otras partidas.
     try {
       const clave = claveLugar(lugar.elegido.lat, lugar.elegido.lng)
@@ -284,7 +286,13 @@ async function crear() {
         await guardarUbicaciones(sitios.value)
       }
     } catch (e) { /* el historial no debe impedir publicar */ }
-    router.push(`/partida/${id}`)
+    if (form.privada) {
+      const item = await crearPrivada(partida)
+      router.push(rutaPrivada(item.id, item.anfitrion))
+    } else {
+      await guardarPartida(partida)
+      router.push(`/partida/${id}`)
+    }
   } catch (e) {
     error.value = `No se ha podido publicar la partida: ${e.message || 'error desconocido'}.`
   } finally {
@@ -493,6 +501,14 @@ onMounted(() => {
         <label class="etiqueta" for="c-notas">Notas (opcional)</label>
         <textarea id="c-notas" v-model="form.notas" class="campo" rows="3" placeholder="Nivel, si explicáis reglas, qué traer…"></textarea>
       </div>
+
+      <label class="flex items-start gap-2 text-sm">
+        <input v-model="form.privada" type="checkbox" class="mt-1 accent-[var(--tono-acento)]" />
+        <span>
+          <strong>Partida privada</strong>: solo entra quien tenga el enlace con su clave o una invitación. No sale
+          en la búsqueda pública.
+        </span>
+      </label>
 
       <p v-if="error" class="text-sm text-peligro">{{ error }}</p>
 

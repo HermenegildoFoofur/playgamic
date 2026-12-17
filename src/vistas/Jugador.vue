@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
+import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.js'
+import { rs } from '../rs.js'
+import { sigo, cargarSiguiendo, alternarSeguir } from '../siguiendo.js'
 import { configurado } from '../rs.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
@@ -9,6 +11,9 @@ import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 const ruta = useRoute()
 const direccion = computed(() => `${String(ruta.params.usuario || '').trim()}@${String(ruta.params.host || '').trim()}`.toLowerCase())
 const conectado = computed(() => configurado())
+const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const esYo = computed(() => direccion.value === miDireccion.value)
+const siguiendoA = computed(() => sigo(direccion.value))
 const j = computed(() => jugadorDe(direccion.value))
 
 const cargando = ref(true)
@@ -30,6 +35,7 @@ async function cargar() {
     return
   }
   await cargarJugador(d)
+  if (conectado.value) await cargarSiguiendo()
   const doc = await leerPublicoJson(d, RUTA_JUEGOS)
   if (doc && typeof doc === 'object') {
     listas.value = {
@@ -72,6 +78,16 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           :titulo="`${j.nombre} — Playgamic`"
           texto="Mira este perfil de jugador en Playgamic"
         />
+        <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="boton-suave px-3 py-1.5 text-sm"
+            :class="{ 'boton-activo': siguiendoA }"
+            :aria-pressed="siguiendoA"
+            @click="alternar"
+          >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
+          <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">Mandar mensaje</RouterLink>
+        </div>
       </article>
 
       <article class="caja">

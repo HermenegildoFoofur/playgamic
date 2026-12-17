@@ -270,7 +270,9 @@ async function guardar() {
       tieneAvatar.value = true
       quitarAvatar()
     }
+    const previa = await leerJugador()
     const documento = {
+      ...(previa && previa.clavePublica ? { clavePublica: previa.clavePublica } : {}),
       v: 2,
       nombre,
       ciudad,

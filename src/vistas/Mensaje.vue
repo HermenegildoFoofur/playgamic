@@ -1,0 +1,126 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import { cargarConversacion, enviarMensaje } from '../mensajes.js'
+import { asegurarIdentidad } from '../claves.js'
+
+const ruta = useRoute()
+const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
+const usuario = computed(() => String(ruta.params.usuario || '').trim().toLowerCase())
+const direccion = computed(() => `${usuario.value}@${host.value}`)
+
+const mensajes = ref([])
+const texto = ref('')
+const error = ref('')
+const cargando = ref(true)
+const enviando = ref(false)
+let temporizador = null
+
+async function cargar() {
+  try {
+    await cargarJugador(direccion.value)
+    mensajes.value = await cargarConversacion(direccion.value)
+    error.value = ''
+  } catch (e) {
+    error.value = e.message || 'No se ha podido leer la conversación.'
+  } finally {
+    cargando.value = false
+  }
+}
+
+async function enviar() {
+  const t = texto.value.trim()
+  if (!t || enviando.value) return
+  enviando.value = true
+  error.value = ''
+  try {
+    await enviarMensaje(direccion.value, t)
+    texto.value = ''
+    mensajes.value = await cargarConversacion(direccion.value)
+  } catch (e) {
+    error.value = e.message || 'No se ha podido enviar.'
+  } finally {
+    enviando.value = false
+  }
+}
+
+function hora(iso) {
+  try {
+    return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  } catch (e) {
+    return ''
+  }
+}
+
+onMounted(async () => {
+  await asegurarIdentidad().catch(() => {})
+  await cargar()
+  temporizador = setInterval(cargar, 5000)
+})
+
+onBeforeUnmount(() => {
+  if (temporizador) clearInterval(temporizador)
+})
+</script>
+
+<template>
+  <section class="pila-ancha">
+    <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
+
+    <article class="caja">
+      <div class="flex items-center gap-3">
+        <img v-if="jugadorDe(direccion)?.avatarUrl" :src="jugadorDe(direccion).avatarUrl" alt="" class="size-10 rounded-full object-cover" />
+        <span
+          v-else
+          class="flex size-10 items-center justify-center rounded-full bg-superficie text-sm font-bold text-tenue"
+          aria-hidden="true"
+        >{{ inicialDe(direccion) }}</span>
+        <div class="min-w-0">
+          <h1 class="text-lg font-bold break-words">
+            <RouterLink :to="rutaPerfil(direccion)" class="boton-enlace">
+              {{ jugadorDe(direccion)?.nombre || direccion.split('@')[0] }}
+            </RouterLink>
+          </h1>
+          <p class="mono text-xs text-tenue break-all">{{ direccion }}</p>
+        </div>
+      </div>
+      <p class="ayuda mt-2">Mensajes cifrados de punto a punto: solo los leéis tú y esta persona.</p>
+    </article>
+
+    <article class="caja">
+      <p v-if="cargando" class="text-sm text-tenue">Cargando la conversación…</p>
+      <p v-else-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes. Escribe el primero.</p>
+      <ul v-else class="pila">
+        <li
+          v-for="(m, i) in mensajes"
+          :key="i"
+          class="flex"
+          :class="m.mio ? 'justify-end' : 'justify-start'"
+        >
+          <div
+            class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
+            :class="m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+          >
+            <p class="whitespace-pre-wrap break-words">{{ m.texto }}</p>
+            <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
+          </div>
+        </li>
+      </ul>
+      <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
+      <form class="mt-3 flex flex-wrap gap-3" @submit.prevent="enviar">
+        <input
+          v-model="texto"
+          class="campo min-w-0 flex-1"
+          type="text"
+          placeholder="Escribe un mensaje…"
+          maxlength="2000"
+          autocomplete="off"
+        />
+        <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
+          {{ enviando ? 'Enviando…' : 'Enviar' }}
+        </button>
+      </form>
+    </article>
+  </section>
+</template>

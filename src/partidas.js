@@ -154,15 +154,23 @@ export async function borrarPartida(id) {
 
 // Personas en una partida: quien organiza y quienes se han apuntado (sin repetir).
 export function participantesDe(p, apuntes = []) {
+  const autor = String((p && p.autor) || '').toLowerCase()
+  const fuera = new Set(((p && p.fueraPartida) || []).map((x) => String(x).toLowerCase()))
   const lista = []
   const vistos = new Set()
-  for (const d of [p && p.autor, ...(apuntes || []).map((a) => a.autor)]) {
+  for (const d of [autor, ...(apuntes || []).map((a) => a.autor)]) {
     const k = String(d || '').toLowerCase()
     if (!k || vistos.has(k)) continue
+    if (fuera.has(k) && k !== autor) continue
     vistos.add(k)
     lista.push(k)
   }
   return lista
+}
+
+export function estaExpulsado(p, direccion) {
+  const d = String(direccion || '').toLowerCase()
+  return Boolean(p && Array.isArray(p.fueraPartida) && p.fueraPartida.some((x) => String(x).toLowerCase() === d))
 }
 
 // ---- Lectura pública (sin cuenta): resolver una partida por su id ----

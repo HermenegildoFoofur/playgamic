@@ -1,0 +1,265 @@
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { estado, distanciaKm, formatearFecha } from '../estado.js'
+import { rs, configurado } from '../rs.js'
+import { apuntarse, desapuntarse, cargarApuntes, participantesDe, estaExpulsado } from '../partidas.js'
+import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import {
+  cargarPrivadas, privadas, leerPrivadaAnonima, guardarAccesoLocal, claveLocalDe, rutaPrivada,
+  expulsarDePrivada, invitarPrivada,
+} from '../privadas.js'
+import BotonCompartir from '../componentes/BotonCompartir.vue'
+
+const ruta = useRoute()
+const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
+const usuario = computed(() => String(ruta.params.usuario || '').trim().toLowerCase())
+const id = computed(() => String(ruta.params.id || ''))
+const cargando = ref(true)
+const error = ref('')
+const p = ref(null)
+const apuntes = ref([])
+const claveEnlace = ref('')
+const conectado = computed(() => configurado())
+const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const guardando = ref(false)
+const invitarA = ref('')
+const invitando = ref(false)
+const mensaje = ref('')
+const errorAccion = ref('')
+
+const esAnfitrion = computed(() => Boolean(p.value && String(p.value.anfitrion || '').toLowerCase() === miDireccion.value))
+const participantes = computed(() => (p.value ? participantesDe(p.value, apuntes.value) : []))
+const estoyApuntado = computed(() => apuntes.value.some((a) => String(a.autor).toLowerCase() === miDireccion.value))
+const expulsado = computed(() => estaExpulsado(p.value, miDireccion.value))
+const plazasLibres = computed(() => Math.max(0, Number(p.value?.maximo || 0) - participantes.value.length))
+const distancia = computed(() =>
+  p.value ? distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.value.lat, p.value.lng) : 0
+)
+const claveParaCompartir = computed(() => claveEnlace.value || claveLocalDe(id.value)?.claveB64 || '')
+
+async function recargarJugadores() {
+  await Promise.all(participantes.value.map((d) => cargarJugador(d)))
+}
+
+async function cargarApuntesDe() {
+  if (!p.value) return
+  apuntes.value = await cargarApuntes(p.value.id)
+  await recargarJugadores()
+}
+
+async function cargar() {
+  cargando.value = true
+  error.value = ''
+  p.value = null
+  apuntes.value = []
+  const claveUrl = new URLSearchParams(location.hash.replace(/^#/, '')).get('k') || ''
+
+  if (conectado.value) {
+    await cargarPrivadas()
+    const local = privadas.find((x) => x.id === id.value)
+    if (local) p.value = local
+  }
+  if (!p.value && claveUrl) {
+    try {
+      const doc = await leerPrivadaAnonima(host.value, usuario.value, id.value, claveUrl)
+      p.value = doc
+      claveEnlace.value = claveUrl
+      if (conectado.value) {
+        // Con cuenta: se guarda el acceso para que no haga falta el enlace cada vez.
+        try {
+          await guardarAccesoLocal(id.value, doc.anfitrion, claveUrl, doc.version)
+          await cargarPrivadas()
+          p.value = privadas.find((x) => x.id === id.value) || doc
+        } catch (e) { /* se queda con la copia de esta sesión */ }
+      }
+    } catch (e) {
+      error.value = 'El enlace no abre la partida: la clave no es válida o la partida ya no existe.'
+    }
+  }
+  if (!p.value && !error.value) {
+    error.value = conectado.value
+      ? 'No tienes acceso a esta partida privada (o te han echado).'
+      : 'Esta partida es privada: abre el enlace completo, con su clave.'
+  }
+  if (p.value) await cargarApuntesDe()
+  cargando.value = false
+}
+
+async function alternarApunte() {
+  if (!p.value || guardando.value) return
+  if (expulsado.value) {
+    errorAccion.value = 'Te han echado de esta partida.'
+    return
+  }
+  if (!conectado.value || !miDireccion.value) {
+    errorAccion.value = 'Conecta tu almacén para apuntarte.'
+    return
+  }
+  if (!estoyApuntado.value && plazasLibres.value <= 0) return
+  guardando.value = true
+  errorAccion.value = ''
+  try {
+    if (estoyApuntado.value) await desapuntarse(p.value.id, miDireccion.value)
+    else await apuntarse(p.value.id, miDireccion.value)
+    await cargarApuntesDe()
+  } catch (e) {
+    errorAccion.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+  } finally {
+    guardando.value = false
+  }
+}
+
+async function echar(direccion) {
+  const nombre = jugadorDe(direccion)?.nombre || direccion
+  if (!window.confirm(`¿Echar a ${nombre} de la partida? Se cambiará la clave y el enlace; los demás jugadores siguen dentro.`)) return
+  errorAccion.value = ''
+  mensaje.value = ''
+  try {
+    const item = await expulsarDePrivada(p.value.id, direccion)
+    p.value = item
+    await cargarApuntesDe()
+    mensaje.value = 'Hecho: se ha cambiado la clave. Los demás siguen dentro sin hacer nada.'
+  } catch (e) {
+    errorAccion.value = e.message || 'No se ha podido expulsar.'
+  }
+}
+
+async function invitar() {
+  const d = invitarA.value.trim().toLowerCase()
+  if (!d || invitando.value) return
+  invitando.value = true
+  errorAccion.value = ''
+  mensaje.value = ''
+  try {
+    await invitarPrivada(p.value.id, d)
+    invitarA.value = ''
+    mensaje.value = `Invitación enviada a ${d}.`
+  } catch (e) {
+    errorAccion.value = e.message || 'No se ha podido invitar.'
+  } finally {
+    invitando.value = false
+  }
+}
+
+onMounted(cargar)
+watch(() => ruta.fullPath, (nuevo, viejo) => {
+  if (nuevo.split('#')[0] !== (viejo || '').split('#')[0]) cargar()
+})
+</script>
+
+<template>
+  <section v-if="cargando" class="caja text-center text-sm text-tenue">Abriendo la partida privada…</section>
+
+  <section v-else-if="p" class="pila-ancha">
+    <RouterLink to="/" class="boton-enlace text-sm">
+      {{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}
+    </RouterLink>
+
+    <article class="caja">
+      <p class="text-xs text-tenue"><span class="pastilla">Privada</span></p>
+      <h1 class="mt-1 text-2xl font-bold">{{ p.titulo }}</h1>
+      <p class="mt-2 text-texto">
+        <strong>{{ formatearFecha(p.fecha) }}</strong> a las {{ p.hora }}
+      </p>
+      <p class="text-sm text-tenue">
+        {{ p.lugar }} · <span class="font-mono">{{ distancia.toFixed(1).replace('.', ',') }} km</span> de {{ estado.ubicacion.nombre }}
+      </p>
+
+      <div class="mt-3 flex flex-wrap gap-1.5">
+        <span v-for="j in p.juegos" :key="j.id" class="pastilla">{{ j.nombre }}</span>
+        <span v-for="c in p.categorias" :key="c" class="pastilla">{{ c }}</span>
+      </div>
+
+      <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
+
+      <BotonCompartir
+        v-if="claveParaCompartir"
+        class="mt-4"
+        :ruta="rutaPrivada(p.id, p.anfitrion)"
+        :fragmento="`k=${claveParaCompartir}`"
+        :titulo="`${p.titulo} — Playgamic`"
+        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
+      />
+      <p class="mt-3 text-xs text-tenue">
+        <RouterLink :to="rutaPerfil(p.anfitrion)" class="boton-enlace">Organiza {{ jugadorDe(p.anfitrion)?.nombre || p.anfitrion }}</RouterLink>
+      </p>
+    </article>
+
+    <article class="caja">
+      <h2 class="text-lg font-bold">Jugadores ({{ participantes.length }} de {{ p.maximo }})</h2>
+      <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <template v-for="d in participantes" :key="d">
+          <RouterLink
+            :to="rutaPerfil(d)"
+            class="pastilla items-center gap-2 py-1 pl-1 pr-2.5 text-sm"
+            :class="{ 'pastilla-bien': d === miDireccion }"
+            :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
+          >
+            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+            <span
+              v-else
+              class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
+              aria-hidden="true"
+            >{{ inicialDe(d) }}</span>
+            {{ jugadorDe(d)?.nombre || d.split('@')[0] }}
+          </RouterLink>
+          <button
+            v-if="esAnfitrion && d !== miDireccion"
+            type="button"
+            class="text-xs text-peligro"
+            :aria-label="`Echar a ${jugadorDe(d)?.nombre || d}`"
+            @click="echar(d)"
+          >Echar</button>
+        </template>
+        <span v-for="i in plazasLibres" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
+      </div>
+
+      <p v-if="!conectado" class="mt-4">
+        <RouterLink to="/conectar" class="boton-principal inline-block">Conectar remoteStorage para apuntarte</RouterLink>
+      </p>
+      <p v-else-if="expulsado" class="mt-4 text-sm text-peligro">Te han echado de esta partida.</p>
+      <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
+      <button
+        v-else
+        class="mt-4 w-full sm:w-auto"
+        :class="estoyApuntado ? 'boton-suave' : 'boton-principal'"
+        :disabled="guardando || (!estoyApuntado && plazasLibres === 0)"
+        @click="alternarApunte"
+      >
+        {{ estoyApuntado ? 'Quitarme de la partida' : (plazasLibres ? 'Me apunto' : 'Completa') }}
+      </button>
+      <p v-if="errorAccion" class="mt-2 text-sm text-peligro">{{ errorAccion }}</p>
+      <p v-if="mensaje" class="mt-2 text-sm text-exito">{{ mensaje }}</p>
+    </article>
+
+    <article v-if="conectado && !expulsado" class="caja">
+      <h2 class="text-lg font-bold">Invitar a esta partida</h2>
+      <p class="ayuda">
+        Cualquiera que tenga acceso puede invitar: se manda la clave cifrada con la clave pública de la persona.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-3">
+        <input
+          id="p-invitar"
+          v-model="invitarA"
+          class="campo min-w-0 flex-1"
+          type="email"
+          placeholder="usuario@servidor"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          @keyup.enter.prevent="invitar"
+        />
+        <button type="button" class="boton-principal" :disabled="invitando" @click="invitar">
+          {{ invitando ? 'Invitando…' : 'Invitar' }}
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <section v-else class="caja text-center">
+    <p class="text-sm text-tenue">{{ error || 'Esa partida ya no está disponible.' }}</p>
+    <RouterLink to="/" class="boton-principal mt-3">{{ conectado ? 'Ver las partidas' : 'Ir a conectar' }}</RouterLink>
+  </section>
+</template>

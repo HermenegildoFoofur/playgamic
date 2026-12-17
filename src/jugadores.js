@@ -23,6 +23,14 @@ export function rutaPerfil(direccion) {
   return `/jugador/${encodeURIComponent(host)}/${encodeURIComponent(usuario)}`
 }
 
+export function rutaMensaje(direccion) {
+  const d = clave(direccion)
+  const [usuario, ...resto] = d.split('@')
+  const host = resto.join('@')
+  if (!usuario || !host) return '/'
+  return `/mensaje/${encodeURIComponent(host)}/${encodeURIComponent(usuario)}`
+}
+
 export function inicialDe(direccion) {
   const j = jugadorDe(direccion)
   const nombre = (j && j.nombre) || String(direccion || '').split('@')[0] || '?'

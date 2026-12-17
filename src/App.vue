@@ -5,6 +5,8 @@ import { configurado, rs } from './rs.js'
 import { estado } from './estado.js'
 import { leerPerfilUbicaciones } from './ubicaciones.js'
 import { registrarUsuario } from './partidas.js'
+import { asegurarIdentidad } from './claves.js'
+import { cargarPrivadas, cargarInvitaciones } from './privadas.js'
 
 const base = import.meta.env.BASE_URL
 const listo = computed(() => configurado())
@@ -29,11 +31,15 @@ onMounted(() => {
         estado.ubicacion = { nombre: perfil.ultima.nombre, lat: perfil.ultima.lat, lng: perfil.ultima.lng }
       }
     }).catch(() => {})
+    // Identidad (claves), partidas privadas e invitaciones.
+    asegurarIdentidad().catch(() => {})
+    cargarPrivadas()
+    cargarInvitaciones()
   }
 })
 
 const secciones = [
-  { a: '/', texto: 'Buscar' },
+  { a: '/', texto: 'Buscar Partida' },
   { a: '/crear', texto: 'Crear partida' },
   { a: '/perfil', texto: 'Perfil' },
   { a: '/ajustes', texto: 'Ajustes' },
@@ -84,7 +90,7 @@ const secciones = [
     </main>
 
     <footer class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-8 text-xs text-tenue">
-      <span>Playgamic v0.17.0 · software libre (AGPL-3.0)</span>
+      <span>Playgamic v0.18.0 · software libre (AGPL-3.0)</span>
       <span aria-hidden="true">·</span>
       <a
         class="boton-enlace"

@@ -5,7 +5,7 @@ import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { rs, configurado } from '../rs.js'
 import {
   partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse, participantesDe,
-  leerPartidaPublica, cargarApuntesPublicos,
+  leerPartidaPublica, cargarApuntesPublicos, guardarPartida, estaExpulsado,
 } from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
@@ -23,6 +23,7 @@ const cargando = ref(true)
 const error = ref('')
 const guardando = ref(false)
 const apuntes = ref([])
+const aviso = ref('')
 
 const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 
@@ -31,6 +32,7 @@ const participantes = computed(() => (p.value ? participantesDe(p.value, apuntes
 const esAnfitrion = computed(() => Boolean(p.value && p.value.autor && p.value.autor === miDireccion.value))
 const estoyApuntado = computed(() => apuntes.value.some((a) => a.autor === miDireccion.value))
 const plazasLibres = computed(() => Math.max(0, Number(p.value?.maximo || 0) - participantes.value.length))
+const expulsado = computed(() => estaExpulsado(p.value, miDireccion.value))
 
 function recargarJugadores() {
   return Promise.all(participantes.value.map((d) => cargarJugador(d)))
@@ -44,6 +46,10 @@ async function cargarApuntesDe() {
 
 async function alternarApunte() {
   if (!p.value || guardando.value || esAnfitrion.value) return
+  if (expulsado.value) {
+    error.value = 'Te han echado de esta partida.'
+    return
+  }
   if (!miDireccion.value) {
     error.value = 'Conecta tu almacén de usuario para apuntarte.'
     return
@@ -59,6 +65,23 @@ async function alternarApunte() {
     error.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
   } finally {
     guardando.value = false
+  }
+}
+
+async function echar(direccion) {
+  const nombre = jugadorDe(direccion)?.nombre || direccion
+  if (!window.confirm(`¿Echar a ${nombre} de la partida?`)) return
+  aviso.value = ''
+  error.value = ''
+  try {
+    const fuera = (p.value.fueraPartida || []).map(String)
+    if (!fuera.includes(direccion)) fuera.push(direccion)
+    await guardarPartida({ ...p.value, fueraPartida: fuera })
+    apuntes.value = await cargarApuntes(p.value.id)
+    await recargarJugadores()
+    aviso.value = `${nombre} ya no está en la partida.`
+  } catch (e) {
+    error.value = `No se ha podido echar: ${e.message || 'error desconocido'}.`
   }
 }
 
@@ -99,7 +122,8 @@ onMounted(async () => {
         :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
       />
       <p class="mt-3 text-xs text-tenue">
-        Organiza {{ jugadorDe(p.autor)?.nombre || p.autor }}
+        Organiza
+        <RouterLink :to="rutaPerfil(p.autor)" class="boton-enlace">{{ jugadorDe(p.autor)?.nombre || p.autor }}</RouterLink>
       </p>
     </article>
 
@@ -107,26 +131,34 @@ onMounted(async () => {
       <h2 class="text-lg font-bold">Jugadores ({{ participantes.length }} de {{ p.maximo }})</h2>
       <p class="ayuda">La partida admite de {{ p.minimo }} a {{ p.maximo }} personas.</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <RouterLink
-          v-for="d in participantes"
-          :key="d"
-          :to="rutaPerfil(d)"
-          class="pastilla items-center gap-2 py-1 pl-1 pr-2.5 text-sm"
-          :class="{ 'pastilla-bien': d === miDireccion }"
-          :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
-        >
-          <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
-          <span
-            v-else
-            class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
-            aria-hidden="true"
-          >{{ inicialDe(d) }}</span>
-          {{ jugadorDe(d)?.nombre || d.split('@')[0] }}
-        </RouterLink>
+        <template v-for="d in participantes" :key="d">
+          <RouterLink
+            :to="rutaPerfil(d)"
+            class="pastilla items-center gap-2 py-1 pl-1 pr-2.5 text-sm"
+            :class="{ 'pastilla-bien': d === miDireccion }"
+            :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
+          >
+            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+            <span
+              v-else
+              class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
+              aria-hidden="true"
+            >{{ inicialDe(d) }}</span>
+            {{ jugadorDe(d)?.nombre || d.split('@')[0] }}
+          </RouterLink>
+          <button
+            v-if="esAnfitrion && d !== miDireccion"
+            type="button"
+            class="text-xs text-peligro"
+            :aria-label="`Echar a ${jugadorDe(d)?.nombre || d}`"
+            @click="echar(d)"
+          >Echar</button>
+        </template>
         <span v-for="i in plazasLibres" :key="'hueco' + i" class="pastilla opacity-60">plaza libre</span>
       </div>
 
-      <p v-if="!conectado" class="mt-4">
+      <p v-if="expulsado" class="mt-4 text-sm text-peligro">Te han echado de esta partida.</p>
+      <p v-else-if="!conectado" class="mt-4">
         <RouterLink to="/conectar" class="boton-principal inline-block">Conectar remoteStorage para apuntarte</RouterLink>
       </p>
       <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
@@ -140,6 +172,7 @@ onMounted(async () => {
         {{ estoyApuntado ? 'Quitarme de la partida' : (plazasLibres ? 'Me apunto' : 'Completa') }}
       </button>
       <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
+      <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
       <p class="ayuda mt-2">Tu apunte es un documento tuyo en el índice; la partida sigue en el almacén de quien la organiza.</p>
     </article>
   </section>

@@ -35,6 +35,28 @@ públicas de juegos de esa persona y se puede abrir sin conectar remoteStorage
 botones para compartir: hoja del sistema, Telegram, WhatsApp o copiar enlace. En las fichas de partida se ven los avatares de quienes
 juegan (anfitrión y apuntes) y tantos huecos como plazas libres queden.
 
+## Identidad, partidas privadas, invitaciones y mensajes
+
+- **Claves de identidad**: cada persona tiene ECDH P-256 (envolver claves) y ECDSA P-256
+  (firmar). La privada vive en `playgamic/claves/identidad.json` de su almacén; la pública
+  se publica en `public/playgamic/jugador.json` (`clavePublica`).
+- **Partida privada**: documento cifrado AES-GCM con una clave aleatoria `Kp` en
+  `public/playgamic/privadas/<id>.json` del almacén de quien organiza (dentro va todo,
+  también `fueraPartida` y `fueraChat`). Cada persona con acceso guarda `Kp` en su parte
+  privada: `playgamic/partidas-privadas/<id>.json`. El enlace de compartir lleva la clave
+  en el fragmento: `/privada/<servidor>/<usuario>/<id>#k=<Kp>`.
+- **Invitaciones**: cualquiera con acceso puede invitar; se cifra `Kp` con la clave pública
+  de la persona y se deja en `public/playgamic/invitaciones/<claveInvitado>/` del indexador.
+  Los miembros se registran en `public/playgamic/miembros/<id>/` para recibir rotaciones.
+- **Echar a alguien**: el anfitrión rota `Kp` (versión nueva del documento) y reparte la
+  clave nueva con sobres cifrados en `public/playgamic/privadas/<id>/llaves/<versión>/`
+  de su almacén; el resto de miembros la recogen solos al abrir la app (`sincronizarLlaves`)
+  sin reenviarles nada. Quien no tiene sobre en la versión nueva pierde el acceso.
+- **Mensajes 1 a 1**: ECDH entre las claves de identidad de los dos → AES-GCM; cada mensaje
+  cifrado va en la parte pública del almacén de quien escribe, en
+  `public/playgamic/mensajes/<claveDestinatario>/`. “Seguir” guarda tu lista en
+  `playgamic/siguiendo.json` (privado).
+
 ## Tu propio indexador y la credencial de BGG
 
 La app apunta por defecto a `playgamic@remotestorage.eines.net` como almacén del
