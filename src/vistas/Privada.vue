@@ -11,6 +11,7 @@ import {
 } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
+import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 
 const ruta = useRoute()
 const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
@@ -169,7 +170,7 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
 </script>
 
 <template>
-  <section v-if="cargando" class="caja text-center text-sm text-tenue">Abriendo la partida privada…</section>
+  <EsqueletoPartida v-if="cargando" />
 
   <section v-else-if="p" class="pila-ancha">
     <RouterLink to="/" class="boton-enlace text-sm">
@@ -216,7 +217,7 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
             :class="{ 'pastilla-bien': d === miDireccion }"
             :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
           >
-            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover bg-superficie-2" />
             <span
               v-else
               class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"

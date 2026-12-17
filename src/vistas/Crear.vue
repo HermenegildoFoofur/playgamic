@@ -421,7 +421,17 @@ onMounted(async () => {
   <section class="caja">
     <h1 class="text-xl font-bold">{{ esEdicion ? 'Editar partida' : 'Crear una partida' }}</h1>
 
-    <p v-if="cargandoPartida" class="mt-3 text-sm text-tenue">Cargando la partida…</p>
+    <div v-if="cargandoPartida" class="mt-4 pila-ancha" aria-busy="true">
+      <span class="sr-only">Cargando la partida…</span>
+      <div class="esqueleto h-10 w-full"></div>
+      <div class="esqueleto h-10 w-full"></div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="esqueleto h-10"></div>
+        <div class="esqueleto h-10"></div>
+      </div>
+      <div class="esqueleto h-24 w-full"></div>
+      <div class="esqueleto h-10 w-40 max-w-full"></div>
+    </div>
     <p v-else-if="esEdicion && !partidaOriginal" class="mt-3 text-sm text-peligro">{{ error }}</p>
     <form v-if="!cargandoPartida && (!esEdicion || partidaOriginal)" class="mt-4 pila-ancha" @submit.prevent="crear">
       <div>
@@ -440,7 +450,12 @@ onMounted(async () => {
             {{ buscando ? 'Buscando…' : 'Buscar' }}
           </button>
         </div>
-        <p v-if="cargandoListas" class="ayuda">Leyendo tus juegos del almacén…</p>
+        <div v-if="cargandoListas" class="mt-2 flex flex-wrap gap-2" aria-busy="true">
+          <span class="sr-only">Cargando tus juegos…</span>
+          <div class="esqueleto h-5 w-24 rounded-full"></div>
+          <div class="esqueleto h-5 w-28 rounded-full"></div>
+          <div class="esqueleto h-5 w-20 rounded-full"></div>
+        </div>
         <div v-if="form.juegos.length" class="mt-2 flex flex-wrap items-center gap-2">
           <span class="ayuda">En esta partida:</span>
           <span

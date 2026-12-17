@@ -13,8 +13,10 @@ import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
 import { buscarLugares } from '../lugares.js'
 import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 import TarjetaPartida from '../componentes/TarjetaPartida.vue'
+import TarjetaEsqueleto from '../componentes/TarjetaEsqueleto.vue'
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
+const cargandoInicio = ref(true)
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -274,25 +276,36 @@ async function aceptarInvitacionDe(inv) {
 }
 
 onMounted(async () => {
-  cargarMisJuegos()
-  cargarSitios(true)
-  await cargarPartidas()
-  if (listo.value) {
-    try { await Promise.all([cargarPrivadas(), cargarInvitaciones()]) } catch (e) { /* cada una lleva su error */ }
-    await cargarMisApuntes()
+  try {
+    cargarMisJuegos()
+    cargarSitios(true)
+    await cargarPartidas()
+    if (listo.value) {
+      try { await Promise.all([cargarPrivadas(), cargarInvitaciones()]) } catch (e) { /* cada una lleva su error */ }
+      await cargarMisApuntes()
+    }
+    await cargarParticipantes()
+    await Promise.all(invitaciones.map(async (inv) => {
+      await cargarJugador(inv.de)
+      await cargarJugador(inv.anfitrion)
+    }))
+  } finally {
+    cargandoInicio.value = false
   }
-  await cargarParticipantes()
-  await Promise.all(invitaciones.map(async (inv) => {
-    await cargarJugador(inv.de)
-    await cargarJugador(inv.anfitrion)
-  }))
 })
 </script>
 
 <template>
   <section class="pila-ancha">
     <!-- Arriba del todo: slide con mis partidas y las invitaciones -->
-    <section v-if="haySlide" class="pila">
+    <section v-if="cargandoInicio && listo" class="pila" aria-busy="true">
+      <span class="sr-only">Cargando…</span>
+      <div class="esqueleto h-7 w-40"></div>
+      <div class="slide-x -mx-1 flex gap-4 overflow-hidden px-1 pb-2">
+        <div class="flex w-[85%] shrink-0 sm:w-80"><TarjetaEsqueleto /></div>
+      </div>
+    </section>
+    <section v-else-if="haySlide" class="pila">
       <h2 class="text-lg font-bold">Mis partidas</h2>
       <div class="slide-x -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">
         <div
@@ -351,7 +364,14 @@ onMounted(async () => {
     </section>
 
     <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
-    <section v-if="sugeridas.length" class="pila">
+    <section v-if="cargandoInicio" class="pila" aria-busy="true">
+      <span class="sr-only">Cargando…</span>
+      <div class="esqueleto h-7 w-48"></div>
+      <div class="rejilla grid gap-4 sm:grid-cols-2">
+        <TarjetaEsqueleto v-for="n in 2" :key="'sug' + n" />
+      </div>
+    </section>
+    <section v-else-if="sugeridas.length" class="pila">
       <h2 class="text-lg font-bold">Sugeridas para ti</h2>
       <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
         <TarjetaPartida
@@ -453,10 +473,17 @@ onMounted(async () => {
       </div>
     </div>
 
-    <p v-if="partidasEstado.cargando" class="text-sm text-tenue">Leyendo las partidas del almacén del servidor…</p>
-    <p v-else-if="partidasEstado.error" class="caja text-sm text-peligro">{{ partidasEstado.error }}</p>
+    <p v-if="!cargandoInicio && partidasEstado.error" class="caja text-sm text-peligro">{{ partidasEstado.error }}</p>
 
-    <section v-if="!partidasEstado.cargando && !partidasEstado.error && resultados.length" class="pila">
+    <section v-else-if="cargandoInicio" class="pila" aria-busy="true">
+      <span class="sr-only">Cargando…</span>
+      <div class="esqueleto h-4 w-36"></div>
+      <div class="rejilla grid gap-4 sm:grid-cols-2">
+        <TarjetaEsqueleto v-for="n in 2" :key="'otras' + n" />
+      </div>
+    </section>
+
+    <section v-else-if="resultados.length" class="pila">
       <p class="text-sm text-tenue">Otras partidas: {{ resultados.length }}</p>
       <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
         <TarjetaPartida
@@ -471,7 +498,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <p v-if="!partidasEstado.cargando && !partidasEstado.error && !resultados.length" class="caja text-center text-sm text-tenue">
+    <p v-else class="caja text-center text-sm text-tenue">
       No hay más partidas con esos filtros. Prueba a subir la distancia o quitar fechas.
     </p>
   </section>

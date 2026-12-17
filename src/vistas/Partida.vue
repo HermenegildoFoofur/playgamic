@@ -10,6 +10,7 @@ import {
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
+import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 import { leerPublicoJson } from '../publico.js'
 import { normalizar } from '../partidas.js'
 
@@ -121,7 +122,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section v-if="cargando" class="caja text-center text-sm text-tenue">Cargando la partida…</section>
+  <EsqueletoPartida v-if="cargando" />
 
   <section v-else-if="p" class="pila-ancha">
     <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
@@ -163,7 +164,7 @@ onMounted(async () => {
             :class="{ 'pastilla-bien': d === miDireccion }"
             :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
           >
-            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover bg-superficie-2" />
             <span
               v-else
               class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"

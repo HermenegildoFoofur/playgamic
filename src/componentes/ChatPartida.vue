@@ -341,13 +341,29 @@ onBeforeUnmount(() => {
       </template>
     </div>
 
-    <p v-if="cargando" class="mt-3 text-sm text-tenue">Cargando el chat…</p>
+    <div v-if="cargando" class="mt-3" aria-busy="true">
+      <span class="sr-only">Cargando el chat…</span>
+      <div class="flex gap-2">
+        <div class="esqueleto size-7 shrink-0 rounded-full"></div>
+        <div class="w-full max-w-[80%]">
+          <div class="esqueleto h-3 w-24"></div>
+          <div class="esqueleto mt-1.5 h-10 w-44 max-w-full"></div>
+        </div>
+      </div>
+      <div class="mt-3 flex justify-end">
+        <div class="w-full max-w-[80%]">
+          <div class="esqueleto ml-auto h-3 w-20"></div>
+          <div class="esqueleto ml-auto mt-1.5 h-9 w-36 max-w-full"></div>
+        </div>
+      </div>
+      <div class="esqueleto mt-3 h-10 w-full"></div>
+    </div>
     <div v-else class="mt-3">
       <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes.</p>
       <ul v-else class="pila">
         <li v-for="m in mensajes" :key="m.id" class="flex gap-2" :class="m.autor === mi ? 'flex-row-reverse' : ''">
           <RouterLink :to="rutaPerfil(m.autor)" class="shrink-0">
-            <img v-if="jugadorDe(m.autor)?.avatarUrl" :src="jugadorDe(m.autor).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+            <img v-if="jugadorDe(m.autor)?.avatarUrl" :src="jugadorDe(m.autor).avatarUrl" alt="" class="size-7 rounded-full object-cover bg-superficie-2" />
             <span
               v-else
               class="flex size-7 items-center justify-center rounded-full bg-superficie text-[0.65rem] font-bold text-tenue"

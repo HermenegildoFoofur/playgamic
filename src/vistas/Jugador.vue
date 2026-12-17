@@ -65,12 +65,41 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
   <section class="pila-ancha">
     <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
 
-    <section v-if="cargando" class="caja text-center text-sm text-tenue">Cargando el perfil…</section>
+    <template v-if="cargando">
+      <span class="sr-only">Cargando…</span>
+      <article class="caja" aria-busy="true">
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="esqueleto size-20 shrink-0 rounded-full"></div>
+          <div class="min-w-0 flex-1">
+            <div class="esqueleto h-6 w-40 max-w-full"></div>
+            <div class="esqueleto mt-2 h-4 w-28"></div>
+            <div class="esqueleto mt-2 h-3 w-56 max-w-full"></div>
+          </div>
+        </div>
+        <div class="esqueleto mt-4 h-9 w-56 max-w-full"></div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <div class="esqueleto h-8 w-24"></div>
+          <div class="esqueleto h-8 w-36"></div>
+        </div>
+      </article>
+      <article class="caja" aria-hidden="true">
+        <div class="esqueleto h-6 w-44"></div>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <div v-for="n in 5" :key="'tj' + n" class="esqueleto h-5 w-20 rounded-full"></div>
+        </div>
+      </article>
+      <article class="caja" aria-hidden="true">
+        <div class="esqueleto h-6 w-56 max-w-full"></div>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <div v-for="n in 4" :key="'qj' + n" class="esqueleto h-5 w-20 rounded-full"></div>
+        </div>
+      </article>
+    </template>
 
     <template v-else-if="j && j.existe">
       <article class="caja">
         <div class="flex flex-wrap items-center gap-4">
-          <img v-if="j.avatarUrl" :src="j.avatarUrl" alt="" class="size-20 rounded-full object-cover" />
+          <img v-if="j.avatarUrl" :src="j.avatarUrl" alt="" class="size-20 rounded-full object-cover bg-superficie-2" />
           <span
             v-else
             class="flex size-20 items-center justify-center rounded-full bg-superficie text-2xl font-bold text-tenue"

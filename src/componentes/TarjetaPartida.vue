@@ -63,7 +63,7 @@ const km = computed(() => {
         class="block"
         :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
       >
-        <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
+        <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover bg-superficie-2" />
         <span
           v-else
           class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"

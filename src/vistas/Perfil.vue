@@ -410,7 +410,24 @@ onBeforeUnmount(() => {
         <RouterLink to="/conectar" class="boton-principal mt-3">Conectar almacenes</RouterLink>
       </div>
 
-      <p v-else-if="cargando" class="mt-3 text-sm text-tenue">Leyendo tu perfil del almacén…</p>
+      <div v-else-if="cargando" class="mt-4" aria-busy="true">
+        <span class="sr-only">Cargando…</span>
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="esqueleto size-20 shrink-0 rounded-full"></div>
+          <div class="min-w-0 flex-1">
+            <div class="esqueleto h-6 w-40 max-w-full"></div>
+            <div class="esqueleto mt-2 h-4 w-28"></div>
+          </div>
+        </div>
+        <div class="esqueleto mt-3 h-3 w-52 max-w-full"></div>
+        <div class="esqueleto mt-4 h-10 w-44 max-w-full"></div>
+        <div class="esqueleto mt-4 h-5 w-32"></div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <div class="esqueleto h-6 w-20 rounded-full"></div>
+          <div class="esqueleto h-6 w-24 rounded-full"></div>
+          <div class="esqueleto h-6 w-16 rounded-full"></div>
+        </div>
+      </div>
 
       <template v-else>
         <!-- Vista -->
@@ -420,7 +437,7 @@ onBeforeUnmount(() => {
               v-if="avatarUrl"
               :src="avatarUrl"
               alt="Tu avatar"
-              class="size-20 shrink-0 rounded-full border border-borde object-cover"
+              class="size-20 shrink-0 rounded-full border border-borde object-cover bg-superficie-2"
             />
             <span
               v-else
@@ -449,7 +466,7 @@ onBeforeUnmount(() => {
               v-if="avatarNuevoUrl || avatarUrl"
               :src="avatarNuevoUrl || avatarUrl"
               alt="Tu avatar"
-              class="size-20 shrink-0 rounded-full border border-borde object-cover"
+              class="size-20 shrink-0 rounded-full border border-borde object-cover bg-superficie-2"
             />
             <span
               v-else

@@ -152,3 +152,19 @@ details.caja + details.caja { margin-top: 1.15rem; }
 
 /* En rejilla el hueco lo pone el gap, no el margen de las cajas apiladas. */
 .rejilla > .caja + .caja { margin-top: 0; }
+
+
+/* Esqueletos de carga: ocupan el sitio del contenido mientras se lee el almacén. */
+.esqueleto {
+  display: block;
+  border-radius: 0.75rem;
+  background-color: var(--tono-superficie-2);
+  animation: esqueleto-latido 1.35s ease-in-out infinite;
+}
+@keyframes esqueleto-latido {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; opacity: 0.7; }
+}

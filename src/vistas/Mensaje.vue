@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
 
     <article class="caja">
       <div class="flex items-center gap-3">
-        <img v-if="jugadorDe(direccion)?.avatarUrl" :src="jugadorDe(direccion).avatarUrl" alt="" class="size-10 rounded-full object-cover" />
+        <img v-if="jugadorDe(direccion)?.avatarUrl" :src="jugadorDe(direccion).avatarUrl" alt="" class="size-10 rounded-full object-cover bg-superficie-2" />
         <span
           v-else
           class="flex size-10 items-center justify-center rounded-full bg-superficie text-sm font-bold text-tenue"
@@ -89,7 +89,12 @@ onBeforeUnmount(() => {
     </article>
 
     <article class="caja">
-      <p v-if="cargando" class="text-sm text-tenue">Cargando la conversación…</p>
+      <div v-if="cargando" aria-busy="true">
+        <span class="sr-only">Cargando la conversación…</span>
+        <div class="flex justify-start"><div class="esqueleto h-10 w-48 max-w-[85%]"></div></div>
+        <div class="mt-2 flex justify-end"><div class="esqueleto h-10 w-40 max-w-[85%]"></div></div>
+        <div class="mt-2 flex justify-start"><div class="esqueleto h-10 w-56 max-w-[85%]"></div></div>
+      </div>
       <p v-else-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes. Escribe el primero.</p>
       <ul v-else class="pila">
         <li
