@@ -100,8 +100,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 
     <template v-else-if="j && j.existe">
       <article class="caja overflow-hidden p-0">
-        <div class="fondo-perfil h-24 sm:h-28" :class="claseFondoPerfil(j.fondoPerfil)"></div>
-        <div class="px-5 pb-5 sm:px-6 sm:pb-6">
+        <div class="fondo-perfil relative z-0 h-24 sm:h-28" :class="claseFondoPerfil(j.fondoPerfil)"></div>
+        <div class="relative z-10 px-5 pb-5 sm:px-6 sm:pb-6">
           <div class="-mt-10 flex flex-wrap items-end gap-4">
             <AvatarUsuario
               :direccion="direccion"
