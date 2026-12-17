@@ -1,5 +1,7 @@
 # Playgamic
 
+**Aplicación web:** https://hermenegildofoofur.github.io/playgamic/
+
 Buscar y crear partidas de juegos de mesa cerca de ti, al estilo de Playtomic,
 pero sin base de datos central: el perfil de cada persona vive en su propio
 [remoteStorage](https://remotestorage.io/) y las partidas se publican en la
