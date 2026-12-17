@@ -184,15 +184,13 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">💬 Chat</RouterLink>
         </div>
         <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
-        <div class="mt-3">
-          <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfilOtros.length }})</h3>
-          <p v-if="!amistadesPerfilOtros.length" class="ayuda mt-1">
-            {{ relacion === 'Sois amigos' ? 'No tiene otras amistades mutuas aparte de ti.' : 'No tiene amistades mutuas todavía.' }}
-          </p>
+        <div v-if="conectado" class="mt-3">
+          <h3 class="text-sm font-semibold text-texto">En común: a quién seguís los dos ({{ enComunSinAmistades.length }})</h3>
+          <p v-if="!enComunSinAmistades.length" class="ayuda mt-1">No seguís a nadie en común todavía.</p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
-              v-for="x in amistadesPerfilOtros"
-              :key="'a-' + x.direccion"
+              v-for="x in enComunSinAmistades"
+              :key="'c-' + x.direccion"
               :to="rutaPerfil(x.direccion)"
               class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
             >
@@ -201,13 +199,15 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             </RouterLink>
           </div>
         </div>
-        <div v-if="conectado" class="mt-4">
-          <h3 class="text-sm font-semibold text-texto">En común: a quién seguís los dos ({{ enComunSinAmistades.length }})</h3>
-          <p v-if="!enComunSinAmistades.length" class="ayuda mt-1">No seguís a nadie en común todavía.</p>
+        <div class="mt-4">
+          <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfilOtros.length }})</h3>
+          <p v-if="!amistadesPerfilOtros.length" class="ayuda mt-1">
+            {{ relacion === 'Sois amigos' ? 'No tiene otras amistades mutuas aparte de ti.' : 'No tiene amistades mutuas todavía.' }}
+          </p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
-              v-for="x in enComunSinAmistades"
-              :key="'c-' + x.direccion"
+              v-for="x in amistadesPerfilOtros"
+              :key="'a-' + x.direccion"
               :to="rutaPerfil(x.direccion)"
               class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
             >
