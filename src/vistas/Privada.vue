@@ -207,6 +207,14 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       class="caja tarjeta-partida"
       :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO)]"
     >
+      <BotonCompartir
+        v-if="claveParaCompartir"
+        class="mb-3"
+        :ruta="rutaPrivada(p.id, p.anfitrion)"
+        :fragmento="`k=${claveParaCompartir}`"
+        :titulo="`${p.titulo} — Playgamic`"
+        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
+      />
       <p class="text-xs text-tenue"><span class="pastilla">Privada</span></p>
       <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
         <h1 class="min-w-0 text-2xl font-bold break-words">{{ p.titulo }}</h1>
@@ -236,15 +244,6 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       </div>
 
       <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
-
-      <BotonCompartir
-        v-if="claveParaCompartir"
-        class="mt-4"
-        :ruta="rutaPrivada(p.id, p.anfitrion)"
-        :fragmento="`k=${claveParaCompartir}`"
-        :titulo="`${p.titulo} — Playgamic`"
-        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
-      />
       <p class="mt-3 text-xs text-tenue">
         <RouterLink :to="rutaPerfil(p.anfitrion)" class="boton-enlace">Organiza {{ jugadorDe(p.anfitrion)?.nombre || p.anfitrion }}</RouterLink>
       </p>

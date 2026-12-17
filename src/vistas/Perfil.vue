@@ -8,18 +8,20 @@ import {
   leerJugador, guardarJugador, leerJuegos, guardarJuegos as guardarJuegosNube, leerAvatar, guardarAvatar, borrarAvatar,
   RUTA_AVATAR, olvidarTarjeta,
 } from '../publico.js'
-import { olvidarJugador } from '../jugadores.js'
+import { olvidarJugador, rutaPerfil } from '../jugadores.js'
 import {
   AVATARES, FONDOS_AVATAR, FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
   presetPorId, claseFondoPerfil, claseDibujoPerfil, esFondoPerfilValido, esFondoImagenValido,
 } from '../avatares.js'
 import { registrarUsuario } from '../partidas.js'
+import BotonCompartir from '../componentes/BotonCompartir.vue'
 import { buscarLugares } from '../lugares.js'
 import {
   leerPerfilUbicaciones, guardarPerfilUbicaciones, nuevoIdUbicacion, claveLugar,
 } from '../ubicaciones.js'
 
 const conectado = computed(() => Boolean(rs.almacenes.usuario?.token))
+const rutaPerfilPropio = computed(() => rutaPerfil(String(rs.almacenes.usuario?.direccion || '')))
 
 const cargando = ref(false)
 const guardando = ref(false)
@@ -485,6 +487,13 @@ onBeforeUnmount(() => {
         claseDibujoPerfil(editando ? fondoImagenNuevo : perfil.fondoImagen),
       ]"
     >
+      <BotonCompartir
+        v-if="conectado"
+        class="mb-3"
+        :ruta="rutaPerfilPropio"
+        :titulo="`${perfil.nombre || 'Tu perfil'} — Playgamic`"
+        texto="Mira mi perfil de jugador en Playgamic"
+      />
       <h1 class="text-xl font-bold">Tu perfil</h1>
 
       <div v-if="!conectado" class="mt-3">

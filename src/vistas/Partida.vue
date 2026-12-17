@@ -134,6 +134,12 @@ onMounted(async () => {
       class="caja tarjeta-partida"
       :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO)]"
     >
+      <BotonCompartir
+        class="mb-3"
+        :ruta="`/partida/${p.id}`"
+        :titulo="`${p.titulo} — Playgamic`"
+        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
+      />
       <div class="flex flex-wrap items-start justify-between gap-3">
         <h1 class="min-w-0 text-2xl font-bold break-words">{{ p.titulo }}</h1>
         <RouterLink
@@ -162,12 +168,6 @@ onMounted(async () => {
       </div>
 
       <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
-      <BotonCompartir
-        class="mt-4"
-        :ruta="`/partida/${p.id}`"
-        :titulo="`${p.titulo} — Playgamic`"
-        :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
-      />
       <p class="mt-3 text-xs text-tenue">
         Organiza
         <RouterLink :to="rutaPerfil(p.autor)" class="boton-enlace">{{ jugadorDe(p.autor)?.nombre || p.autor }}</RouterLink>

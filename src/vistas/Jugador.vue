@@ -5,7 +5,6 @@ import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.
 import { rs } from '../rs.js'
 import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSiguiendo, leerSeguidores } from '../siguiendo.js'
 import { configurado } from '../rs.js'
-import BotonCompartir from '../componentes/BotonCompartir.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
@@ -154,13 +153,6 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
               <p class="mono mt-1 text-xs text-tenue break-all">{{ direccion }}</p>
             </div>
           </div>
-          <BotonCompartir
-            v-if="esYo"
-            class="mt-4"
-            :ruta="rutaPerfil(direccion)"
-            :titulo="`${j.nombre} — Playgamic`"
-            texto="Mira este perfil de jugador en Playgamic"
-          />
 
         </div>
       </article>
