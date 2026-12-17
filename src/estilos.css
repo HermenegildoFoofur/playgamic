@@ -322,7 +322,11 @@ details.caja + details.caja { margin-top: 1.15rem; }
   color: var(--tono-texto);
   transition: border-color 0.15s, background-color 0.15s;
 }
-.boton-categoria:hover { border-color: var(--cat-color); }
+.boton-categoria:focus { outline: none; }
+.boton-categoria:focus-visible {
+  outline: 2px solid var(--tono-acento);
+  outline-offset: 2px;
+}
 .boton-categoria.activa {
   border-color: var(--cat-color);
   background-color: color-mix(in srgb, var(--cat-color) 22%, var(--tono-superficie));
