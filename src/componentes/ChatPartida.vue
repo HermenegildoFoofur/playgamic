@@ -493,8 +493,8 @@ onBeforeUnmount(() => {
             v-for="m in mensajes"
             :key="m.id"
             :id="`msg-${m.id}`"
-            class="flex gap-2 rounded-xl transition"
-            :class="[m.autor === mi ? 'flex-row-reverse' : '', route.query.mensaje && route.query.mensaje === m.id ? 'bg-acento/10 p-1.5 ring-1 ring-acento/50' : '']"
+            class="flex gap-2"
+            :class="m.autor === mi ? 'flex-row-reverse' : ''"
           >
             <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
             <div class="max-w-[80%]">
@@ -504,7 +504,10 @@ onBeforeUnmount(() => {
               </p>
               <p
                 class="mt-0.5 whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
-                :class="m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+                :class="[
+                  m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto',
+                  route.query.mensaje && route.query.mensaje === m.id ? 'mensaje-resaltado' : '',
+                ]"
               >{{ m.texto }}</p>
             </div>
           </li>

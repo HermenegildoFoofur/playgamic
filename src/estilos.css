@@ -499,3 +499,10 @@ details.caja + details.caja { margin-top: 1.15rem; }
   font-weight: 700;
   line-height: 1;
 }
+
+/* Mensaje nuevo al que lleva una notificación: halo suave pegado a la burbuja. */
+.mensaje-resaltado {
+  outline: 2px solid color-mix(in srgb, var(--tono-acento) 65%, transparent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 0 transparent, 0 0 12px color-mix(in srgb, var(--tono-acento) 28%, transparent);
+}

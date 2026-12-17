@@ -134,11 +134,14 @@ onBeforeUnmount(() => {
               :key="i"
               :id="`dm-${m.enviado}`"
               class="flex"
-              :class="[m.mio ? 'justify-end' : 'justify-start', ruta.query.mensaje && ruta.query.mensaje === m.enviado ? 'rounded-xl bg-acento/10 p-1 ring-1 ring-acento/50' : '']"
+              :class="m.mio ? 'justify-end' : 'justify-start'"
             >
               <div
                 class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
-                :class="m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+                :class="[
+                  m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto',
+                  ruta.query.mensaje && ruta.query.mensaje === m.enviado ? 'mensaje-resaltado' : '',
+                ]"
               >
                 <p class="whitespace-pre-wrap break-words">{{ m.texto }}</p>
                 <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
