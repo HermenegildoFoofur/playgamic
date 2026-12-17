@@ -23,10 +23,12 @@ async function clavePar(otro) {
   const tarjeta = await leerPublicoJson(d, 'public/playgamic/jugador.json')
   const jwk = tarjeta && tarjeta.clavePublica && tarjeta.clavePublica.cifrado
   if (!jwk) throw new Error(`${d} todavía no tiene clave pública (tiene que abrir Playgamic con su cuenta).`)
-  const suPub = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
-  const miPriv = await crypto.subtle.importKey('jwk', id.privada.cifrado, { name: 'ECDH', namedCurve: 'P-256' }, false, [
-    'deriveBits',
-  ])
+  const jwkPub = { ...jwk }
+  delete jwkPub.key_ops
+  const jwkPriv = { ...id.privada.cifrado }
+  delete jwkPriv.key_ops
+  const suPub = await crypto.subtle.importKey('jwk', jwkPub, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+  const miPriv = await crypto.subtle.importKey('jwk', jwkPriv, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits'])
   const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: suPub }, miPriv, 256)
   const bytes = new Uint8Array(bits)
   cacheClaves.set(k, bytes)

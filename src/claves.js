@@ -91,7 +91,7 @@ export async function asegurarIdentidad() {
 
   let nueva = false
   if (!documento || !documento.privada || !documento.privada.cifrado || !documento.privada.firma) {
-    const cifrado = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey'])
+    const cifrado = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey', 'deriveBits'])
     const firma = await crypto.subtle.generateKey(algFirma(), true, ['sign', 'verify'])
     documento = {
       v: 1,
