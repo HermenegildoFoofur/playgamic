@@ -251,7 +251,7 @@ async function cargarPerfil() {
       perfil.avatarPreset = String(documento.avatarPreset || '')
       perfil.avatarFondo = String(documento.avatarFondo || '')
       perfil.fondoPerfil = String(documento.fondoPerfil || FONDO_PERFIL_DEFECTO)
-      perfil.fondoImagen = String(documento.fondoImagen || FONDO_IMAGEN_DEFECTO)
+      perfil.fondoImagen = esFondoImagenValido(documento.fondoImagen) ? String(documento.fondoImagen) : FONDO_IMAGEN_DEFECTO
       avatarFondoNuevo.value = perfil.avatarFondo
       fondoPerfilNuevo.value = perfil.fondoPerfil
       fondoImagenNuevo.value = perfil.fondoImagen
@@ -620,14 +620,14 @@ onBeforeUnmount(() => {
 
           <div>
             <p class="etiqueta">Dibujo del fondo</p>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-4 gap-2">
               <button
                 v-for="d in FONDOS_IMAGEN_PERFIL"
                 :key="d.id"
                 type="button"
                 class="tarjeta-perfil muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
                 :class="[claseDibujoPerfil(d.id), fondoImagenNuevo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-                :aria-label="`Dibujo ${d.nombre}`"
+                :aria-label="d.nombre === 'Sin fondo' ? 'Sin fondo' : `Dibujo ${d.nombre}`"
                 :title="d.nombre"
                 :aria-pressed="fondoImagenNuevo === d.id"
                 @click="fondoImagenNuevo = d.id"

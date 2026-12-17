@@ -7,6 +7,9 @@ import avRobot from './assets/avatar-robot.svg'
 import dibJuego from './assets/detalle-tarjeta.svg'
 import dibFichas from './assets/detalle-perfil-fichas.svg'
 import dibCartas from './assets/detalle-perfil-cartas.svg'
+import dibMeeples from './assets/detalle-perfil-meeples.svg'
+import dibPartidaDados from './assets/detalle-partida-dados.svg'
+import dibPartidaHex from './assets/detalle-partida-hex.svg'
 
 // Avatares graciosos listos para elegir (SVG propios, sin fondo para que se vea el color).
 export const AVATARES = [
@@ -42,14 +45,25 @@ export const FONDOS_PERFIL = [
   { id: 'arena', nombre: 'Arena' },
 ]
 
+// Dibujos para el fondo del perfil (los mismos id que en el selector son solo para usuario).
 export const FONDOS_IMAGEN_PERFIL = [
-  { id: 'juego', nombre: 'Juegos', src: dibJuego },
   { id: 'fichas', nombre: 'Fichas', src: dibFichas },
   { id: 'cartas', nombre: 'Cartas', src: dibCartas },
+  { id: 'meeples', nombre: 'Meeples', src: dibMeeples },
+  { id: 'ninguno', nombre: 'Sin fondo', src: '' },
+]
+
+// Dibujos para el fondo de las partidas: 3 distintos a los del perfil + sin fondo.
+export const DIBUJOS_PARTIDA = [
+  { id: 'juego', nombre: 'Juegos', src: dibJuego },
+  { id: 'dados', nombre: 'Dados', src: dibPartidaDados },
+  { id: 'hex', nombre: 'Hexágonos', src: dibPartidaHex },
+  { id: 'ninguno', nombre: 'Sin fondo', src: '' },
 ]
 
 export const FONDO_PERFIL_DEFECTO = 'neutro'
-export const FONDO_IMAGEN_DEFECTO = 'juego'
+export const FONDO_IMAGEN_DEFECTO = 'fichas'
+export const DIBUJO_PARTIDA_DEFECTO = 'juego'
 
 export function presetPorId(id) {
   return AVATARES.find((a) => a.id === id) || null
@@ -77,4 +91,12 @@ export function esFondoImagenValido(id) {
 
 export function claseDibujoPerfil(id) {
   return `dibujo-perfil-${esFondoImagenValido(id) ? id : FONDO_IMAGEN_DEFECTO}`
+}
+
+export function esDibujoPartidaValido(id) {
+  return DIBUJOS_PARTIDA.some((d) => d.id === id)
+}
+
+export function claseDibujoPartida(id) {
+  return `dibujo-partida-${esDibujoPartidaValido(id) ? id : DIBUJO_PARTIDA_DEFECTO}`
 }

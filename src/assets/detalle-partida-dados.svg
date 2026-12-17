@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" preserveAspectRatio="xMaxYMax meet">
+  <defs>
+    <linearGradient id="dd1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+    <linearGradient id="dd2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+    <linearGradient id="dd3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+  </defs>
+  <g>
+    <path d="M20 214 C74 172 116 226 170 186 S228 130 258 122" fill="none" stroke="url(#dd2)" stroke-width="6" stroke-dasharray="3 15" stroke-linecap="round" opacity="0.65"/>
+    <g transform="translate(172,152) rotate(16)">
+      <rect x="-74" y="-74" width="148" height="148" rx="28" fill="url(#dd1)" stroke="#9a3412" stroke-width="7"/>
+      <g fill="#9a3412">
+        <circle cx="-38" cy="-38" r="10"/><circle cx="38" cy="-38" r="10"/><circle cx="0" cy="0" r="10"/>
+        <circle cx="-38" cy="38" r="10"/><circle cx="38" cy="38" r="10"/>
+      </g>
+    </g>
+    <g transform="translate(74,110) rotate(-18)">
+      <rect x="-48" y="-48" width="96" height="96" rx="20" fill="url(#dd2)" stroke="#1e3a8a" stroke-width="6"/>
+      <g fill="#1e3a8a">
+        <circle cx="-22" cy="-22" r="7"/><circle cx="22" cy="-22" r="7"/><circle cx="0" cy="0" r="7"/>
+        <circle cx="-22" cy="22" r="7"/><circle cx="22" cy="22" r="7"/>
+      </g>
+    </g>
+    <g transform="translate(212,58) rotate(20)" fill="none" stroke="url(#dd3)" stroke-width="5">
+      <rect x="-28" y="-28" width="56" height="56" rx="13"/>
+      <circle cx="-13" cy="-13" r="4.5" fill="url(#dd3)" stroke="none"/><circle cx="13" cy="-13" r="4.5" fill="url(#dd3)" stroke="none"/>
+      <circle cx="-13" cy="13" r="4.5" fill="url(#dd3)" stroke="none"/><circle cx="13" cy="13" r="4.5" fill="url(#dd3)" stroke="none"/>
+    </g>
+    <g fill="#fde047">
+      <path d="M50 54 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5 z"/>
+    </g>
+    <g fill="url(#dd3)" opacity="0.9">
+      <circle cx="154" cy="46" r="8"/><circle cx="238" cy="196" r="7"/><circle cx="42" cy="180" r="6"/>
+    </g>
+  </g>
+</svg>

@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { formatearFecha } from '../estado.js'
 import AvatarUsuario from './AvatarUsuario.vue'
 import CategoriaPastilla from './CategoriaPastilla.vue'
-import { claseFondoPerfil, FONDO_PERFIL_DEFECTO } from '../avatares.js'
+import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 
 const props = defineProps({
   p: { type: Object, required: true },
@@ -38,7 +38,7 @@ const km = computed(() => {
 <template>
   <article
     class="caja tarjeta-partida flex h-full w-full flex-col"
-    :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), { 'opacity-80': noQuerido }]"
+    :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO), { 'opacity-80': noQuerido }]"
   >
     <div class="flex flex-wrap items-start justify-between gap-1.5">
       <RouterLink :to="destino" class="min-w-0 font-titulo text-lg font-bold text-texto break-words hover:text-acento">

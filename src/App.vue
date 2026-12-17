@@ -121,7 +121,7 @@ onMounted(() => {
                 class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >👤 Perfil</RouterLink>
+              >👤 Tu Perfil</RouterLink>
               <RouterLink
                 to="/ajustes"
                 class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
@@ -187,7 +187,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.26.1 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.27.0 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"

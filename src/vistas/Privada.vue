@@ -13,7 +13,7 @@ import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import CategoriaPastilla from '../componentes/CategoriaPastilla.vue'
-import { claseFondoPerfil, FONDO_PERFIL_DEFECTO } from '../avatares.js'
+import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 
 const ruta = useRoute()
@@ -180,7 +180,10 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       {{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}
     </RouterLink>
 
-    <article class="caja tarjeta-partida" :class="claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO)">
+    <article
+      class="caja tarjeta-partida"
+      :class="[claseFondoPerfil(p.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO)]"
+    >
       <p class="text-xs text-tenue"><span class="pastilla">Privada</span></p>
       <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
         <h1 class="min-w-0 text-2xl font-bold break-words">{{ p.titulo }}</h1>

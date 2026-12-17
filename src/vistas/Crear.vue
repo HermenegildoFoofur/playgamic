@@ -9,7 +9,10 @@ import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { leerJuegos, guardarJuegos } from '../publico.js'
 import { leerUbicaciones, guardarUbicaciones, claveLugar, nuevoIdUbicacion } from '../ubicaciones.js'
 import { CATEGORIAS } from '../categorias.js'
-import { FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil } from '../avatares.js'
+import {
+  FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil,
+  DIBUJOS_PARTIDA, DIBUJO_PARTIDA_DEFECTO, claseDibujoPartida,
+} from '../avatares.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -30,6 +33,7 @@ const formInicial = () => ({
   notas: '',
   privada: false,
   fondo: FONDO_PERFIL_DEFECTO,
+  fondoDibujo: DIBUJO_PARTIDA_DEFECTO,
 })
 const form = reactive(formInicial())
 
@@ -301,6 +305,7 @@ async function cargarParaEditar() {
     form.maximo = Number(original.maximo) || 6
     form.notas = original.notas || ''
     form.fondo = original.fondo || FONDO_PERFIL_DEFECTO
+    form.fondoDibujo = original.fondoDibujo || DIBUJO_PARTIDA_DEFECTO
     form.privada = Boolean(esPrivadaOriginal.value)
     lugar.elegido = {
       corto: original.lugar || '', nombre: original.lugar || '',
@@ -344,6 +349,7 @@ async function crear() {
       maximo: form.maximo,
       notas: form.notas.trim(),
       fondo: form.fondo || FONDO_PERFIL_DEFECTO,
+      fondoDibujo: form.fondoDibujo || DIBUJO_PARTIDA_DEFECTO,
     }
     // El sitio queda en el historial privado para reutilizarlo en otras partidas.
     try {
@@ -656,6 +662,25 @@ onMounted(async () => {
             :aria-pressed="form.fondo === f.id"
             @click="form.fondo = f.id"
           ></button>
+        </div>
+      </div>
+
+      <div>
+        <p class="etiqueta">Dibujo de la partida</p>
+        <div class="grid grid-cols-4 gap-2">
+          <button
+            v-for="d in DIBUJOS_PARTIDA"
+            :key="d.id"
+            type="button"
+            class="tarjeta-partida muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
+            :class="[claseDibujoPartida(d.id), form.fondoDibujo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+            :aria-label="d.nombre === 'Sin fondo' ? 'Sin fondo' : `Dibujo ${d.nombre}`"
+            :title="d.nombre"
+            :aria-pressed="form.fondoDibujo === d.id"
+            @click="form.fondoDibujo = d.id"
+          >
+            <span class="relative z-10 text-xs font-semibold text-texto">{{ d.nombre }}</span>
+          </button>
         </div>
       </div>
 

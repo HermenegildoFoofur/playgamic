@@ -303,9 +303,17 @@ details.caja + details.caja { margin-top: 1.15rem; }
   pointer-events: none;
 }
 :root[data-theme="dark"] .tarjeta-perfil::before { opacity: 0.42; }
-.dibujo-perfil-juego::before { background-image: url("./assets/detalle-tarjeta.svg"); }
 .dibujo-perfil-fichas::before { background-image: url("./assets/detalle-perfil-fichas.svg"); }
 .dibujo-perfil-cartas::before { background-image: url("./assets/detalle-perfil-cartas.svg"); }
+.dibujo-perfil-meeples::before { background-image: url("./assets/detalle-perfil-meeples.svg"); }
+.dibujo-partida-juego::before { background-image: url("./assets/detalle-tarjeta.svg"); }
+.dibujo-partida-dados::before { background-image: url("./assets/detalle-partida-dados.svg"); }
+.dibujo-partida-hex::before { background-image: url("./assets/detalle-partida-hex.svg"); }
+.dibujo-perfil-ninguno::before,
+.dibujo-partida-ninguno::before {
+  content: none;
+  display: none;
+}
 
 .fondo-perfil-neutro { --pf1: #a8a29e; --pf2: #78716c; --pf3: #d6d3d1; }
 .fondo-perfil-oceano { --pf1: #0284c7; --pf2: #1d4ed8; --pf3: #06b6d4; }
@@ -326,6 +334,10 @@ details.caja + details.caja { margin-top: 1.15rem; }
   width: 150px;
   height: 150px;
   opacity: 0.85;
+  transform: rotate(-7deg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 
 /* Categorías con color e icono. */
