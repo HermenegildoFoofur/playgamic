@@ -11,7 +11,7 @@ import {
 import { olvidarJugador } from '../jugadores.js'
 import {
   AVATARES, FONDOS_AVATAR, FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
-  presetPorId, claseFondoPerfil, claseDibujoPerfil,
+  presetPorId, claseFondoPerfil, claseDibujoPerfil, esFondoPerfilValido, esFondoImagenValido,
 } from '../avatares.js'
 import { registrarUsuario } from '../partidas.js'
 import { buscarLugares } from '../lugares.js'
@@ -250,7 +250,7 @@ async function cargarPerfil() {
       perfil.ciudad = String(documento.ciudad || '')
       perfil.avatarPreset = String(documento.avatarPreset || '')
       perfil.avatarFondo = String(documento.avatarFondo || '')
-      perfil.fondoPerfil = String(documento.fondoPerfil || FONDO_PERFIL_DEFECTO)
+      perfil.fondoPerfil = esFondoPerfilValido(documento.fondoPerfil) ? String(documento.fondoPerfil) : FONDO_PERFIL_DEFECTO
       perfil.fondoImagen = esFondoImagenValido(documento.fondoImagen) ? String(documento.fondoImagen) : FONDO_IMAGEN_DEFECTO
       avatarFondoNuevo.value = perfil.avatarFondo
       fondoPerfilNuevo.value = perfil.fondoPerfil
