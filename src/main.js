@@ -11,3 +11,12 @@ cargar()
 procesarRetorno().finally(() => {
   createApp(App).use(router).mount('#app')
 })
+
+// PWA: se registra solo en compilación (en desarrollo molesta el caché).
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+      .catch(() => {})
+  })
+}

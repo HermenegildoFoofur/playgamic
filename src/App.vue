@@ -14,6 +14,8 @@ const base = import.meta.env.BASE_URL
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const menuAbierto = ref(false)
+const instalacion = ref(null)
+const puedeInstalar = ref(false)
 const route = useRoute()
 const router = useRouter()
 
@@ -33,7 +35,29 @@ function cambiarTema() {
   } catch (e) { /* sin almacenamiento, da igual */ }
 }
 
+function capturarInstalacion(e) {
+  e.preventDefault()
+  instalacion.value = e
+  puedeInstalar.value = true
+}
+function alInstalar() {
+  instalacion.value = null
+  puedeInstalar.value = false
+}
+async function instalarApp() {
+  if (!instalacion.value) return
+  try {
+    instalacion.value.prompt()
+    await instalacion.value.userChoice.catch(() => null)
+  } catch (e) { /* nada */ }
+  instalacion.value = null
+  puedeInstalar.value = false
+  menuAbierto.value = false
+}
+
 onMounted(() => {
+  window.addEventListener('beforeinstallprompt', capturarInstalacion)
+  window.addEventListener('appinstalled', alInstalar)
   document.documentElement.setAttribute('data-theme', tema.value)
   // Al entrar, la persona queda dada de alta en el índice de usuarios del indexador.
   if (configurado()) {
@@ -107,6 +131,12 @@ onMounted(() => {
               <div class="my-1 border-t border-borde"></div>
             </template>
             <button
+              v-if="puedeInstalar"
+              type="button"
+              class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+              @click="instalarApp"
+            >📲 Instalar app</button>
+            <button
               type="button"
               class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
               @click="cambiarTema(); menuAbierto = false"
@@ -157,7 +187,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.25.11 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.26.0 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
