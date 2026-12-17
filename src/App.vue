@@ -84,26 +84,26 @@ onMounted(() => {
                 type="button"
                 class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="irABuscar(); menuAbierto = false"
-              >Buscar Partida</button>
+              >🔍 Buscar Partida</button>
               <RouterLink
                 to="/crear"
                 class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >Crear partida</RouterLink>
+              >➕ Crear partida</RouterLink>
               <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/perfil"
                 class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >Perfil</RouterLink>
+              >👤 Perfil</RouterLink>
               <RouterLink
                 to="/ajustes"
                 class="flex w-full items-center rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              >Ajustes</RouterLink>
+              >⚙️ Ajustes</RouterLink>
               <div class="my-1 border-t border-borde"></div>
             </template>
             <button
@@ -118,7 +118,7 @@ onMounted(() => {
               <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
               </svg>
-              {{ tema === 'dark' ? 'Tema claro' : 'Tema oscuro' }}
+              {{ tema === 'dark' ? '☀️ Tema claro' : '🌙 Tema oscuro' }}
             </button>
           </div>
         </template>
@@ -166,7 +166,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.24.2 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.24.3 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
