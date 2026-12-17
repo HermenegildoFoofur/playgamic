@@ -1,7 +1,7 @@
 {
   "name": "playgamic",
   "private": true,
-  "version": "0.28.9",
+  "version": "0.28.10",
   "type": "module",
   "description": "Buscar y crear partidas de juegos de mesa cerca de ti. Datos en tu remoteStorage.",
   "license": "AGPL-3.0-or-later",

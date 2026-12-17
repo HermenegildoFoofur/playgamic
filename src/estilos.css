@@ -500,9 +500,11 @@ details.caja + details.caja { margin-top: 1.15rem; }
   line-height: 1;
 }
 
-/* Mensaje nuevo al que lleva una notificación: halo suave pegado a la burbuja. */
+/* Mensaje nuevo al que lleva una notificación: marco interior para que no se recorte. */
 .mensaje-resaltado {
-  outline: 2px solid color-mix(in srgb, var(--tono-acento) 65%, transparent);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 0 transparent, 0 0 12px color-mix(in srgb, var(--tono-acento) 28%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tono-acento) 72%, var(--tono-texto));
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--tono-acento) 12%, transparent),
+    color-mix(in srgb, var(--tono-acento) 12%, transparent)
+  );
 }
