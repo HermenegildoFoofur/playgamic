@@ -6,12 +6,13 @@ import { leerJuegos } from '../publico.js'
 import { partidas, partidasEstado, cargarPartidas, cargarApuntes, participantesDe, claveUsuario } from '../partidas.js'
 import { rs, configurado, leerJson } from '../rs.js'
 import {
-  privadas, privadasEstado, invitaciones, invitacionesEstado, cargarPrivadas, cargarInvitaciones,
+  privadas, invitaciones, cargarPrivadas, cargarInvitaciones,
   aceptarInvitacion, descartarInvitacion, rutaPrivada,
 } from '../privadas.js'
-import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
 import { buscarLugares } from '../lugares.js'
 import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
+import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const priorizarQuiero = ref(false)
@@ -23,7 +24,7 @@ function limpiarLista(lista) {
     .map((j) => ({ id: Number(j.id), nombre: j.nombre }))
 }
 
-const tieneAlguno = (p, lista) => p.juegos.some((j) => lista.includes(j.id))
+const tieneAlguno = (p, lista) => (p?.juegos || []).some((j) => lista.includes(j.id))
 const misQuiero = computed(() => misJuegos.quieroJugar.map((j) => j.id))
 const misNoQuiero = computed(() => misJuegos.noQuieroJugar.map((j) => j.id))
 
@@ -38,10 +39,103 @@ async function cargarMisJuegos() {
   } catch (e) { /* si falla, se busca sin filtrar por juegos */ }
 }
 
+function km(n) {
+  return n < 1 ? `${Math.round(n * 1000)} m` : `${n.toFixed(1).replace('.', ',')} km`
+}
+
+function distanciaDe(p) {
+  if (!p || typeof p.lat !== 'number' || typeof p.lng !== 'number') return null
+  return distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.lat, p.lng)
+}
+
+// ---- Arriba de la página: mis partidas, a las que voy e invitaciones ----
+const listo = computed(() => configurado())
+const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const misApuntes = ref(new Set())
+const aceptando = ref('')
+const errorInvitacion = ref('')
+
+async function cargarMisApuntes() {
+  const set = new Set()
+  const m = mi.value
+  if (!m) {
+    misApuntes.value = set
+    return
+  }
+  const ids = [...partidas.map((p) => p.id), ...privadas.map((x) => x.id)]
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const { documento } = await leerJson('servidor', `public/playgamic/apuntes/${id}/${claveUsuario(m)}.json`)
+      if (documento && String(documento.autor || '').toLowerCase() === m) set.add(id)
+    } catch (e) { /* sin apunte */ }
+  }))
+  misApuntes.value = set
+}
+
+const misPartidas = computed(() => {
+  if (!listo.value) return []
+  const items = []
+  const vistos = new Set()
+  for (const p of privadas) {
+    const organiza = String(p.anfitrion || '').toLowerCase() === mi.value
+    const etiqueta = organiza ? 'Organizo' : (misApuntes.value.has(p.id) ? 'Voy a jugar' : 'Con acceso')
+    items.push({
+      key: 'priv-' + p.id, id: p.id, p,
+      ruta: rutaPrivada(p.id, p.anfitrion), etiqueta, privada: true,
+    })
+    vistos.add(p.id)
+  }
+  for (const p of partidas) {
+    if (vistos.has(p.id)) continue
+    const autor = String(p.autor || '').toLowerCase()
+    if (autor === mi.value) {
+      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: 'Organizo', privada: false })
+    } else if (misApuntes.value.has(p.id)) {
+      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: 'Voy a jugar', privada: false })
+    }
+  }
+  return items.sort((a, b) => `${a.p.fecha}T${a.p.hora || ''}`.localeCompare(`${b.p.fecha}T${b.p.hora || ''}`))
+})
+
+const haySlide = computed(() => listo.value && (misPartidas.value.length > 0 || invitaciones.length > 0))
+
+const idsMias = computed(() => new Set([
+  ...misPartidas.value.map((x) => x.id),
+  ...invitaciones.map((x) => x.partida),
+]))
+
+// Sugerencias: lo que quiero jugar y lo que tengo cerca (10 km), sin las mías.
+const sugeridas = computed(() => {
+  const hoy = new Date().toISOString().slice(0, 10)
+  const excluidas = idsMias.value
+  return partidas
+    .filter((p) => !excluidas.has(p.id))
+    .filter((p) => !p.fecha || p.fecha >= hoy)
+    .map((p) => ({
+      ...p,
+      distancia: distanciaDe(p),
+      preferida: tieneAlguno(p, misQuiero.value),
+      noQuerido: tieneAlguno(p, misNoQuiero.value),
+    }))
+    .filter((p) => !p.noQuerido && p.distancia !== null)
+    .filter((p) => p.preferida || p.distancia <= 10)
+    .sort((a, b) =>
+      Number(b.preferida) - Number(a.preferida)
+      || a.distancia - b.distancia
+      || a.fecha.localeCompare(b.fecha))
+    .slice(0, 6)
+})
+
+const idsFueraDeBusqueda = computed(() => new Set([
+  ...idsMias.value,
+  ...sugeridas.value.map((p) => p.id),
+]))
+
 const resultados = computed(() => {
   const { texto, radio, desde, hasta, minimo } = estado.filtros
   const t = texto.trim().toLowerCase()
   return partidas
+    .filter((p) => !idsFueraDeBusqueda.value.has(p.id))
     .map((p) => ({
       ...p,
       distancia: distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.lat, p.lng),
@@ -61,10 +155,6 @@ const resultados = computed(() => {
       || a.fecha.localeCompare(b.fecha)
       || a.distancia - b.distancia)
 })
-
-function km(n) {
-  return n < 1 ? `${Math.round(n * 1000)} m` : `${n.toFixed(1).replace('.', ',')} km`
-}
 
 // Sitios guardados en el perfil privado; desde aquí se cambia el sitio de búsqueda.
 const sitios = ref([])
@@ -116,8 +206,9 @@ async function usarLugar(r) {
 const apuntesPorPartida = reactive({})
 
 async function cargarParticipantes() {
-  await Promise.all(partidas.map(async (p) => {
-    await cargarJugador(p.autor)
+  const fuentes = [...partidas, ...privadas]
+  await Promise.all(fuentes.map(async (p) => {
+    await cargarJugador(p.autor || p.anfitrion)
     let apuntes = []
     try { apuntes = await cargarApuntes(p.id) } catch (e) { apuntes = [] }
     apuntesPorPartida[p.id] = apuntes
@@ -129,57 +220,6 @@ function participantesFicha(p) {
   return participantesDe(p, apuntesPorPartida[p.id] || [])
 }
 
-function huecosLibres(p) {
-  return Math.max(0, Number(p.maximo || 0) - participantesFicha(p).length)
-}
-
-// ---- Arriba de la página: mis partidas, a las que voy y invitaciones ----
-const listo = computed(() => configurado())
-const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
-const misApuntes = ref(new Set())
-const aceptando = ref('')
-const errorInvitacion = ref('')
-
-async function cargarMisApuntes() {
-  const set = new Set()
-  const m = mi.value
-  if (!m) {
-    misApuntes.value = set
-    return
-  }
-  const ids = [...partidas.map((p) => p.id), ...privadas.map((x) => x.id)]
-  await Promise.all(ids.map(async (id) => {
-    try {
-      const { documento } = await leerJson('servidor', `public/playgamic/apuntes/${id}/${claveUsuario(m)}.json`)
-      if (documento && String(documento.autor || '').toLowerCase() === m) set.add(id)
-    } catch (e) { /* sin apunte */ }
-  }))
-  misApuntes.value = set
-}
-
-function ficha(p, privada) {
-  return { id: p.id, titulo: p.titulo, fecha: p.fecha, hora: p.hora, privada, ruta: privada ? rutaPrivada(p.id, p.anfitrion) : `/partida/${p.id}` }
-}
-
-const misCreadas = computed(() => {
-  if (!listo.value) return []
-  const publicas = partidas.filter((p) => String(p.autor || '') === mi.value).map((p) => ficha(p, false))
-  // Privadas: todas a las que tengo acceso (creadas por mí o compartidas conmigo).
-  const privadasConAcceso = privadas.map((p) => ficha(p, true))
-  return [...privadasConAcceso, ...publicas]
-})
-
-const voyAJugar = computed(() => {
-  if (!listo.value) return []
-  const visibles = [
-    ...partidas.map((p) => ({ p, privada: false, anfitrion: p.autor })),
-    ...privadas.map((p) => ({ p, privada: true, anfitrion: p.anfitrion })),
-  ]
-  return visibles
-    .filter(({ p, anfitrion }) => String(anfitrion || '').toLowerCase() !== mi.value && misApuntes.value.has(p.id))
-    .map(({ p, privada }) => ficha(p, privada))
-})
-
 async function aceptarInvitacionDe(inv) {
   if (aceptando.value) return
   aceptando.value = inv.ruta
@@ -187,6 +227,7 @@ async function aceptarInvitacionDe(inv) {
   try {
     await aceptarInvitacion(inv)
     await cargarMisApuntes()
+    await cargarParticipantes()
   } catch (e) {
     errorInvitacion.value = e.message || 'No se ha podido aceptar la invitación.'
   } finally {
@@ -198,72 +239,98 @@ onMounted(async () => {
   cargarMisJuegos()
   cargarSitios(true)
   await cargarPartidas()
-  cargarParticipantes()
   if (listo.value) {
     try { await Promise.all([cargarPrivadas(), cargarInvitaciones()]) } catch (e) { /* cada una lleva su error */ }
     await cargarMisApuntes()
   }
+  await cargarParticipantes()
+  await Promise.all(invitaciones.map(async (inv) => {
+    await cargarJugador(inv.de)
+    await cargarJugador(inv.anfitrion)
+  }))
 })
 </script>
 
 <template>
   <section class="pila-ancha">
-    <!-- Arriba del todo: lo mío y las invitaciones -->
-    <div v-if="listo && (invitaciones.length || misCreadas.length || voyAJugar.length)" class="pila">
-      <section v-if="invitaciones.length" class="caja border-acento/50">
-        <h2 class="text-lg font-bold">Invitaciones ({{ invitaciones.length }})</h2>
-        <p class="ayuda">Partidas privadas a las que te han invitado. Al aceptar, la partida queda en tus partidas.</p>
-        <ul class="mt-2 pila">
-          <li v-for="inv in invitaciones" :key="inv.ruta" class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-borde pt-2">
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-semibold text-texto break-words">
-                {{ inv.titulo }} <span class="pastilla">Privada</span>
-              </p>
-              <p class="text-xs text-tenue break-words">
-                {{ formatearFecha(inv.fecha) }} · {{ inv.hora }} · {{ inv.lugar }}
-              </p>
-              <p class="text-xs text-tenue break-words">
-                te invita
-                <RouterLink :to="rutaPerfil(inv.de)" class="boton-enlace">{{ jugadorDe(inv.de)?.nombre || inv.de }}</RouterLink>
-                · organiza {{ jugadorDe(inv.anfitrion)?.nombre || inv.anfitrion }}
-              </p>
+    <!-- Arriba del todo: slide con mis partidas y las invitaciones -->
+    <section v-if="haySlide" class="pila">
+      <h2 class="text-lg font-bold">Mis partidas</h2>
+      <div class="slide-x -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">
+        <div
+          v-for="item in misPartidas"
+          :key="item.key"
+          class="flex w-72 max-w-[85vw] shrink-0 snap-start sm:w-80"
+        >
+          <TarjetaPartida
+            :p="item.p"
+            :ruta="item.ruta"
+            :etiqueta="item.etiqueta"
+            :privada="item.privada"
+            :distancia="distanciaDe(item.p)"
+            :participantes="participantesFicha(item.p)"
+            :no-querido="tieneAlguno(item.p, misNoQuiero)"
+          />
+        </div>
+        <div
+          v-for="inv in invitaciones"
+          :key="inv.ruta"
+          class="flex w-72 max-w-[85vw] shrink-0 snap-start sm:w-80"
+        >
+          <article class="caja flex h-full w-full flex-col border-acento/50">
+            <div class="flex flex-wrap items-start justify-between gap-1.5">
+              <h3 class="min-w-0 font-titulo text-lg font-bold text-texto break-words">{{ inv.titulo }}</h3>
+              <span class="flex shrink-0 flex-wrap gap-1">
+                <span class="pastilla pastilla-bien">Privada</span>
+                <span class="pastilla">Invitación</span>
+              </span>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="boton-principal px-3 py-1.5 text-xs" :disabled="aceptando === inv.ruta" @click="aceptarInvitacionDe(inv)">
-                {{ aceptando === inv.ruta ? 'Aceptando…' : 'Aceptar' }}
-              </button>
-              <button type="button" class="boton-suave px-3 py-1.5 text-xs" @click="descartarInvitacion(inv)">Descartar</button>
+            <p class="mt-1 text-sm text-texto">
+              <strong>{{ formatearFecha(inv.fecha) }}</strong> · {{ inv.hora }}
+            </p>
+            <p class="text-sm text-tenue break-words">{{ inv.lugar }}</p>
+            <p class="mt-2 text-xs text-tenue break-words">
+              te invita
+              <RouterLink :to="rutaPerfil(inv.de)" class="boton-enlace">{{ jugadorDe(inv.de)?.nombre || inv.de }}</RouterLink>
+            </p>
+            <div class="mt-auto flex gap-2 pt-3">
+              <button
+                type="button"
+                class="boton-principal flex-1 px-3 py-2 text-sm"
+                :disabled="aceptando === inv.ruta"
+                @click="aceptarInvitacionDe(inv)"
+              >{{ aceptando === inv.ruta ? 'Aceptando…' : 'Aceptar' }}</button>
+              <button
+                type="button"
+                class="boton-suave flex-1 px-3 py-2 text-sm"
+                @click="descartarInvitacion(inv)"
+              >Descartar</button>
             </div>
-          </li>
-        </ul>
-        <p v-if="errorInvitacion" class="mt-2 text-sm text-peligro">{{ errorInvitacion }}</p>
-      </section>
+          </article>
+        </div>
+      </div>
+      <p v-if="errorInvitacion" class="text-sm text-peligro">{{ errorInvitacion }}</p>
+    </section>
 
-      <section v-if="misCreadas.length" class="caja">
-        <h2 class="text-lg font-bold">Mis partidas ({{ misCreadas.length }})</h2>
-        <ul class="mt-2 flex flex-wrap gap-2">
-          <li v-for="p in misCreadas" :key="p.id">
-            <RouterLink :to="p.ruta" class="pastilla inline-flex items-center gap-1.5 text-sm">
-              {{ p.titulo }} <span v-if="p.privada" class="pastilla pastilla-bien">Privada</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
+    <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
+    <section v-if="sugeridas.length" class="pila">
+      <h2 class="text-lg font-bold">Sugeridas para ti</h2>
+      <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
+        <TarjetaPartida
+          v-for="p in sugeridas"
+          :key="'sug-' + p.id"
+          :p="p"
+          :ruta="`/partida/${p.id}`"
+          :distancia="p.distancia"
+          :participantes="participantesFicha(p)"
+          :no-querido="p.noQuerido"
+        />
+      </div>
+    </section>
 
-      <section v-if="voyAJugar.length" class="caja">
-        <h2 class="text-lg font-bold">Voy a jugar ({{ voyAJugar.length }})</h2>
-        <ul class="mt-2 flex flex-wrap gap-2">
-          <li v-for="p in voyAJugar" :key="p.id">
-            <RouterLink :to="p.ruta" class="pastilla inline-flex items-center gap-1.5 text-sm">
-              {{ p.titulo }} <span v-if="p.privada" class="pastilla pastilla-bien">Privada</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
-    </div>
-
+    <!-- Búsqueda de otras partidas -->
     <div class="caja">
-      <h1 class="text-xl font-bold">Partidas cerca de ti</h1>
+      <h1 class="text-xl font-bold">Buscar partidas</h1>
       <p class="ayuda mt-1">
         Buscando desde <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>.
       </p>
@@ -347,65 +414,23 @@ onMounted(async () => {
     <p v-if="partidasEstado.cargando" class="text-sm text-tenue">Leyendo las partidas del almacén del servidor…</p>
     <p v-else-if="partidasEstado.error" class="caja text-sm text-peligro">{{ partidasEstado.error }}</p>
 
-    <p v-if="!partidasEstado.cargando" class="text-sm text-tenue">
-      {{ resultados.length }} {{ resultados.length === 1 ? 'partida' : 'partidas' }}
-    </p>
+    <section v-if="!partidasEstado.cargando && !partidasEstado.error && resultados.length" class="pila">
+      <p class="text-sm text-tenue">Otras partidas: {{ resultados.length }}</p>
+      <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
+        <TarjetaPartida
+          v-for="p in resultados"
+          :key="p.id"
+          :p="p"
+          :ruta="`/partida/${p.id}`"
+          :distancia="p.distancia"
+          :participantes="participantesFicha(p)"
+          :no-querido="p.noQuerido"
+        />
+      </div>
+    </section>
 
-    <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
-      <article
-        v-for="p in resultados"
-        :key="p.id"
-        class="caja flex flex-col"
-        :class="{ 'opacity-80': p.noQuerido }"
-      >
-        <RouterLink :to="`/partida/${p.id}`" class="font-titulo text-lg font-bold text-texto hover:text-acento">
-          {{ p.titulo }}
-        </RouterLink>
-        <p class="mt-1 text-sm text-texto">
-          <strong>{{ formatearFecha(p.fecha) }}</strong> · {{ p.hora }} · <span class="font-mono">{{ km(p.distancia) }}</span>
-        </p>
-        <p class="text-sm text-tenue">{{ p.lugar }}</p>
-
-        <div class="mt-2 flex flex-wrap gap-1.5">
-          <span v-for="j in p.juegos" :key="j.id" class="pastilla">{{ j.nombre }}</span>
-          <span v-for="c in p.categorias" :key="c" class="pastilla">{{ c }}</span>
-          <span v-if="p.noQuerido" class="pastilla pastilla-mal">tiene juegos que no quieres</span>
-        </div>
-
-        <div class="mt-3 flex flex-wrap items-center gap-1.5">
-          <RouterLink
-            v-for="d in participantesFicha(p)"
-            :key="d"
-            :to="rutaPerfil(d)"
-            class="block"
-            :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
-          >
-            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover" />
-            <span
-              v-else
-              class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
-              aria-hidden="true"
-            >{{ inicialDe(d) }}</span>
-          </RouterLink>
-          <span
-            v-for="n in huecosLibres(p)"
-            :key="'hueco' + n"
-            class="flex size-7 items-center justify-center rounded-full border border-dashed border-borde text-xs text-tenue"
-            :title="`Plaza libre (quedan ${huecosLibres(p)})`"
-            aria-hidden="true"
-          >+</span>
-        </div>
-        <p class="mt-2 text-xs text-tenue">
-          De {{ p.minimo }} a {{ p.maximo }} jugadores ·
-          <span :class="huecosLibres(p) > 0 ? 'text-exito' : 'text-peligro'">{{ huecosLibres(p) > 0 ? `quedan ${huecosLibres(p)} plazas` : 'completa' }}</span>
-        </p>
-
-        <RouterLink :to="`/partida/${p.id}`" class="boton-suave mt-3 w-full">Ver partida</RouterLink>
-      </article>
-    </div>
-
-    <p v-if="!partidasEstado.cargando && !resultados.length" class="caja text-center text-sm text-tenue">
-      No hay partidas con esos filtros. Prueba a subir la distancia o quitar fechas.
+    <p v-if="!partidasEstado.cargando && !partidasEstado.error && !resultados.length" class="caja text-center text-sm text-tenue">
+      No hay más partidas con esos filtros. Prueba a subir la distancia o quitar fechas.
     </p>
   </section>
 </template>

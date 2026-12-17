@@ -34,6 +34,12 @@ const participantes = computed(() => (p.value ? participantesDe(p.value, apuntes
 const estoyApuntado = computed(() => apuntes.value.some((a) => String(a.autor).toLowerCase() === miDireccion.value))
 const expulsado = computed(() => estaExpulsado(p.value, miDireccion.value))
 const plazasLibres = computed(() => Math.max(0, Number(p.value?.maximo || 0) - participantes.value.length))
+const plazasObligatorias = computed(() => {
+  const max = Math.max(0, Number(p.value?.maximo || 0))
+  const min = Math.min(max, Math.max(1, Number(p.value?.minimo || 0)))
+  return Math.max(0, Math.min(min, max) - participantes.value.length)
+})
+const plazasOpcionales = computed(() => Math.max(0, (plazasLibres.value || 0) - plazasObligatorias.value))
 const distancia = computed(() =>
   p.value ? distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.value.lat, p.value.lng) : 0
 )
@@ -227,9 +233,16 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
           >Echar</button>
         </template>
         <span
-          v-for="i in plazasLibres"
-          :key="'hueco' + i"
+          v-for="i in plazasObligatorias"
+          :key="'obligatoria' + i"
+          class="pastilla border border-solid border-acento/70 bg-transparent text-acento"
+          title="Plaza libre obligatoria"
+        >plaza libre</span>
+        <span
+          v-for="i in plazasOpcionales"
+          :key="'opcional' + i"
           class="pastilla border border-dashed border-borde bg-transparent text-tenue"
+          title="Plaza libre opcional"
         >plaza libre</span>
       </div>
 
