@@ -65,6 +65,18 @@ async function epocaMaximaDelChat() {
   }
 }
 
+// Época vigente del chat: la última que el anfitrión ha repartido (0 si aún no
+// ha hecho falta rotar). Así nadie escribe con una clave vieja después de echar.
+async function epocaActualChat() {
+  try {
+    const items = await listarPublico(anfitrion.value, `public/playgamic/chats/${id.value}/llaves`)
+    const eps = Object.keys(items).map((k) => k.replace(/\/+$/, '')).filter((k) => /^\d+$/.test(k)).map(Number)
+    return eps.length ? Math.max(...eps) : 0
+  } catch (e) {
+    return 0
+  }
+}
+
 async function clavesAlDia() {
   claves = await misClavesChat(id.value)
   return claves
@@ -89,7 +101,7 @@ async function sincronizarTodo() {
       await sincronizarClavesChat(id.value, anfitrion.value)
       await clavesAlDia()
       const miMax = Math.max(...Object.keys(claves).map(Number))
-      const delChat = await epocaMaximaDelChat()
+      const delChat = await epocaActualChat()
       if (delChat > miMax) {
         await pedirClavesChat(id.value)
         await recogerBienvenidaChat(id.value)
@@ -118,7 +130,7 @@ async function cargar() {
     // Si hay épocas y soy miembro sin la última, pedir/bienvenida.
     if (!estoyFueraChat.value) {
       const miMax = Math.max(...Object.keys(claves).map(Number))
-      const delChat = await epocaMaximaDelChat()
+      const delChat = await epocaActualChat()
       if (delChat > miMax) await pedirClavesChat(id.value)
       await recogerBienvenidaChat(id.value)
       await clavesAlDia()
@@ -141,7 +153,7 @@ async function enviar() {
   try {
     await sincronizarTodo()
     await clavesAlDia()
-    const epocaElegida = await epocaMaximaDelChat()
+    const epocaElegida = await epocaActualChat()
     const clave = claves[epocaElegida]
     if (!clave) throw new Error('Aún no tienes la clave de la época actual del chat. Espera un momento (se está pidiendo) o inténtalo de nuevo.')
     await enviarMensajeChat(id.value, t, epocaElegida, clave)
