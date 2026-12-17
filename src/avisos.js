@@ -91,6 +91,10 @@ export function marcarChatLeido(partidaId, mensajes = []) {
   }
 }
 
+export function refrescarPermisoNotificaciones() {
+  avisos.permiso = (typeof Notification !== 'undefined' ? Notification.permission : 'no')
+}
+
 export async function pedirPermisoNotificaciones() {
   if (typeof Notification === 'undefined') {
     avisos.permiso = 'no'
