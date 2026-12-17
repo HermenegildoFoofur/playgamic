@@ -224,9 +224,21 @@ details.caja + details.caja { margin-top: 1.15rem; }
   background-image: linear-gradient(
     135deg,
     color-mix(in srgb, var(--pf1) 76%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 62%, var(--tono-superficie)) 50%,
     color-mix(in srgb, var(--pf2) 58%, var(--tono-superficie)) 100%
   );
   border-color: color-mix(in srgb, var(--pf1) 38%, var(--tono-borde));
+}
+.tarjeta-partida.fondo-perfil-fiesta {
+  background-image: conic-gradient(
+    from 45deg at 22% 22%,
+    color-mix(in srgb, #e11d48 74%, var(--tono-superficie)),
+    color-mix(in srgb, #eab308 68%, var(--tono-superficie)),
+    color-mix(in srgb, #22c55e 64%, var(--tono-superficie)),
+    color-mix(in srgb, #0891b2 68%, var(--tono-superficie)),
+    color-mix(in srgb, #a855f7 66%, var(--tono-superficie)),
+    color-mix(in srgb, #e11d48 74%, var(--tono-superficie))
+  );
 }
 .tarjeta-partida .text-tenue { color: color-mix(in srgb, var(--tono-texto) 68%, var(--tono-tenue)); }
 .tarjeta-partida::before {
@@ -292,7 +304,10 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .fondo-perfil-noche { --pf1: #4338ca; --pf2: #6d28d9; --pf3: #0284c7; }
 .fondo-perfil-arena { --pf1: #b45309; --pf2: #92400e; --pf3: #d97706; }
 
-.muestra-fondo { background-image: linear-gradient(135deg, var(--pf1) 0%, var(--pf3) 52%, var(--pf2) 100%); }
+.muestra-fondo { background-image: linear-gradient(135deg, var(--pf1) 0%, var(--pf3) 50%, var(--pf2) 100%); }
+.muestra-fondo.fondo-perfil-fiesta {
+  background-image: conic-gradient(from 45deg at 22% 22%, #e11d48, #eab308, #22c55e, #0891b2, #a855f7, #e11d48);
+}
 .muestra-dibujo::before {
   right: -26px;
   bottom: -34px;
