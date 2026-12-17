@@ -42,13 +42,16 @@ export function cargarJugador(direccion) {
   if (!d) return Promise.resolve(null)
   if (jugadores[d] && jugadores[d].cargado) return Promise.resolve(jugadores[d])
   if (enCurso.has(d)) return enCurso.get(d)
-  jugadores[d] = { nombre: d.split('@')[0], ciudad: '', avatarUrl: '', existe: false, cargado: false }
+  jugadores[d] = { nombre: d.split('@')[0], ciudad: '', avatarUrl: '', avatarPreset: '', avatarFondo: '', fondoPerfil: '', existe: false, cargado: false }
   const promesa = (async () => {
     try {
       const [tarjeta, blob] = await Promise.all([tarjetaDe(d), avatarPublicoDe(d)])
       jugadores[d] = {
         nombre: (tarjeta && tarjeta.nombre) || d.split('@')[0],
         ciudad: (tarjeta && tarjeta.ciudad) || '',
+        avatarPreset: (tarjeta && tarjeta.avatarPreset) || '',
+        avatarFondo: (tarjeta && tarjeta.avatarFondo) || '',
+        fondoPerfil: (tarjeta && tarjeta.fondoPerfil) || '',
         avatarUrl: blob ? URL.createObjectURL(blob) : '',
         existe: Boolean(tarjeta) || Boolean(blob),
         cargado: true,
@@ -62,4 +65,10 @@ export function cargarJugador(direccion) {
   })()
   enCurso.set(d, promesa)
   return promesa
+}
+
+export function olvidarJugador(direccion) {
+  const d = clave(direccion)
+  if (d) delete jugadores[d]
+  enCurso.delete(d)
 }

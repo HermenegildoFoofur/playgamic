@@ -6,6 +6,8 @@ import { rs } from '../rs.js'
 import { sigo, cargarSiguiendo, alternarSeguir } from '../siguiendo.js'
 import { configurado } from '../rs.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
+import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+import { claseFondoPerfil } from '../avatares.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
 const ruta = useRoute()
@@ -97,37 +99,41 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
     </template>
 
     <template v-else-if="j && j.existe">
-      <article class="caja">
-        <div class="flex flex-wrap items-center gap-4">
-          <img v-if="j.avatarUrl" :src="j.avatarUrl" alt="" class="size-20 rounded-full object-cover bg-superficie-2" />
-          <span
-            v-else
-            class="flex size-20 items-center justify-center rounded-full bg-superficie text-2xl font-bold text-tenue"
-            aria-hidden="true"
-          >{{ (j.nombre || '?').charAt(0).toUpperCase() }}</span>
-          <div class="min-w-0">
-            <h1 class="text-xl font-bold break-words">{{ j.nombre }}</h1>
-            <p v-if="j.ciudad" class="text-sm text-tenue">{{ j.ciudad }}</p>
-            <p class="mono mt-1 text-xs text-tenue break-all">{{ direccion }}</p>
+      <article class="caja overflow-hidden p-0">
+        <div class="fondo-perfil h-24 sm:h-28" :class="claseFondoPerfil(j.fondoPerfil)"></div>
+        <div class="px-5 pb-5 sm:px-6 sm:pb-6">
+          <div class="-mt-10 flex flex-wrap items-end gap-4">
+            <AvatarUsuario
+              :direccion="direccion"
+              tamano="size-20"
+              letra="text-2xl"
+              :enlace="false"
+              class="rounded-full ring-4 ring-superficie"
+            />
+            <div class="min-w-0 pb-1">
+              <h1 class="text-xl font-bold break-words">{{ j.nombre }}</h1>
+              <p v-if="j.ciudad" class="text-sm text-tenue">{{ j.ciudad }}</p>
+              <p class="mono mt-1 text-xs text-tenue break-all">{{ direccion }}</p>
+            </div>
           </div>
+          <BotonCompartir
+            class="mt-4"
+            :ruta="rutaPerfil(direccion)"
+            :titulo="`${j.nombre} — Playgamic`"
+            texto="Mira este perfil de jugador en Playgamic"
+          />
+          <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="boton-suave px-3 py-1.5 text-sm"
+              :class="{ 'boton-activo': siguiendoA }"
+              :aria-pressed="siguiendoA"
+              @click="alternar"
+            >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
+            <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">Mandar mensaje</RouterLink>
+          </div>
+          <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
         </div>
-        <BotonCompartir
-          class="mt-4"
-          :ruta="rutaPerfil(direccion)"
-          :titulo="`${j.nombre} — Playgamic`"
-          texto="Mira este perfil de jugador en Playgamic"
-        />
-        <div v-if="conectado && !esYo" class="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            class="boton-suave px-3 py-1.5 text-sm"
-            :class="{ 'boton-activo': siguiendoA }"
-            :aria-pressed="siguiendoA"
-            @click="alternar"
-          >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
-          <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm">Mandar mensaje</RouterLink>
-        </div>
-        <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
       </article>
 
       <article class="caja">

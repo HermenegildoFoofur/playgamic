@@ -236,3 +236,27 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .velo-boton {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.28) 46%, rgba(0, 0, 0, 0) 78%);
 }
+
+
+/* Fondos de perfil elegibles. */
+.fondo-perfil {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--tono-superficie-2);
+}
+.fondo-perfil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./assets/detalle-cabecera.svg") right center / cover no-repeat;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.fondo-perfil-suave { background: linear-gradient(120deg, #99f6e4 0%, #c7d2fe 55%, #fbcfe8 100%); }
+.fondo-perfil-oceano { background: radial-gradient(circle at 22% 18%, #67e8f9, #0ea5e9 46%, #2563eb 100%); }
+.fondo-perfil-atardecer { background: linear-gradient(120deg, #fde68a 0%, #fb923c 45%, #f472b6 100%); }
+.fondo-perfil-bosque { background: linear-gradient(120deg, #bbf7d0 0%, #34d399 48%, #0d9488 100%); }
+.fondo-perfil-lavanda { background: linear-gradient(120deg, #ede9fe 0%, #c4b5fd 48%, #f5d0fe 100%); }
+.fondo-perfil-fiesta { background: conic-gradient(from 45deg at 22% 22%, #fde047, #f472b6, #38bdf8, #4ade80, #fde047); }
+.fondo-perfil-noche { background: radial-gradient(circle at 75% 20%, #4c1d95, #1e1b4b 62%, #0f172a 100%); }
+.fondo-perfil-arena { background: linear-gradient(120deg, #fef3c7 0%, #fdba74 55%, #d97706 100%); }

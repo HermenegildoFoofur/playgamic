@@ -10,6 +10,7 @@ import {
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
+import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 import { leerPublicoJson } from '../publico.js'
 import { normalizar } from '../partidas.js'
@@ -178,12 +179,7 @@ onMounted(async () => {
             :class="{ 'pastilla-bien': d === miDireccion }"
             :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
           >
-            <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover bg-superficie-2" />
-            <span
-              v-else
-              class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
-              aria-hidden="true"
-            >{{ inicialDe(d) }}</span>
+            <AvatarUsuario :direccion="d" tamano="size-7" letra="text-xs" :enlace="false" />
             {{ jugadorDe(d)?.nombre || d.split('@')[0] }}
           </RouterLink>
           <button

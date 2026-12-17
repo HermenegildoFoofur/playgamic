@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { cargarConversacion, enviarMensaje } from '../mensajes.js'
 import { asegurarIdentidad } from '../claves.js'
+import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 
 const ruta = useRoute()
 const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
@@ -70,12 +71,7 @@ onBeforeUnmount(() => {
 
     <article class="caja">
       <div class="flex items-center gap-3">
-        <img v-if="jugadorDe(direccion)?.avatarUrl" :src="jugadorDe(direccion).avatarUrl" alt="" class="size-10 rounded-full object-cover bg-superficie-2" />
-        <span
-          v-else
-          class="flex size-10 items-center justify-center rounded-full bg-superficie text-sm font-bold text-tenue"
-          aria-hidden="true"
-        >{{ inicialDe(direccion) }}</span>
+        <AvatarUsuario :direccion="direccion" tamano="size-10" letra="text-sm" :enlace="false" />
         <div class="min-w-0">
           <h1 class="text-lg font-bold break-words">
             <RouterLink :to="rutaPerfil(direccion)" class="boton-enlace">

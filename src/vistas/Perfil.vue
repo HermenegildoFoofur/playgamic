@@ -5,8 +5,13 @@ import { estado } from '../estado.js'
 import { rs } from '../rs.js'
 import { bgg, cargarCredencial, buscar as buscarBgg, coleccion as coleccionBgg } from '../bgg.js'
 import {
-  leerJugador, guardarJugador, leerJuegos, guardarJuegos as guardarJuegosNube, leerAvatar, guardarAvatar, RUTA_AVATAR,
+  leerJugador, guardarJugador, leerJuegos, guardarJuegos as guardarJuegosNube, leerAvatar, guardarAvatar, borrarAvatar,
+  RUTA_AVATAR, olvidarTarjeta,
 } from '../publico.js'
+import { olvidarJugador } from '../jugadores.js'
+import {
+  AVATARES, FONDOS_AVATAR, FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, presetPorId, claseFondoPerfil,
+} from '../avatares.js'
 import { registrarUsuario } from '../partidas.js'
 import { buscarLugares } from '../lugares.js'
 import {
@@ -21,12 +26,26 @@ const editando = ref(false)
 const error = ref('')
 const aviso = ref('')
 
-const perfil = reactive({ nombre: '', ciudad: '', avatar: null })
+const perfil = reactive({ nombre: '', ciudad: '', avatar: null, avatarPreset: '', avatarFondo: '', fondoPerfil: FONDO_PERFIL_DEFECTO })
 const tieneAvatar = ref(false)
 const borrador = reactive({ nombre: '', ciudad: '' })
 const avatarUrl = ref('')
 const avatarNuevo = ref(null) // Blob recortado a 256×256 listo para subir
 const avatarNuevoUrl = ref('')
+const avatarPresetNuevo = ref('')
+const avatarFondoNuevo = ref('')
+const fondoPerfilNuevo = ref(FONDO_PERFIL_DEFECTO)
+const avatarEliminado = ref(false)
+
+const previewAvatarUrl = computed(() => {
+  if (avatarNuevoUrl.value) return avatarNuevoUrl.value
+  const preset = presetPorId(avatarPresetNuevo.value)
+  if (preset) return preset.src
+  if (avatarEliminado.value) return ''
+  return avatarUrl.value
+})
+const previewAvatarFondo = computed(() => avatarFondoNuevo.value || perfil.avatarFondo || '')
+const previewInicial = computed(() => (borrador.nombre || perfil.nombre || '?').trim().charAt(0).toUpperCase())
 
 const inicial = computed(() => (perfil.nombre || '').trim().charAt(0).toUpperCase() || '?')
 
@@ -190,6 +209,8 @@ async function elegirAvatar(ev) {
     if (avatarNuevoUrl.value) URL.revokeObjectURL(avatarNuevoUrl.value)
     avatarNuevo.value = blob
     avatarNuevoUrl.value = URL.createObjectURL(blob)
+    avatarPresetNuevo.value = ''
+    avatarEliminado.value = false
   } catch (e) {
     error.value = e.message || 'No se ha podido usar esa imagen.'
   } finally {
@@ -203,6 +224,19 @@ function quitarAvatar() {
   avatarNuevo.value = null
 }
 
+function elegirPreset(preset) {
+  quitarAvatar()
+  avatarEliminado.value = false
+  avatarPresetNuevo.value = avatarPresetNuevo.value === preset.id ? '' : preset.id
+  if (avatarPresetNuevo.value && !avatarFondoNuevo.value) avatarFondoNuevo.value = preset.color
+}
+
+function quitarAvatarTotal() {
+  quitarAvatar()
+  avatarPresetNuevo.value = ''
+  avatarEliminado.value = true
+}
+
 async function cargarPerfil() {
   if (!conectado.value) return
   cargando.value = true
@@ -212,6 +246,12 @@ async function cargarPerfil() {
     if (documento && typeof documento === 'object') {
       perfil.nombre = String(documento.nombre || '')
       perfil.ciudad = String(documento.ciudad || '')
+      perfil.avatarPreset = String(documento.avatarPreset || '')
+      perfil.avatarFondo = String(documento.avatarFondo || '')
+      perfil.fondoPerfil = String(documento.fondoPerfil || FONDO_PERFIL_DEFECTO)
+      avatarFondoNuevo.value = perfil.avatarFondo
+      fondoPerfilNuevo.value = perfil.fondoPerfil
+      avatarPresetNuevo.value = perfil.avatarPreset
     }
     const blob = await leerAvatar()
     if (blob) {
@@ -241,6 +281,10 @@ function abrirEdicion() {
   borrador.nombre = perfil.nombre
   borrador.ciudad = perfil.ciudad
   quitarAvatar()
+  avatarPresetNuevo.value = perfil.avatarPreset || ''
+  avatarFondoNuevo.value = perfil.avatarFondo || ''
+  fondoPerfilNuevo.value = perfil.fondoPerfil || FONDO_PERFIL_DEFECTO
+  avatarEliminado.value = false
   error.value = ''
   aviso.value = ''
   editando.value = true
@@ -248,6 +292,10 @@ function abrirEdicion() {
 
 function cancelar() {
   quitarAvatar()
+  avatarPresetNuevo.value = perfil.avatarPreset || ''
+  avatarFondoNuevo.value = perfil.avatarFondo || ''
+  fondoPerfilNuevo.value = perfil.fondoPerfil || FONDO_PERFIL_DEFECTO
+  avatarEliminado.value = false
   editando.value = false
   error.value = ''
 }
@@ -263,26 +311,46 @@ async function guardar() {
   }
   guardando.value = true
   try {
+    let hayAvatar = tieneAvatar.value && !avatarEliminado.value
     if (avatarNuevo.value) {
       await guardarAvatar(avatarNuevo.value)
       if (avatarUrl.value) URL.revokeObjectURL(avatarUrl.value)
       avatarUrl.value = URL.createObjectURL(avatarNuevo.value)
       tieneAvatar.value = true
+      hayAvatar = true
       quitarAvatar()
+      avatarEliminado.value = false
+    } else if (avatarPresetNuevo.value || avatarEliminado.value) {
+      // Avatar de la galería o sin avatar: el fichero subido anterior deja de usarse.
+      if (tieneAvatar.value) await borrarAvatar().catch(() => {})
+      if (avatarUrl.value) { URL.revokeObjectURL(avatarUrl.value); avatarUrl.value = '' }
+      tieneAvatar.value = false
+      hayAvatar = false
     }
     const previa = await leerJugador()
     const documento = {
       ...(previa && previa.clavePublica ? { clavePublica: previa.clavePublica } : {}),
-      v: 2,
+      v: 3,
       nombre,
       ciudad,
-      avatar: tieneAvatar.value ? RUTA_AVATAR : null,
+      avatar: hayAvatar ? RUTA_AVATAR : null,
+      avatarPreset: avatarPresetNuevo.value || null,
+      avatarFondo: avatarFondoNuevo.value || null,
+      fondoPerfil: fondoPerfilNuevo.value || FONDO_PERFIL_DEFECTO,
       actualizado: new Date().toISOString(),
     }
     await guardarJugador(documento)
     perfil.nombre = nombre
     perfil.ciudad = ciudad
+    perfil.avatarPreset = avatarPresetNuevo.value || ''
+    perfil.avatarFondo = avatarFondoNuevo.value || ''
+    perfil.fondoPerfil = documento.fondoPerfil
     estado.usuario.nick = nombre
+    const miDir = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
+    if (miDir) {
+      olvidarTarjeta(miDir)
+      olvidarJugador(miDir)
+    }
     // Que el índice de usuarios del indexador me conozca.
     registrarUsuario(rs.almacenes.usuario?.direccion)
     editando.value = false
@@ -402,7 +470,11 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="pila-ancha">
-    <div class="caja">
+    <div class="caja overflow-hidden">
+      <div
+        class="fondo-perfil -mx-5 -mt-5 mb-4 h-16 rounded-t-caja sm:-mx-6 sm:-mt-6"
+        :class="claseFondoPerfil(editando ? fondoPerfilNuevo : perfil.fondoPerfil)"
+      ></div>
       <h1 class="text-xl font-bold">Tu perfil</h1>
 
       <div v-if="!conectado" class="mt-3">
@@ -433,17 +505,14 @@ onBeforeUnmount(() => {
         <!-- Vista -->
         <div v-if="!editando" class="mt-4">
           <div class="flex flex-wrap items-center gap-4">
-            <img
-              v-if="avatarUrl"
-              :src="avatarUrl"
-              alt="Tu avatar"
-              class="size-20 shrink-0 rounded-full border border-borde object-cover bg-superficie-2"
-            />
             <span
-              v-else
-              class="flex size-20 shrink-0 items-center justify-center rounded-full bg-superficie-2 text-2xl font-bold text-tenue"
-              aria-hidden="true"
-            >{{ inicial }}</span>
+              class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
+              :style="perfil.avatarFondo ? { backgroundColor: perfil.avatarFondo } : null"
+            >
+              <img v-if="presetPorId(perfil.avatarPreset)" :src="presetPorId(perfil.avatarPreset).src" alt="Tu avatar" class="size-full object-cover" />
+              <img v-else-if="avatarUrl" :src="avatarUrl" alt="Tu avatar" class="size-full object-cover bg-superficie-2" />
+              <span v-else class="text-2xl font-bold text-tenue" aria-hidden="true">{{ inicial }}</span>
+            </span>
             <div class="min-w-0">
               <p class="text-lg font-bold break-words">{{ perfil.nombre || 'Sin nombre' }}</p>
               <p class="text-sm text-tenue">{{ perfil.ciudad || 'Sin ciudad' }}</p>
@@ -462,32 +531,82 @@ onBeforeUnmount(() => {
         <!-- Edición -->
         <form v-else class="mt-4 pila-ancha" @submit.prevent="guardar">
           <div class="flex flex-wrap items-center gap-4">
-            <img
-              v-if="avatarNuevoUrl || avatarUrl"
-              :src="avatarNuevoUrl || avatarUrl"
-              alt="Tu avatar"
-              class="size-20 shrink-0 rounded-full border border-borde object-cover bg-superficie-2"
-            />
             <span
-              v-else
-              class="flex size-20 shrink-0 items-center justify-center rounded-full bg-superficie-2 text-2xl font-bold text-tenue"
-              aria-hidden="true"
-            >{{ (borrador.nombre || perfil.nombre || '?').trim().charAt(0).toUpperCase() }}</span>
+              class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
+              :style="previewAvatarFondo ? { backgroundColor: previewAvatarFondo } : null"
+            >
+              <img v-if="previewAvatarUrl" :src="previewAvatarUrl" alt="Vista previa del avatar" class="size-full object-cover" />
+              <span v-else class="text-2xl font-bold text-tenue" aria-hidden="true">{{ previewInicial }}</span>
+            </span>
 
             <div class="flex flex-wrap gap-3">
               <label class="boton-suave cursor-pointer">
-                {{ avatarNuevoUrl || avatarUrl ? 'Cambiar foto' : 'Elegir foto' }}
+                {{ previewAvatarUrl ? 'Cambiar foto' : 'Subir foto' }}
                 <input class="sr-only" type="file" accept="image/*" @change="elegirAvatar" />
               </label>
               <button
-                v-if="avatarNuevoUrl"
+                v-if="previewAvatarUrl"
                 type="button"
                 class="boton-suave"
-                @click="quitarAvatar"
-              >Descartar foto</button>
+                @click="quitarAvatarTotal"
+              >Quitar avatar</button>
             </div>
           </div>
-          <p class="ayuda">Se recorta en cuadrado y se sube con un máximo de 256×256.</p>
+
+          <div>
+            <p class="etiqueta">O elige un avatar</p>
+            <div class="grid grid-cols-6 gap-2">
+              <button
+                v-for="a in AVATARES"
+                :key="a.id"
+                type="button"
+                class="flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 transition"
+                :class="avatarPresetNuevo === a.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60'"
+                :style="{ backgroundColor: avatarFondoNuevo || a.color }"
+                :aria-label="`Avatar ${a.nombre}`"
+                :title="a.nombre"
+                :aria-pressed="avatarPresetNuevo === a.id"
+                @click="elegirPreset(a)"
+              >
+                <img :src="a.src" alt="" class="size-full object-cover" />
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p class="etiqueta">Color de fondo del avatar</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="c in FONDOS_AVATAR"
+                :key="c.color"
+                type="button"
+                class="size-9 rounded-full border-2 transition"
+                :class="avatarFondoNuevo === c.color ? 'border-acento ring-2 ring-acento/40' : 'border-borde'"
+                :style="{ backgroundColor: c.color }"
+                :aria-label="`Color ${c.nombre}`"
+                :title="c.nombre"
+                :aria-pressed="avatarFondoNuevo === c.color"
+                @click="avatarFondoNuevo = c.color"
+              ></button>
+            </div>
+          </div>
+
+          <div>
+            <p class="etiqueta">Fondo del perfil</p>
+            <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              <button
+                v-for="f in FONDOS_PERFIL"
+                :key="f.id"
+                type="button"
+                class="fondo-perfil h-12 rounded-xl border-2 transition"
+                :class="[claseFondoPerfil(f.id), fondoPerfilNuevo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+                :aria-label="`Fondo ${f.nombre}`"
+                :title="f.nombre"
+                :aria-pressed="fondoPerfilNuevo === f.id"
+                @click="fondoPerfilNuevo = f.id"
+              ></button>
+            </div>
+          </div>
 
           <div>
             <label class="etiqueta" for="p-nombre">Nombre</label>

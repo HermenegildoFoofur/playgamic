@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { rs } from '../rs.js'
 import { rs as _rs } from '../rs.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import AvatarUsuario from './AvatarUsuario.vue'
 import {
   misClavesChat, cargarMensajesChat, enviarMensajeChat, sincronizarClavesChat, maximaEpocaMia,
   registrarMiembroChat, leerMiembrosChat, nuevaEpocaChat, repartirClavesChat, pedirClavesChat,
@@ -362,14 +363,7 @@ onBeforeUnmount(() => {
       <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes.</p>
       <ul v-else class="pila">
         <li v-for="m in mensajes" :key="m.id" class="flex gap-2" :class="m.autor === mi ? 'flex-row-reverse' : ''">
-          <RouterLink :to="rutaPerfil(m.autor)" class="shrink-0">
-            <img v-if="jugadorDe(m.autor)?.avatarUrl" :src="jugadorDe(m.autor).avatarUrl" alt="" class="size-7 rounded-full object-cover bg-superficie-2" />
-            <span
-              v-else
-              class="flex size-7 items-center justify-center rounded-full bg-superficie text-[0.65rem] font-bold text-tenue"
-              aria-hidden="true"
-            >{{ inicialDe(m.autor) }}</span>
-          </RouterLink>
+          <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
           <div class="max-w-[80%]">
             <p class="text-[0.65rem] text-tenue">
               {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}

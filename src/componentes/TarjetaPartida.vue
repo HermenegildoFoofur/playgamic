@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { formatearFecha } from '../estado.js'
-import { jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
+import AvatarUsuario from './AvatarUsuario.vue'
 
 const props = defineProps({
   p: { type: Object, required: true },
@@ -56,20 +56,13 @@ const km = computed(() => {
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-1.5">
-      <RouterLink
+      <AvatarUsuario
         v-for="d in participantes"
         :key="d"
-        :to="rutaPerfil(d)"
-        class="block"
-        :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
-      >
-        <img v-if="jugadorDe(d)?.avatarUrl" :src="jugadorDe(d).avatarUrl" alt="" class="size-7 rounded-full object-cover bg-superficie-2" />
-        <span
-          v-else
-          class="flex size-7 items-center justify-center rounded-full bg-superficie text-xs font-bold text-tenue"
-          aria-hidden="true"
-        >{{ inicialDe(d) }}</span>
-      </RouterLink>
+        :direccion="d"
+        tamano="size-7"
+        letra="text-xs"
+      />
       <span
         v-for="n in plazas.obligatorias"
         :key="'ob' + n"
