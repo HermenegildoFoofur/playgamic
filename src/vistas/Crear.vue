@@ -16,10 +16,6 @@ const esEdicion = computed(() => Boolean(editandoId.value))
 const partidaOriginal = ref(null)
 const esPrivadaOriginal = ref(false)
 const cargandoPartida = ref(false)
-const idsJuegosOriginales = computed(() => new Set(
-  ((esEdicion.value && partidaOriginal.value?.juegos) || []).map((j) => Number(j.id))
-))
-const juegoFijado = (id) => esEdicion.value && idsJuegosOriginales.value.has(Number(id))
 
 const categorias = ['Familiar', 'Fiesta', 'Estrategia', 'Cooperativo', 'Rol', 'Abstracto']
 
@@ -112,11 +108,23 @@ function seleccionado(id) {
 
 function alternar(juego) {
   const i = form.juegos.findIndex((j) => j.id === juego.id)
-  if (i >= 0) {
-    // En una partida ya creada solo se pueden añadir juegos: los que ya estaban no se quitan.
-    if (juegoFijado(juego.id)) return
-    form.juegos.splice(i, 1)
-  } else form.juegos.push({ id: juego.id, nombre: juego.nombre })
+  if (i >= 0) quitarJuego(juego)
+  else form.juegos.push({ id: juego.id, nombre: juego.nombre })
+}
+
+function quitarJuego(juego) {
+  const i = form.juegos.findIndex((j) => j.id === juego.id)
+  if (i >= 0) form.juegos.splice(i, 1)
+}
+
+// Cambiar la preferencia de los juegos de la partida: el orden de la lista es la prioridad.
+function moverJuego(indice, delta) {
+  const destino = indice + delta
+  if (destino < 0 || destino >= form.juegos.length) return
+  const copia = [...form.juegos]
+  const [elegido] = copia.splice(indice, 1)
+  copia.splice(destino, 0, elegido)
+  form.juegos = copia
 }
 
 function alternarCategoria(c) {
@@ -400,10 +408,37 @@ onMounted(async () => {
           </button>
         </div>
         <p v-if="cargandoListas" class="ayuda">Leyendo tus juegos del almacén…</p>
-        <div v-if="form.juegos.length" class="mt-2 flex flex-wrap items-center gap-1.5">
+        <div v-if="form.juegos.length" class="mt-2 flex flex-wrap items-center gap-2">
           <span class="ayuda">En esta partida:</span>
-          <span v-for="j in form.juegos" :key="j.id" class="pastilla">
-            {{ j.nombre }}<template v-if="juegoFijado(j.id)"> · fijo</template>
+          <span
+            v-for="(j, i) in form.juegos"
+            :key="j.id"
+            class="pastilla inline-flex items-center gap-1 py-0.5 pl-2.5 pr-1"
+          >
+            <span class="mr-0.5 break-words">{{ j.nombre }}</span>
+            <button
+              type="button"
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-sm leading-none text-tenue disabled:opacity-30"
+              :disabled="i === 0"
+              :aria-label="`Subir preferencia de ${j.nombre}`"
+              title="Más prioridad"
+              @click="moverJuego(i, -1)"
+            >↑</button>
+            <button
+              type="button"
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-sm leading-none text-tenue disabled:opacity-30"
+              :disabled="i === form.juegos.length - 1"
+              :aria-label="`Bajar preferencia de ${j.nombre}`"
+              title="Menos prioridad"
+              @click="moverJuego(i, 1)"
+            >↓</button>
+            <button
+              type="button"
+              class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-sm leading-none text-peligro"
+              :aria-label="`Quitar ${j.nombre}`"
+              title="Quitar de la partida"
+              @click="quitarJuego(j)"
+            >×</button>
           </span>
         </div>
 
@@ -416,10 +451,8 @@ onMounted(async () => {
                 type="button"
                 class="boton-suave px-3 py-1 text-xs"
                 :class="{ 'boton-activo': seleccionado(j.id) }"
-                :disabled="juegoFijado(j.id)"
-                :title="juegoFijado(j.id) ? 'Ya estaba en la partida; no se puede quitar' : ''"
                 @click="alternar(j)"
-              >{{ juegoFijado(j.id) ? 'Ya estaba' : (seleccionado(j.id) ? 'En la partida ✓' : '+ A la partida') }}</button>
+              >{{ seleccionado(j.id) ? 'En la partida ✓' : '+ A la partida' }}</button>
             </div>
             <div v-if="listasDe(j.id).length" class="mt-1 flex flex-wrap gap-1.5">
               <span v-for="l in listasDe(j.id)" :key="l" class="pastilla">{{ l }}</span>
@@ -445,10 +478,8 @@ onMounted(async () => {
                   type="button"
                   class="boton-suave px-3 py-1 text-xs"
                   :class="{ 'boton-activo': seleccionado(j.id) }"
-                  :disabled="juegoFijado(j.id)"
-                  :title="juegoFijado(j.id) ? 'Ya estaba en la partida; no se puede quitar' : ''"
                   @click="alternar(j)"
-                >{{ juegoFijado(j.id) ? 'Ya estaba' : (seleccionado(j.id) ? 'En la partida ✓' : '+ A la partida') }}</button>
+                >{{ seleccionado(j.id) ? 'En la partida ✓' : '+ A la partida' }}</button>
                 <button
                   type="button"
                   class="boton-suave px-3 py-1 text-xs"
