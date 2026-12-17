@@ -233,7 +233,7 @@ export async function pedirClavesChat(partidaId) {
   })
 }
 
-export async function atenderSolicitudesChat(partidaId, miembrosValidos) {
+export async function atenderSolicitudesChat(partidaId, miembrosValidos, prohibidos = null) {
   const mi = miDireccion()
   if (!mi) return
   const guardadas = await leerClavesGuardadas(partidaId)
@@ -246,6 +246,7 @@ export async function atenderSolicitudesChat(partidaId, miembrosValidos) {
       const { documento } = await leerJson('servidor', `${RAIZ}/${partidaId}/solicitudes/${nombre}`)
       const autor = String(documento?.autor || '').toLowerCase()
       if (!autor || autor === mi) continue
+      if (prohibidos && prohibidos.has(autor)) continue
       if (miembrosValidos && !miembrosValidos.has(autor)) continue
       const env = await cifrarParaConFirma(autor, new TextEncoder().encode(JSON.stringify({ v: 1, sala: partidaId, claves: guardadas })))
       await escribirJson('servidor', `${RAIZ}/${partidaId}/bienvenidas/${claveUsuario(autor)}/${claveUsuario(mi)}.json`, {

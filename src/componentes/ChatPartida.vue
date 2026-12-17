@@ -47,6 +47,12 @@ const nombresMiembros = computed(() => {
 
 const puedeEscribir = computed(() => !estoyFueraChat.value && Boolean(mi.value) && !cargando.value)
 
+function unionMiembros() {
+  const set = new Set([anfitrion.value, ...props.participantes.map((d) => String(d).toLowerCase()), ...miembrosChat.value])
+  set.delete('')
+  return set
+}
+
 const almacenIndice = () => String(_rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO).toLowerCase()
 
 async function epocaMaximaDelChat() {
@@ -72,6 +78,11 @@ async function recargarMensajes() {
 
 async function sincronizarTodo() {
   if (!id.value || !mi.value) return
+  if (estoyFueraChat.value) {
+    await clavesAlDia()
+    await recargarMensajes()
+    return
+  }
   try {
     // Si el anfitrión ya giró épocas (tras echar a alguien), recoger claves.
     if (!esAnfitrion.value) {
@@ -112,7 +123,7 @@ async function cargar() {
       await recogerBienvenidaChat(id.value)
       await clavesAlDia()
     }
-    await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value))
+    await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value), new Set(fueraChat.value))
     await sincronizarTodo()
   } catch (e) {
     error.value = e.message || 'No se ha podido abrir el chat.'
@@ -151,10 +162,10 @@ async function echarDelChat(direccion) {
   error.value = ''
   aviso.value = ''
   try {
-    const nuevaLista = [...fueraChat.value, direccion]
+    const prohibidos = new Set([...fueraChat.value, direccion])
+    const nuevaLista = [...prohibidos]
     await props.actualizarFueraChat(nuevaLista)
-    const quedan = nombresMiembros.value.filter((d) => d !== direccion)
-    // también los que ya estaban vetados antes quedan fuera de la bolsa
+    const quedan = [...unionMiembros()].filter((d) => !prohibidos.has(d) && d !== mi.value)
     await nuevaEpocaChat(id.value, quedan)
     await clavesAlDia()
     await recargarMensajes()
@@ -181,7 +192,7 @@ onMounted(async () => {
     if (props.refrescar) { try { await props.refrescar() } catch (e) { /* nada */ } }
     await sincronizarTodo()
     try { miembrosChat.value = await leerMiembrosChat(id.value) } catch (e) { /* nada */ }
-    await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value))
+    await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value), new Set(fueraChat.value))
     await Promise.all([...new Set(mensajes.value.map((m) => m.autor))].map((d) => cargarJugador(d)))
   }, 5000)
 })
