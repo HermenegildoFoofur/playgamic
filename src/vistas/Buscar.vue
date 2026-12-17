@@ -15,7 +15,6 @@ import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
-const priorizarQuiero = ref(false)
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -27,6 +26,19 @@ function limpiarLista(lista) {
 const tieneAlguno = (p, lista) => (p?.juegos || []).some((j) => lista.includes(j.id))
 const misQuiero = computed(() => misJuegos.quieroJugar.map((j) => j.id))
 const misNoQuiero = computed(() => misJuegos.noQuieroJugar.map((j) => j.id))
+
+// Menor posición (0 = arriba del todo) del primer juego de la partida que está
+// en "quiero jugar"; Infinity si no tiene ninguno. Así se ordena siempre por
+// esa preferencia y por el orden de esa lista.
+function posicionQuiero(p) {
+  const ids = misQuiero.value
+  let mejor = Infinity
+  for (const j of p?.juegos || []) {
+    const i = ids.indexOf(j.id)
+    if (i >= 0 && i < mejor) mejor = i
+  }
+  return mejor
+}
 
 async function cargarMisJuegos() {
   try {
@@ -114,13 +126,13 @@ const sugeridas = computed(() => {
     .map((p) => ({
       ...p,
       distancia: distanciaDe(p),
-      preferida: tieneAlguno(p, misQuiero.value),
+      preferencia: posicionQuiero(p),
       noQuerido: tieneAlguno(p, misNoQuiero.value),
     }))
     .filter((p) => !p.noQuerido && p.distancia !== null)
-    .filter((p) => p.preferida || p.distancia <= 10)
+    .filter((p) => p.preferencia !== Infinity || p.distancia <= 10)
     .sort((a, b) =>
-      Number(b.preferida) - Number(a.preferida)
+      (a.preferencia === b.preferencia ? 0 : a.preferencia - b.preferencia)
       || a.distancia - b.distancia
       || a.fecha.localeCompare(b.fecha))
     .slice(0, 6)
@@ -140,18 +152,18 @@ const resultados = computed(() => {
       ...p,
       distancia: distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.lat, p.lng),
       noQuerido: tieneAlguno(p, misNoQuiero.value),
-      preferida: tieneAlguno(p, misQuiero.value),
+      preferencia: posicionQuiero(p),
     }))
     .filter((p) => p.distancia <= radio)
     .filter((p) => !t || `${p.titulo} ${p.lugar} ${p.juegos.map((j) => j.nombre).join(' ')} ${p.categorias.join(' ')}`.toLowerCase().includes(t))
     .filter((p) => !desde || p.fecha >= desde)
     .filter((p) => !hasta || p.fecha <= hasta)
     .filter((p) => p.maximo >= minimo)
-    // Las partidas con juegos que no quieres van al final; y si marcas la casilla,
-    // primero las que tienen juegos a los que quieres jugar.
+    // Las partidas con juegos que no quieres van al final; después, primero las
+    // que tienen juegos de tu lista "quiero jugar" según su orden en esa lista.
     .sort((a, b) =>
       Number(a.noQuerido) - Number(b.noQuerido)
-      || (priorizarQuiero.value ? Number(b.preferida) - Number(a.preferida) : 0)
+      || (a.preferencia === b.preferencia ? 0 : a.preferencia - b.preferencia)
       || a.fecha.localeCompare(b.fecha)
       || a.distancia - b.distancia)
 })
@@ -404,10 +416,6 @@ onMounted(async () => {
           <label class="etiqueta" for="f-hasta">Hasta</label>
           <input id="f-hasta" v-model="estado.filtros.hasta" class="campo" type="date" />
         </div>
-        <label v-if="misJuegos.quieroJugar.length" class="flex items-center gap-2 text-sm sm:col-span-2">
-          <input v-model="priorizarQuiero" type="checkbox" class="accent-[var(--tono-acento)]" />
-          Muestra primero los juegos a los que quiero jugar
-        </label>
       </div>
     </div>
 
