@@ -250,7 +250,10 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
         <RouterLink to="/conectar" class="boton-principal inline-block">Conectar remoteStorage para apuntarte</RouterLink>
       </p>
       <p v-else-if="expulsado" class="mt-4 text-sm text-peligro">Te han echado de esta partida.</p>
-      <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
+      <p v-else-if="esAnfitrion" class="mt-4 flex flex-wrap items-center gap-3 text-sm text-tenue">
+        <span>Organizas tú esta partida.</span>
+        <RouterLink :to="`/editar/${p.id}`" class="boton-suave px-3 py-1.5 text-xs">Editar partida</RouterLink>
+      </p>
       <button
         v-else
         class="mt-4 w-full sm:w-auto"

@@ -9,8 +9,9 @@ import {
   registrarMiembroChat, leerMiembrosChat, nuevaEpocaChat, repartirClavesChat, pedirClavesChat,
   atenderSolicitudesChat, recogerBienvenidaChat, claveBase,
 } from '../chats.js'
-import { listarPublico } from '../publico.js'
-import { SERVIDOR_POR_DEFECTO, listar } from '../rs.js'
+import { listarPublico, leerPublicoJson } from '../publico.js'
+import { SERVIDOR_POR_DEFECTO, listar, escribirJson } from '../rs.js'
+import { claveUsuario } from '../partidas.js'
 
 const props = defineProps({
   partida: { type: Object, required: true },
@@ -38,6 +39,11 @@ const expulsando = ref('')
 const miembrosChat = ref([])
 let claves = {}
 let temporizador = null
+let temporizadorRapido = null
+let recargandoRapido = false
+let ultimoAviso = 0
+let avisoEscribiendo = false
+let pendienteAviso = null
 
 const nombresMiembros = computed(() => {
   const set = new Set([anfitrion.value, ...props.participantes.map((d) => String(d).toLowerCase()), ...miembrosChat.value])
@@ -46,6 +52,14 @@ const nombresMiembros = computed(() => {
 })
 
 const puedeEscribir = computed(() => !estoyFueraChat.value && Boolean(mi.value) && !cargando.value)
+
+const escribiendo = ref([])
+const textoEscribiendo = computed(() => {
+  const nombres = escribiendo.value.map((d) => jugadorDe(d)?.nombre || d.split('@')[0])
+  if (!nombres.length) return ''
+  if (nombres.length === 1) return `${nombres[0]} está escribiendo…`
+  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]} están escribiendo…`
+})
 
 function unionMiembros() {
   const set = new Set([anfitrion.value, ...props.participantes.map((d) => String(d).toLowerCase()), ...miembrosChat.value])
@@ -158,6 +172,7 @@ async function enviar() {
     if (!clave) throw new Error('Aún no tienes la clave de la época actual del chat. Espera un momento (se está pidiendo) o inténtalo de nuevo.')
     await enviarMensajeChat(id.value, t, epocaElegida, clave)
     texto.value = ''
+    await pararEscribiendo()
     await recargarMensajes()
   } catch (e) {
     error.value = e.message || 'No se ha podido enviar el mensaje.'
@@ -189,6 +204,81 @@ async function echarDelChat(direccion) {
   }
 }
 
+// ---- "Está escribiendo…" ----
+// Archivo efímero público por persona en el indexador:
+// public/playgamic/chats/<id>/escribiendo/<usuario>.json con "hasta" = ms.
+async function escribirEstadoEscribiendo(hasta) {
+  if (!id.value || !mi.value || estoyFueraChat.value) return
+  try {
+    await escribirJson('servidor', `public/playgamic/chats/${id.value}/escribiendo/${claveUsuario(mi.value)}.json`, {
+      v: 1, sala: id.value, autor: mi.value, hasta: Number(hasta) || 0,
+    })
+  } catch (e) { /* sin red: no pasa nada */ }
+}
+
+async function pararEscribiendo() {
+  if (pendienteAviso) {
+    clearTimeout(pendienteAviso)
+    pendienteAviso = null
+  }
+  if (!avisoEscribiendo) return
+  avisoEscribiendo = false
+  ultimoAviso = 0
+  await escribirEstadoEscribiendo(0)
+}
+
+function alEscribir() {
+  if (!puedeEscribir.value) return
+  if (!texto.value.trim()) {
+    pararEscribiendo()
+    return
+  }
+  const ahora = Date.now()
+  if (!avisoEscribiendo || ahora - ultimoAviso > 1500) {
+    avisoEscribiendo = true
+    ultimoAviso = ahora
+    escribirEstadoEscribiendo(ahora + 4000)
+  } else if (!pendienteAviso) {
+    pendienteAviso = setTimeout(() => {
+      pendienteAviso = null
+      if (texto.value.trim() && avisoEscribiendo) {
+        ultimoAviso = Date.now()
+        escribirEstadoEscribiendo(ultimoAviso + 4000)
+      }
+    }, 1000)
+  }
+}
+
+async function leerEscribiendo() {
+  if (!id.value || !mi.value) {
+    escribiendo.value = []
+    return
+  }
+  try {
+    const carpeta = `public/playgamic/chats/${id.value}/escribiendo`
+    const items = await listarPublico(almacenIndice(), carpeta)
+    const nombres = Object.keys(items).filter((n) => n.endsWith('.json'))
+    const ahora = Date.now()
+    const activos = []
+    await Promise.all(nombres.map(async (n) => {
+      try {
+        const doc = await leerPublicoJson(almacenIndice(), `${carpeta}/${n}`)
+        if (!doc || !doc.autor) return
+        const autor = String(doc.autor).toLowerCase()
+        if (autor === mi.value) return
+        if (Number(doc.hasta || 0) <= ahora) return
+        if (fueraChat.value.has(autor)) return
+        if (!nombresMiembros.value.includes(autor)) return
+        activos.push(autor)
+        await cargarJugador(autor)
+      } catch (e) { /* ilegible */ }
+    }))
+    escribiendo.value = [...new Set(activos)]
+  } catch (e) {
+    escribiendo.value = []
+  }
+}
+
 function hora(iso) {
   try {
     return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -207,10 +297,24 @@ onMounted(async () => {
     await atenderSolicitudesChat(id.value, new Set(nombresMiembros.value), new Set(fueraChat.value))
     await Promise.all([...new Set(mensajes.value.map((m) => m.autor))].map((d) => cargarJugador(d)))
   }, 5000)
+  // Novedades casi en tiempo real: mensajes y "está escribiendo…" cada ~1,8 s.
+  temporizadorRapido = setInterval(async () => {
+    if (document.visibilityState !== 'visible' || recargandoRapido) return
+    recargandoRapido = true
+    try {
+      await recargarMensajes()
+      await leerEscribiendo()
+    } finally {
+      recargandoRapido = false
+    }
+  }, 1800)
 })
 
 onBeforeUnmount(() => {
   if (temporizador) clearInterval(temporizador)
+  if (temporizadorRapido) clearInterval(temporizadorRapido)
+  if (pendienteAviso) clearTimeout(pendienteAviso)
+  if (avisoEscribiendo) escribirEstadoEscribiendo(0)
 })
 </script>
 
@@ -263,6 +367,8 @@ onBeforeUnmount(() => {
         </li>
       </ul>
 
+      <p v-if="escribiendo.length" class="mt-2 text-xs italic text-tenue" aria-live="polite">{{ textoEscribiendo }}</p>
+
       <template v-if="puedeEscribir">
         <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
         <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
@@ -274,6 +380,7 @@ onBeforeUnmount(() => {
             placeholder="Escribe en el chat…"
             maxlength="2000"
             autocomplete="off"
+            @input="alEscribir"
           />
           <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
             {{ enviando ? 'Enviando…' : 'Enviar' }}

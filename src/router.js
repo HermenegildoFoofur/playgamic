@@ -18,6 +18,7 @@ const router = createRouter({
     { path: '/', name: 'buscar', component: Buscar },
     { path: '/partida/:id', name: 'partida', component: Partida },
     { path: '/crear', name: 'crear', component: Crear },
+    { path: '/editar/:id', name: 'editar', component: Crear },
     { path: '/perfil', name: 'perfil', component: Perfil },
     { path: '/ajustes', name: 'ajustes', component: Ajustes },
     { path: '/conectar', name: 'conectar', component: Conectar },

@@ -1,15 +1,21 @@
 <script setup>
 import { onMounted, reactive, ref, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { rs } from '../rs.js'
-import { nuevoId, guardarPartida } from '../partidas.js'
-import { crearPrivada, rutaPrivada } from '../privadas.js'
+import { nuevoId, guardarPartida, partidas, cargarPartidas } from '../partidas.js'
+import { crearPrivada, rutaPrivada, privadas, cargarPrivadas, actualizarPrivada } from '../privadas.js'
 import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { leerJuegos, guardarJuegos } from '../publico.js'
 import { leerUbicaciones, guardarUbicaciones, claveLugar, nuevoIdUbicacion } from '../ubicaciones.js'
 
 const router = useRouter()
+const route = useRoute()
+const editandoId = computed(() => String(route.params.id || ''))
+const esEdicion = computed(() => Boolean(editandoId.value))
+const partidaOriginal = ref(null)
+const esPrivadaOriginal = ref(false)
+const cargandoPartida = ref(false)
 
 const categorias = ['Familiar', 'Fiesta', 'Estrategia', 'Cooperativo', 'Rol', 'Abstracto']
 
@@ -245,6 +251,51 @@ function elegirLugar(r) {
   lugar.error = ''
 }
 
+async function cargarParaEditar() {
+  if (!esEdicion.value) return
+  cargandoPartida.value = true
+  error.value = ''
+  try {
+    const id = editandoId.value
+    const mi = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
+    let original = null
+    await cargarPartidas()
+    const pub = partidas.find((p) => p.id === id)
+    if (pub && String(pub.autor || '').toLowerCase() === mi) {
+      original = pub
+      esPrivadaOriginal.value = false
+    }
+    if (!original) {
+      try { await cargarPrivadas() } catch (e) { /* sin privadas */ }
+      const priv = privadas.find((p) => p.id === id)
+      if (priv && String(priv.anfitrion || '').toLowerCase() === mi) {
+        original = priv
+        esPrivadaOriginal.value = true
+      }
+    }
+    if (!original) throw new Error('No puedes editar esta partida: solo quien la organiza puede hacerlo.')
+    partidaOriginal.value = original
+    form.titulo = original.titulo || ''
+    form.fecha = original.fecha || ''
+    form.hora = original.hora || ''
+    form.juegos = (original.juegos || []).map((j) => ({ id: j.id, nombre: j.nombre }))
+    form.categorias = [...(original.categorias || [])]
+    form.minimo = Number(original.minimo) || 2
+    form.maximo = Number(original.maximo) || 6
+    form.notas = original.notas || ''
+    form.privada = Boolean(esPrivadaOriginal.value)
+    lugar.elegido = {
+      corto: original.lugar || '', nombre: original.lugar || '',
+      lat: Number(original.lat) || 0, lng: Number(original.lng) || 0,
+    }
+    tituloAutomatico.value = form.juegos.map((j) => j.nombre).join(' + ')
+  } catch (e) {
+    error.value = e.message || 'No se ha podido cargar la partida.'
+  } finally {
+    cargandoPartida.value = false
+  }
+}
+
 async function crear() {
   if (guardando.value) return
   error.value = ''
@@ -261,10 +312,8 @@ async function crear() {
     return
   }
   guardando.value = true
-  const id = nuevoId()
   try {
-    const partida = {
-      id,
+    const datos = {
       titulo: form.titulo.trim(),
       fecha: form.fecha,
       hora: form.hora,
@@ -276,7 +325,6 @@ async function crear() {
       minimo: form.minimo,
       maximo: form.maximo,
       notas: form.notas.trim(),
-      creada: new Date().toISOString(),
     }
     // El sitio queda en el historial privado para reutilizarlo en otras partidas.
     try {
@@ -286,6 +334,19 @@ async function crear() {
         await guardarUbicaciones(sitios.value)
       }
     } catch (e) { /* el historial no debe impedir publicar */ }
+    if (esEdicion.value) {
+      const original = partidaOriginal.value
+      if (esPrivadaOriginal.value) {
+        await actualizarPrivada(original.id, datos)
+        router.push(rutaPrivada(original.id, original.anfitrion))
+      } else {
+        await guardarPartida({ ...original, ...datos, id: original.id, autor: original.autor })
+        router.push(`/partida/${original.id}`)
+      }
+      return
+    }
+    const id = nuevoId()
+    const partida = { id, ...datos, creada: new Date().toISOString() }
     if (form.privada) {
       const item = await crearPrivada(partida)
       router.push(rutaPrivada(item.id, item.anfitrion))
@@ -294,24 +355,27 @@ async function crear() {
       router.push(`/partida/${id}`)
     }
   } catch (e) {
-    error.value = `No se ha podido publicar la partida: ${e.message || 'error desconocido'}.`
+    error.value = `No se ha podido ${esEdicion.value ? 'guardar' : 'publicar'} la partida: ${e.message || 'error desconocido'}.`
   } finally {
     guardando.value = false
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   cargarListas()
   cargarCredencial()
   cargarSitios()
+  await cargarParaEditar()
 })
 </script>
 
 <template>
   <section class="caja">
-    <h1 class="text-xl font-bold">Crear una partida</h1>
+    <h1 class="text-xl font-bold">{{ esEdicion ? 'Editar partida' : 'Crear una partida' }}</h1>
 
-    <form class="mt-4 pila-ancha" @submit.prevent="crear">
+    <p v-if="cargandoPartida" class="mt-3 text-sm text-tenue">Cargando la partida…</p>
+    <p v-else-if="esEdicion && !partidaOriginal" class="mt-3 text-sm text-peligro">{{ error }}</p>
+    <form v-if="!cargandoPartida && (!esEdicion || partidaOriginal)" class="mt-4 pila-ancha" @submit.prevent="crear">
       <div>
         <label class="etiqueta" for="c-juego">Juegos</label>
         <div class="flex flex-wrap gap-3">
@@ -495,7 +559,7 @@ onMounted(() => {
         <textarea id="c-notas" v-model="form.notas" class="campo" rows="3" placeholder="Nivel, si explicáis reglas, qué traer…"></textarea>
       </div>
 
-      <label class="flex items-start gap-2 text-sm">
+      <label v-if="!esEdicion" class="flex items-start gap-2 text-sm">
         <input v-model="form.privada" type="checkbox" class="mt-1 accent-[var(--tono-acento)]" />
         <span>
           <strong>Partida privada</strong>: solo entra quien tenga el enlace con su clave o una invitación. No sale
@@ -506,7 +570,7 @@ onMounted(() => {
       <p v-if="error" class="text-sm text-peligro">{{ error }}</p>
 
       <button class="boton-principal w-full sm:w-auto" type="submit" :disabled="guardando">
-        {{ guardando ? 'Publicando…' : 'Publicar partida' }}
+        {{ guardando ? (esEdicion ? 'Guardando…' : 'Publicando…') : (esEdicion ? 'Guardar cambios' : 'Publicar partida') }}
       </button>
     </form>
   </section>

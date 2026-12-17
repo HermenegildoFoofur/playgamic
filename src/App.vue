@@ -91,7 +91,7 @@ const secciones = [
     </main>
 
     <footer class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-8 text-xs text-tenue">
-      <span>Playgamic v0.20.3 Beta · software libre (AGPL-3.0)</span>
+      <span>Playgamic v0.21.0 Beta · software libre (AGPL-3.0)</span>
       <span aria-hidden="true">·</span>
       <a
         class="boton-enlace"
