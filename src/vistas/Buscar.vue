@@ -1,5 +1,6 @@
 <script setup>
 import imgCrear from '../assets/crear-partida.svg'
+import imgBuscar from '../assets/buscar-partida.svg'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
@@ -407,7 +408,9 @@ onMounted(async () => {
     </section>
 
     <!-- Búsqueda de otras partidas -->
-    <div data-caja-buscar class="caja scroll-mt-20">
+    <div data-caja-buscar class="caja buscador-card scroll-mt-20">
+      <img :src="imgBuscar" alt="" aria-hidden="true" class="buscador-fondo" />
+      <span class="buscador-velo" aria-hidden="true"></span>
       <h1 class="text-xl font-bold">Buscar partidas</h1>
       <p class="ayuda mt-1">
         Buscando desde <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>.

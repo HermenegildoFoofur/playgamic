@@ -590,3 +590,39 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .boton-emoji:hover { opacity: 0.75; transform: scale(1.06); }
 .boton-telegram { color: #229ED9; }
 .boton-whatsapp { color: #25D366; }
+
+/* Card de búsqueda con el aire del botón Buscar Partida, pero Más sutil para leer el formulario. */
+.buscador-card { position: relative; overflow: hidden; }
+.buscador-fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.26;
+  pointer-events: none;
+}
+.buscador-velo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tono-superficie) 90%, transparent) 0%,
+    color-mix(in srgb, var(--tono-superficie) 80%, transparent) 55%,
+    color-mix(in srgb, var(--tono-superficie) 90%, transparent) 100%
+  );
+}
+:root[data-theme="dark"] .buscador-fondo { opacity: 0.32; }
+:root[data-theme="dark"] .buscador-velo {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tono-superficie) 88%, transparent) 0%,
+    color-mix(in srgb, var(--tono-superficie) 76%, transparent) 55%,
+    color-mix(in srgb, var(--tono-superficie) 88%, transparent) 100%
+  );
+}
+.buscador-card > :not(.buscador-fondo):not(.buscador-velo) {
+  position: relative;
+  z-index: 1;
+}
