@@ -60,7 +60,16 @@ async function enviar() {
 async function siguienteCuadro() {
   await nextTick()
   const el = lista.value
-  if (el && alFinal.value) el.scrollTop = el.scrollHeight
+  if (!el) return
+  const buscado = String(ruta.query.mensaje || '')
+  if (buscado) {
+    const nodo = document.getElementById(`dm-${buscado}`)
+    if (nodo) {
+      nodo.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+  }
+  if (alFinal.value) el.scrollTop = el.scrollHeight
 }
 
 function alDesplazar() {
@@ -123,8 +132,9 @@ onBeforeUnmount(() => {
             <li
               v-for="(m, i) in mensajes"
               :key="i"
+              :id="`dm-${m.enviado}`"
               class="flex"
-              :class="m.mio ? 'justify-end' : 'justify-start'"
+              :class="[m.mio ? 'justify-end' : 'justify-start', ruta.query.mensaje && ruta.query.mensaje === m.enviado ? 'rounded-xl bg-acento/10 p-1 ring-1 ring-acento/50' : '']"
             >
               <div
                 class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"

@@ -127,8 +127,8 @@ async function mostrarNotificacion(titulo, cuerpo, ruta, clave) {
   const base = import.meta.env.BASE_URL || '/'
   const opciones = {
     body: cuerpo,
-    icon: `${base}icono-192.png`,
-    badge: `${base}icono-192.png`,
+    icon: `${base}notificacion.png`,
+    badge: `${base}notificacion.png`,
     tag: clave,
     data: { ruta },
   }
@@ -284,7 +284,7 @@ export async function revisarAvisos() {
         let contactoNuevo = false
         if (!contactos[otro]) { contactos[otro] = true; contactoNuevo = true }
         try { await cargarJugador(otro) } catch (e) { /* nada */ }
-        const ruta = rutaMensaje(otro)
+        const ruta = `${rutaMensaje(otro)}?mensaje=${encodeURIComponent(String(ultimo.enviado || ''))}`
         const entrada = {
           tipo: 'dm',
           clave: `dm:${otro}`,
@@ -349,7 +349,7 @@ export async function revisarAvisos() {
         try { await cargarJugador(autor) } catch (e) { /* nada */ }
         const titulo = String(info?.titulo || 'Partida')
         const rutaBase = String(info?.ruta || `/partida/${partidaId}`)
-        const ruta = `${rutaBase}${rutaBase.includes('?') ? '&' : '?'}chat=1`
+        const ruta = `${rutaBase}${rutaBase.includes('?') ? '&' : '?'}chat=1&mensaje=${encodeURIComponent(String(ultimo.id || ultimo.enviado || ''))}`
         const entrada = {
           tipo: 'chat',
           clave: `chat:${partidaId}`,

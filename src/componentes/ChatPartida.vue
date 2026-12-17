@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { rs } from '../rs.js'
 import { rs as _rs } from '../rs.js'
@@ -128,7 +128,16 @@ async function recargarMensajes() {
 async function siguienteCuadro() {
   await nextTick()
   const el = lista.value
-  if (el && alFinal.value) el.scrollTop = el.scrollHeight
+  if (!el) return
+  const buscado = String(route.query.mensaje || '')
+  if (buscado) {
+    const nodo = document.getElementById(`msg-${buscado}`)
+    if (nodo) {
+      nodo.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
+    }
+  }
+  if (alFinal.value) el.scrollTop = el.scrollHeight
 }
 
 function alDesplazar() {
@@ -396,8 +405,18 @@ onMounted(async () => {
     if (document.visibilityState !== 'visible') return
     leerEscribiendo()
   }, 700)
-  if (route.query.chat) {
-    setTimeout(() => raiz.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250)
+  if (route.query.chat || route.query.mensaje) {
+    setTimeout(() => {
+      raiz.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      siguienteCuadro()
+    }, 250)
+  }
+})
+
+watch(() => route.query.mensaje, async () => {
+  if (route.query.mensaje) {
+    raiz.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    await siguienteCuadro()
   }
 })
 
@@ -470,7 +489,13 @@ onBeforeUnmount(() => {
       <div ref="lista" class="chat-mensajes mt-3" @scroll="alDesplazar">
         <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes.</p>
         <ul v-else class="pila">
-          <li v-for="m in mensajes" :key="m.id" class="flex gap-2" :class="m.autor === mi ? 'flex-row-reverse' : ''">
+          <li
+            v-for="m in mensajes"
+            :key="m.id"
+            :id="`msg-${m.id}`"
+            class="flex gap-2 rounded-xl transition"
+            :class="[m.autor === mi ? 'flex-row-reverse' : '', route.query.mensaje && route.query.mensaje === m.id ? 'bg-acento/10 p-1.5 ring-1 ring-acento/50' : '']"
+          >
             <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
             <div class="max-w-[80%]">
               <p class="text-[0.65rem] text-tenue">

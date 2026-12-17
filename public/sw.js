@@ -1,6 +1,6 @@
 // Service worker de Playgamic: app shell offline y carga rápida.
 // No toca otras origins (remoteStorage, OSM, BGG) ni peticiones que no sean GET.
-const VERSION = 'playgamic-v2'
+const VERSION = 'playgamic-v3'
 const BASE = new URL('./', self.registration.scope).pathname // '/playgamic/' o '/'
 const SHELL = [
   BASE,
@@ -9,6 +9,7 @@ const SHELL = [
   BASE + 'icono-192.png',
   BASE + 'icono-512.png',
   BASE + 'apple-touch-icon.png',
+  BASE + 'notificacion.png',
   BASE + 'favicon.svg',
 ]
 
