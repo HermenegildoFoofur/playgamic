@@ -11,6 +11,8 @@ export default {
     'buscar.enLaBusqueda': 'En la búsqueda ✓',
     'buscar.anadirJuego': '+ Añadir a la búsqueda',
     'buscar.categorias': 'Categorías',
+    'crear.cambioAPrivada': 'Al guardar pasará a ser privada: saldrá del índice público y solo se abrirá con su enlace privado.',
+    'crear.cambioAPublica': 'Al guardar pasará a ser pública: aparecerá en la búsqueda y se abrirá sin enlace privado.',
     'i18n.elegirTitulo': 'Elige tu idioma',
     'i18n.elegirTexto': 'Hemos elegido el idioma de tu navegador. ¿Qué idioma quieres usar?',
     'i18n.continuar': 'Continuar',

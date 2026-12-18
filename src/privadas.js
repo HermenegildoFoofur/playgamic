@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { rs, listar, leerJson, escribirJson, borrar } from './rs.js'
+import { rs, listar, listarEntradas, leerJson, escribirJson, borrar } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import {
   asegurarIdentidad, cifrarJson, descifrarJson, cifrarParaConFirma, descifrarSobre, b64url, deB64url, huella,
@@ -352,4 +352,22 @@ export async function actualizarPrivada(partidaId, cambios) {
   if (i >= 0) privadas.splice(i, 1, item)
   else privadas.push(item)
   return item
+}
+
+// Limpia los restos locales de una partida privada que pasa a pública.
+async function borrarCarpetaUsuario(ruta) {
+  let entradas
+  try { entradas = await listarEntradas('usuario', ruta) } catch (e) { return }
+  for (const f of entradas.archivos) { try { await borrar('usuario', `${ruta}/${f}`) } catch (e) { /* nada */ } }
+  for (const c of entradas.carpetas) await borrarCarpetaUsuario(`${ruta}/${c}`)
+}
+
+export async function olvidarPrivadaConvertida(partidaId) {
+  try { await borrar('usuario', `${DOCS}/${partidaId}.json`) } catch (e) { /* nada */ }
+  await borrarCarpetaUsuario(`${DOCS}/${partidaId}`)
+  try { await borrar('usuario', `${MIS_CLAVES}/${partidaId}.json`) } catch (e) { /* nada */ }
+  try { await borrar('servidor', `${MIEMBROS}/${partidaId}`) } catch (e) { /* nada */ }
+  claves.delete(partidaId)
+  const i = privadas.findIndex((x) => x.id === partidaId)
+  if (i >= 0) privadas.splice(i, 1)
 }

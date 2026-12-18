@@ -6,6 +6,8 @@ export default { idioma: 'en', mensajes: {
   'buscar.enLaBusqueda': 'In search ✓',
   'buscar.anadirJuego': '+ Add to search',
   'buscar.categorias': 'Categories',
+  'crear.cambioAPrivada': 'When saved it will become private: it will leave the public index and only open with its private link.',
+  'crear.cambioAPublica': 'When saved it will become public: it will appear in search and open without a private link.',
   'Idioma': 'Language',
   'Elige el idioma de la interfaz.': 'Choose the interface language.',
   'Hoy': 'Today',

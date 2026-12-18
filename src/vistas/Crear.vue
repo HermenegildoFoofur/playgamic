@@ -3,8 +3,8 @@ import { onMounted, reactive, ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs } from '../rs.js'
-import { nuevoId, guardarPartida, partidas, cargarPartidas } from '../partidas.js'
-import { crearPrivada, rutaPrivada, privadas, cargarPrivadas, actualizarPrivada } from '../privadas.js'
+import { nuevoId, guardarPartida, borrarPartida, partidas, cargarPartidas } from '../partidas.js'
+import { crearPrivada, rutaPrivada, privadas, cargarPrivadas, actualizarPrivada, olvidarPrivadaConvertida } from '../privadas.js'
 import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { leerJuegos, guardarJuegos } from '../publico.js'
@@ -363,11 +363,22 @@ async function crear() {
     } catch (e) { /* el historial no debe impedir publicar */ }
     if (esEdicion.value) {
       const original = partidaOriginal.value
-      if (esPrivadaOriginal.value) {
+      const mi = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
+      if (esPrivadaOriginal.value && form.privada) {
         await actualizarPrivada(original.id, datos)
         router.push(rutaPrivada(original.id, original.anfitrion))
-      } else {
+      } else if (!esPrivadaOriginal.value && !form.privada) {
         await guardarPartida({ ...original, ...datos, id: original.id, autor: original.autor })
+        router.push(`/partida/${original.id}`)
+      } else if (!esPrivadaOriginal.value && form.privada) {
+        // Pública → privada: se cifra y se quita del índice público.
+        const item = await crearPrivada({ ...datos, id: original.id, creada: original.creada || new Date().toISOString() })
+        await borrarPartida(original.id)
+        router.push(rutaPrivada(item.id, item.anfitrion))
+      } else {
+        // Privada → pública: se publica y se limpian los restos cifrados.
+        await guardarPartida({ ...datos, id: original.id, autor: mi, creada: original.creada || new Date().toISOString() })
+        await olvidarPrivadaConvertida(original.id)
         router.push(`/partida/${original.id}`)
       }
       return
@@ -706,10 +717,13 @@ onMounted(async () => {
         <textarea id="c-notas" v-model="form.notas" class="campo" rows="3" :placeholder="$t('Nivel, si explicáis reglas, qué traer…')"></textarea>
       </div>
 
-      <label v-if="!esEdicion" class="flex items-start gap-2 text-sm">
+      <label class="flex items-start gap-2 text-sm">
         <input v-model="form.privada" type="checkbox" class="mt-1 accent-[var(--tono-acento)]" />
         <span>
           <strong>{{ $t('Partida privada') }}</strong>{{ $t('crear.privadaDetalle') }}
+          <span v-if="esEdicion && form.privada !== esPrivadaOriginal" class="mt-1 block text-xs text-tenue">
+            {{ form.privada ? $t('crear.cambioAPrivada') : $t('crear.cambioAPublica') }}
+          </span>
         </span>
       </label>
 
