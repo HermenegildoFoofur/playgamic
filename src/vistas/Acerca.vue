@@ -31,13 +31,13 @@
         <a
           href="https://github.com/HermenegildoFoofur/playgamic/issues"
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           class="boton-principal"
         ><i class="fa-brands fa-github" aria-hidden="true"></i> Sugerencias y mejoras en GitHub</a>
         <a
           href="https://github.com/HermenegildoFoofur/playgamic"
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           class="boton-suave"
         ><i class="fa-solid fa-code" aria-hidden="true"></i> Código fuente</a>
       </div>
