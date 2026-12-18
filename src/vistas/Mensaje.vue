@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="pila-ancha">
-    <RouterLink :to="rutaPerfil(direccion)" class="boton-enlace inline-flex items-center gap-1.5 text-sm"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al perfil</RouterLink>
+    <RouterLink :to="rutaPerfil(direccion)" class="boton-enlace inline-flex items-center gap-1.5 text-sm"><i class="fa-solid fa-caret-left" aria-hidden="true"></i> Volver al perfil</RouterLink>
 
     <article class="caja">
       <div class="flex items-center gap-3">
