@@ -25,6 +25,7 @@ export default {
     'comunidad.sugAmigosVarios': '{n} amigos en común: {lista}',
     'comunidad.sugSiguiendoUno': '1 persona que seguís en común: {lista}',
     'comunidad.sugSiguiendoVarios': '{n} personas que seguís en común: {lista}',
+    'comunidad.sugCerca': 'Vive cerca de ti: {ciudad}',
     'Mensaje de {nombre}': 'Mensaje de {nombre}',
     '{nombre} en {titulo}': '{nombre} en {titulo}',
     'i18n.elegirTitulo': 'Elige tu idioma',

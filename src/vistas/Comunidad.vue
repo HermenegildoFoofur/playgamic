@@ -140,9 +140,10 @@ async function cargarSugeridos() {
         const suSeg = new Set(seg.map((x) => x.direccion))
         const amigosComunes = [...suSeg].filter((x) => suSig.has(x) && misAmigos.has(x) && x !== mi.value)
         const siguiendoComun = [...suSig].filter((x) => yoFollowing.has(x) && x !== mi.value)
-        if (!comunes.length && !amigosComunes.length && !siguiendoComun.length) return
+        const viveCerca = Boolean(c.misma)
+        if (!comunes.length && !amigosComunes.length && !siguiendoComun.length && !viveCerca) return
         const bonus = comunes.reduce((n, g) => n + Math.max(0, 10 - g.yo) + Math.max(0, 10 - g.tu), 0)
-        const puntuacion = comunes.length * 20 + bonus + amigosComunes.length * 12 + siguiendoComun.length * 5
+        const puntuacion = comunes.length * 20 + bonus + amigosComunes.length * 12 + siguiendoComun.length * 5 + (viveCerca ? 8 : 0)
         lista.push({
           direccion: d,
           nombre: c.nombre || jugadorDe(d)?.nombre || d.split('@')[0],
@@ -154,6 +155,7 @@ async function cargarSugeridos() {
           totalAmigosComunes: amigosComunes.length,
           siguiendoComun: siguiendoComun.slice(0, 4),
           totalSiguiendoComun: siguiendoComun.length,
+          viveCerca,
           puntuacion,
         })
       } catch (e) { /* candidato ilegible */ }
@@ -394,6 +396,10 @@ onBeforeUnmount(() => {
                   <li v-if="s.totalSiguiendoComun" class="flex gap-2">
                     <i class="fa-solid fa-user-plus mt-1 shrink-0 text-xs text-acento" aria-hidden="true"></i>
                     <span class="min-w-0 break-words">{{ s.totalSiguiendoComun === 1 ? $t('comunidad.sugSiguiendoUno', { lista: s.siguiendoComun.map(nombreDe).join(', ') }) : $t('comunidad.sugSiguiendoVarios', { n: s.totalSiguiendoComun, lista: s.siguiendoComun.map(nombreDe).join(', ') }) }}</span>
+                  </li>
+                  <li v-if="s.viveCerca" class="flex gap-2">
+                    <i class="fa-solid fa-location-dot mt-1 shrink-0 text-xs text-acento" aria-hidden="true"></i>
+                    <span class="min-w-0 break-words">{{ $t('comunidad.sugCerca', { ciudad: s.ciudad }) }}</span>
                   </li>
                 </ul>
                 <div class="mt-auto flex gap-2 pt-3">

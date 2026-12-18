@@ -29,6 +29,7 @@ export default { idioma: 'en', mensajes: {
   'comunidad.sugAmigosVarios': '{n} mutual friends in common: {lista}',
   'comunidad.sugSiguiendoUno': '1 person you both follow: {lista}',
   'comunidad.sugSiguiendoVarios': '{n} people you both follow: {lista}',
+  'comunidad.sugCerca': 'Lives near you: {ciudad}',
   'Desplazar sugerencias a la izquierda': 'Scroll suggestions left',
   'Desplazar sugerencias a la derecha': 'Scroll suggestions right',
   'Pide al creador que te dé permiso para ver la partida.': 'Ask the creator for permission to view the game.',
