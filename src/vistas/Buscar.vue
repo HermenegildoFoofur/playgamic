@@ -351,7 +351,7 @@ onMounted(async () => {
       <span class="sr-only">Cargando…</span>
       <div class="esqueleto h-7 w-40"></div>
       <div class="slide-x -mx-1 flex gap-4 overflow-hidden px-1 pb-2">
-        <div class="flex w-[85%] shrink-0 sm:w-80"><TarjetaEsqueleto /></div>
+        <div class="flex w-[17.5rem] max-w-[85vw] shrink-0"><TarjetaEsqueleto /></div>
       </div>
     </section>
     <section v-else-if="haySlide" class="pila">
@@ -360,7 +360,7 @@ onMounted(async () => {
         <div
           v-for="item in misPartidas"
           :key="item.key"
-          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
+          class="flex w-[17.5rem] max-w-[85vw] shrink-0 snap-start"
         >
           <TarjetaPartida
             :p="item.p"
@@ -375,7 +375,7 @@ onMounted(async () => {
         <div
           v-for="inv in invitaciones"
           :key="inv.ruta"
-          class="flex shrink-0 snap-start" :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
+          class="flex w-[17.5rem] max-w-[85vw] shrink-0 snap-start"
         >
           <article class="caja tarjeta-partida flex h-full w-full flex-col border-acento/50">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
@@ -409,8 +409,7 @@ onMounted(async () => {
           </article>
         </div>
         <div
-          class="flex shrink-0 snap-start"
-          :class="(misPartidas.length + invitaciones.length) === 0 ? 'w-full sm:w-96' : 'w-[85%] sm:w-80'"
+          class="flex w-[17.5rem] max-w-[85vw] shrink-0 snap-start"
         >
           <RouterLink
             to="/crear"
