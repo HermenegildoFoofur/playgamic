@@ -393,8 +393,15 @@ onMounted(async () => {
     </section>
     <section v-else-if="haySlide" class="pila">
       <h2 class="text-lg font-bold">Mis partidas</h2>
-      <div class="relative">
-        <div ref="slideRef" class="slide-x -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2" @scroll="actualizarFlechas">
+      <div class="slide-marco flex items-center gap-2 px-0.5 sm:px-1">
+        <button
+          type="button"
+          class="flecha-slide"
+          aria-label="Desplazar partidas a la izquierda"
+          :disabled="!puedeIzq"
+          @click="moverSlide(-1)"
+        ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <div ref="slideRef" class="slide-x flex min-w-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2" @scroll="actualizarFlechas">
         <div
           v-for="item in misPartidas"
           :key="item.key"
@@ -464,17 +471,9 @@ onMounted(async () => {
             </span>
           </RouterLink>
         </div>
-        </div>
         <button
           type="button"
-          class="flecha-slide left-1"
-          aria-label="Desplazar partidas a la izquierda"
-          :disabled="!puedeIzq"
-          @click="moverSlide(-1)"
-        ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-        <button
-          type="button"
-          class="flecha-slide right-1"
+          class="flecha-slide"
           aria-label="Desplazar partidas a la derecha"
           :disabled="!puedeDer"
           @click="moverSlide(1)"
