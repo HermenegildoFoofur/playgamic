@@ -701,7 +701,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
   top: 0;
   bottom: 0;
   width: var(--slide-carril);
-  z-index: 10;
+  z-index: 5;
   pointer-events: none;
 }
 .slide-marco::before {
@@ -726,7 +726,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 20;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   justify-content: center;
