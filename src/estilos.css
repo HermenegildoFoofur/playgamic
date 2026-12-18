@@ -669,9 +669,15 @@ details.caja + details.caja { margin-top: 1.15rem; }
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 .boton-dia:hover { border-color: var(--tono-acento); }
+.boton-dia:focus,
+.boton-dia:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .boton-dia.activo {
   border-color: var(--tono-acento);
-  background-color: color-mix(in srgb, var(--tono-acento) 14%, transparent);
-  color: var(--tono-acento);
-  font-weight: 600;
+  background-color: var(--tono-acento);
+  color: #ffffff;
+  font-weight: 700;
 }
+.boton-dia.activo:hover { background-color: var(--tono-acento); }
