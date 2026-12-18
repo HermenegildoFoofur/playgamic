@@ -13,10 +13,11 @@ import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refre
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
+import { red } from './red.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.77'
+const version = '0.29.78'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -137,6 +138,17 @@ onMounted(() => {
 
 <template>
   <div class="flex min-h-screen flex-col" style="min-height: 100dvh">
+    <div
+      v-if="red.visible"
+      class="pointer-events-none fixed inset-x-0 top-3 z-[140] flex justify-center px-4"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="flex items-center gap-2 rounded-full border border-borde bg-superficie px-3 py-1.5 text-xs font-semibold text-texto shadow-lg">
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        {{ $t('Cargando datos…') }}
+      </span>
+    </div>
     <div
       v-if="pasoIdioma"
       class="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4"

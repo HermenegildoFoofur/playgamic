@@ -3,6 +3,7 @@
 // mientras se escribe: por eso se busca solo cuando la persona pulsa o envía.
 
 import { t } from './i18n.js'
+import { fetchConEstado } from './red.js'
 
 const URL_NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 
@@ -29,7 +30,7 @@ export async function buscarLugares(texto) {
 
   let res
   try {
-    res = await fetch(url, { headers: { Accept: 'application/json' } })
+    res = await fetchConEstado(url, { headers: { Accept: 'application/json' } })
   } catch (e) {
     throw new Error(t('No se ha podido contactar con OpenStreetMap.'))
   }
