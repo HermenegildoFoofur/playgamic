@@ -202,6 +202,9 @@ onMounted(async () => {
       :ruta="`/partida/${p.id}`"
       :titulo="`${p.titulo} — Playgamic`"
       :texto="$t('compartir.texto', { fecha: formatearFecha(p.fecha), hora: p.hora, lugar: p.lugar })"
+      :fecha="p.fecha"
+      :hora="p.hora"
+      :lugar="p.lugar"
     />
     <article
       class="caja tarjeta-partida"

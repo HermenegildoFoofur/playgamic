@@ -273,6 +273,9 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       :fragmento="`k=${claveParaCompartir}`"
       :titulo="`${p.titulo} — Playgamic`"
       :texto="$t('compartir.texto', { fecha: formatearFecha(p.fecha), hora: p.hora, lugar: p.lugar })"
+      :fecha="p.fecha"
+      :hora="p.hora"
+      :lugar="p.lugar"
     />
     <article
       class="caja tarjeta-partida"

@@ -15,6 +15,7 @@ export default { idioma: 'en', mensajes: {
   'partida.invitacionEnviada': 'Invitation sent to {nombre}.',
   'Invitado': 'Invited',
   'Conectar': 'Connect',
+  'Añadir a Google Calendar': 'Add to Google Calendar',
   'Conectando…': 'Connecting…',
   'El permiso se pidió en otro navegador o ha caducado. Vuelve a pulsar Conectar aquí.': 'Permission was requested in another browser or has expired. Press Connect again here.',
   'Aceptar invitación': 'Accept invitation',

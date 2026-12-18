@@ -9,6 +9,9 @@ const props = defineProps({
   titulo: { type: String, default: 'Playgamic' },
   texto: { type: String, default: '' },
   fragmento: { type: String, default: '' },
+  fecha: { type: String, default: '' },
+  hora: { type: String, default: '' },
+  lugar: { type: String, default: '' },
 })
 
 const aviso = ref('')
@@ -26,6 +29,29 @@ const enTelegram = computed(
 const enWhatsapp = computed(
   () => `https://wa.me/?text=${encodeURIComponent(`${props.texto ? props.texto + ' ' : ''}${url.value}`)}`
 )
+function formatoCalendario(d) {
+  const p2 = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`
+}
+
+const enGoogleCalendar = computed(() => {
+  if (!props.fecha || !/^\d{4}-\d{2}-\d{2}$/.test(props.fecha)) return ''
+  const [y, m, d] = props.fecha.split('-').map(Number)
+  const hm = /^(\d{1,2}):(\d{2})/.exec(props.hora || '')
+  const hh = hm ? Number(hm[1]) : 18
+  const mm = hm ? Number(hm[2]) : 0
+  const inicio = new Date(y, m - 1, d, hh, mm, 0, 0)
+  const fin = new Date(inicio.getTime() + 2 * 60 * 60 * 1000)
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: props.titulo || 'Playgamic',
+    dates: `${formatoCalendario(inicio)}/${formatoCalendario(fin)}`,
+    details: `${props.texto ? `${props.texto}\n\n` : ''}${url.value}`,
+    location: props.lugar || '',
+    ctz: 'Europe/Madrid',
+  })
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+})
 
 function mostrarAviso(t) {
   aviso.value = t
@@ -70,6 +96,15 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
       :title="$t('Copiar enlace')"
       @click="copiar"
     ><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+    <a
+      v-if="enGoogleCalendar"
+      class="boton-emoji"
+      :href="enGoogleCalendar"
+      target="_blank"
+      rel="noopener noreferrer"
+      :aria-label="$t('Añadir a Google Calendar')"
+      :title="$t('Añadir a Google Calendar')"
+    ><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i></a>
     <a
       class="boton-emoji boton-telegram"
       :href="enTelegram"
