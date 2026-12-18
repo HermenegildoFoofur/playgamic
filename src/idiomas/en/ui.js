@@ -1,6 +1,11 @@
 export default { idioma: 'en', mensajes: {
   'tusPartidas': 'Your games',
   'Partidas': 'Games',
+  'partidasResultados': 'Games: {n}',
+  'buscar.conJuegos': 'Search with:',
+  'buscar.enLaBusqueda': 'In search ✓',
+  'buscar.anadirJuego': '+ Add to search',
+  'buscar.categorias': 'Categories',
   'Idioma': 'Language',
   'Elige el idioma de la interfaz.': 'Choose the interface language.',
   'Hoy': 'Today',

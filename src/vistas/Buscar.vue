@@ -6,6 +6,8 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha, fechaConEtiqueta } from '../estado.js'
 import { leerJuegos } from '../publico.js'
+import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
+import { CATEGORIAS } from '../categorias.js'
 import { partidas, partidasEstado, cargarPartidas, cargarApuntes, participantesDe, claveUsuario } from '../partidas.js'
 import { rs, configurado, leerJson } from '../rs.js'
 import {
@@ -160,6 +162,109 @@ async function cargarMisJuegos() {
   } catch (e) { /* si falla, se busca sin filtrar por juegos */ }
 }
 
+const juegosFiltro = ref([])
+const consultaJuego = ref('')
+const resultadosJuego = ref([])
+const resumenJuego = ref('')
+const buscandoJuego = ref(false)
+const buscadoJuego = ref(false)
+const errorJuego = ref('')
+const categoriasFiltro = ref([])
+
+function normalizarTexto(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+function misJuegosUnicos() {
+  const mapa = new Map()
+  for (const lista of [misJuegos.tengo, misJuegos.quieroJugar, misJuegos.noQuieroJugar]) {
+    for (const j of lista) {
+      const previo = mapa.get(j.id)
+      if (!previo || (j.prioridad || 0) > (previo.prioridad || 0)) {
+        mapa.set(j.id, { id: j.id, nombre: j.nombre, prioridad: j.prioridad || 0 })
+      }
+    }
+  }
+  return [...mapa.values()]
+}
+
+const sugerenciasJuego = computed(() => {
+  const q = normalizarTexto(consultaJuego.value)
+  if (!q) return []
+  return misJuegosUnicos()
+    .filter((j) => normalizarTexto(j.nombre).includes(q))
+    .sort((a, b) => (b.prioridad || 0) - (a.prioridad || 0))
+    .slice(0, 8)
+})
+
+watch(consultaJuego, () => {
+  if (buscadoJuego.value) {
+    buscadoJuego.value = false
+    resultadosJuego.value = []
+    resumenJuego.value = ''
+    errorJuego.value = ''
+  }
+})
+
+function seleccionadoJuego(id) {
+  return juegosFiltro.value.some((j) => j.id === id)
+}
+
+function alternarJuegoFiltro(juego) {
+  const i = juegosFiltro.value.findIndex((j) => j.id === juego.id)
+  if (i >= 0) juegosFiltro.value.splice(i, 1)
+  else juegosFiltro.value.push({ id: juego.id, nombre: juego.nombre })
+}
+
+function quitarJuegoFiltro(juego) {
+  const i = juegosFiltro.value.findIndex((j) => j.id === juego.id)
+  if (i >= 0) juegosFiltro.value.splice(i, 1)
+}
+
+function alternarCategoriaFiltro(nombre) {
+  const i = categoriasFiltro.value.indexOf(nombre)
+  if (i >= 0) categoriasFiltro.value.splice(i, 1)
+  else categoriasFiltro.value.push(nombre)
+}
+
+async function buscarJuegosFiltro() {
+  const q = consultaJuego.value.trim()
+  if (q.length < 2) {
+    errorJuego.value = t('Escribe al menos dos letras para buscar.')
+    return
+  }
+  errorJuego.value = ''
+  buscandoJuego.value = true
+  buscadoJuego.value = false
+  const nq = normalizarTexto(q)
+  const encontrados = new Map()
+  for (const j of misJuegosUnicos()) {
+    if (normalizarTexto(j.nombre).includes(nq)) encontrados.set(j.id, { id: j.id, nombre: j.nombre, anio: '' })
+  }
+  const enListas = encontrados.size
+  if (bgg.token) {
+    try {
+      const deBgg = await buscarBgg(q)
+      for (const r of deBgg) {
+        if (!encontrados.has(r.id)) encontrados.set(r.id, { id: r.id, nombre: r.nombre, anio: r.anio || '' })
+      }
+    } catch (e) {
+      errorJuego.value = e.message || t('No se ha podido buscar en BGG.')
+    }
+  } else {
+    errorJuego.value = t('Sin credencial de BGG en el almacén del servidor: se busca solo en tus listas.')
+  }
+  resultadosJuego.value = [...encontrados.values()]
+  const totalBgg = resultadosJuego.value.length - enListas
+  resumenJuego.value = t('crear.resumenBusqueda', { enListas, totalBgg })
+  buscadoJuego.value = true
+  buscandoJuego.value = false
+}
+
 function km(n) {
   return n < 1 ? `${Math.round(n * 1000)} m` : `${n.toFixed(1).replace('.', ',')} km`
 }
@@ -266,38 +371,39 @@ const idsFueraDeBusqueda = computed(() => new Set([
   ...sugeridas.value.map((p) => p.id),
 ]))
 
-const sinFiltros = computed(() => {
-  const { texto, radio, desde, hasta, minimo } = estado.filtros
-  return !texto.trim() && !desde && !hasta && radio === 10 && minimo === 1
+const catalogoBusqueda = computed(() => {
+  const lista = partidas.map((p) => ({ ...p, ruta: `/partida/${p.id}`, privada: false, etiqueta: '' }))
+  for (const p of privadas) {
+    const organiza = String(p.anfitrion || '').toLowerCase() === mi.value
+    const etiqueta = organiza ? t('Organizo') : (misApuntes.value.has(p.id) ? t('Voy a jugar') : t('Con acceso'))
+    lista.push({ ...p, ruta: rutaPrivada(p.id, p.anfitrion), privada: true, etiqueta })
+  }
+  return lista
 })
 
 const resultados = computed(() => {
   const { texto, radio, desde, hasta, minimo } = estado.filtros
-  const t = texto.trim().toLowerCase()
-  if (sinFiltros.value) {
-    return misPartidas.value.map((item) => ({
-      ...item.p,
-      ruta: item.ruta,
-      etiqueta: item.etiqueta,
-      privada: item.privada,
-      distancia: distanciaDe(item.p),
-      noQuerido: tieneAlguno(item.p, misNoQuiero.value),
-      relevancia: relevanciaDe(item.p),
-    }))
-  }
-  return partidas
-    .filter((p) => !idsFueraDeBusqueda.value.has(p.id))
+  const q = normalizarTexto(consultaJuego.value)
+  const cats = categoriasFiltro.value
+  const games = juegosFiltro.value
+  return catalogoBusqueda.value
     .map((p) => ({
       ...p,
-      distancia: distanciaKm(estado.ubicacion.lat, estado.ubicacion.lng, p.lat, p.lng),
+      distancia: distanciaDe(p),
       noQuerido: tieneAlguno(p, misNoQuiero.value),
       relevancia: relevanciaDe(p),
     }))
-    .filter((p) => p.distancia <= radio)
-    .filter((p) => !t || `${p.titulo} ${p.lugar} ${p.juegos.map((j) => j.nombre).join(' ')} ${p.categorias.join(' ')}`.toLowerCase().includes(t))
-    .filter((p) => !desde || p.fecha >= desde)
-    .filter((p) => !hasta || p.fecha <= hasta)
-    .filter((p) => p.maximo >= minimo)
+    .filter((p) => {
+      if (radio && p.distancia !== null && p.distancia > radio) return false
+      if (q && !(p.juegos || []).some((j) => normalizarTexto(j.nombre).includes(q))) return false
+      if (games.length && !games.every((sel) => (p.juegos || []).some((j) => j.id === sel.id))) return false
+      if (cats.length && !cats.every((c) => (p.categorias || []).includes(c))) return false
+      if (texto.trim()) return false
+      if (desde && p.fecha < desde) return false
+      if (hasta && p.fecha > hasta) return false
+      if (minimo && p.maximo < minimo) return false
+      return true
+    })
     .sort(compararResultados)
 })
 
@@ -383,6 +489,7 @@ async function aceptarInvitacionDe(inv) {
 onMounted(async () => {
   try {
     cargarMisJuegos()
+    cargarCredencial()
     cargarSitios(true)
     await cargarPartidas()
     if (listo.value) {
@@ -589,8 +696,91 @@ onMounted(async () => {
 
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <div class="sm:col-span-2">
-          <label class="etiqueta" for="f-texto">{{ $t('Juego, categoría o sitio') }}</label>
-          <input id="f-texto" v-model="estado.filtros.texto" class="campo" type="search" :placeholder="$t('wingspan, familiar, Ruzafa…')" />
+          <label class="etiqueta" for="f-juego">{{ $t('Juegos') }}</label>
+          <div class="flex flex-wrap gap-3">
+            <input
+              id="f-juego"
+              v-model="consultaJuego"
+              class="campo min-w-0 flex-1"
+              type="search"
+              :placeholder="$t('azul, wingspan, catan…')"
+              autocomplete="off"
+              @keyup.enter.prevent="buscarJuegosFiltro"
+            />
+            <button type="button" class="boton-suave" :disabled="buscandoJuego" @click="buscarJuegosFiltro">
+              {{ buscandoJuego ? $t('Buscando…') : $t('Buscar') }}
+            </button>
+          </div>
+          <div v-if="juegosFiltro.length" class="mt-2 flex flex-wrap items-center gap-2">
+            <span class="ayuda">{{ $t('buscar.conJuegos') }}</span>
+            <span
+              v-for="j in juegosFiltro"
+              :key="j.id"
+              class="pastilla inline-flex items-center gap-1 py-0.5 pl-2.5 pr-1"
+            >
+              <span class="mr-0.5 break-words">{{ j.nombre }}</span>
+              <button
+                type="button"
+                class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-sm leading-none text-peligro"
+                :aria-label="$t('crear.quitarJuego', { juego: j.nombre })"
+                :title="$t('Quitar de la partida')"
+                @click="quitarJuegoFiltro(j)"
+              >×</button>
+            </span>
+          </div>
+
+          <ul v-if="!buscadoJuego && sugerenciasJuego.length" class="mt-3 pila">
+            <li v-for="j in sugerenciasJuego" :key="j.id" class="border-t border-borde pt-2 pb-1">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ j.nombre }}</span>
+                <button
+                  type="button"
+                  class="boton-suave px-3 py-1 text-xs"
+                  :class="{ 'boton-activo': seleccionadoJuego(j.id) }"
+                  @click="alternarJuegoFiltro(j)"
+                >{{ seleccionadoJuego(j.id) ? $t('buscar.enLaBusqueda') : $t('buscar.anadirJuego') }}</button>
+              </div>
+            </li>
+          </ul>
+
+          <p v-if="errorJuego" class="mt-2 text-sm text-peligro">{{ errorJuego }}</p>
+
+          <template v-if="buscadoJuego">
+            <p class="ayuda mt-3">{{ resumenJuego }}</p>
+            <ul v-if="resultadosJuego.length" class="mt-3 pila">
+              <li v-for="j in resultadosJuego" :key="j.id" class="border-t border-borde pt-2 pb-1">
+                <p class="text-sm text-texto break-words">
+                  {{ j.nombre }}<span v-if="j.anio" class="text-tenue"> ({{ j.anio }})</span>
+                </p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="boton-suave px-3 py-1 text-xs"
+                    :class="{ 'boton-activo': seleccionadoJuego(j.id) }"
+                    @click="alternarJuegoFiltro(j)"
+                  >{{ seleccionadoJuego(j.id) ? $t('buscar.enLaBusqueda') : $t('buscar.anadirJuego') }}</button>
+                </div>
+              </li>
+            </ul>
+            <p v-else class="mt-2 text-sm text-tenue">{{ $t('Ningún juego con ese nombre.') }}</p>
+          </template>
+        </div>
+        <div class="sm:col-span-2">
+          <span class="etiqueta">{{ $t('buscar.categorias') }}</span>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="c in CATEGORIAS"
+              :key="c.nombre"
+              type="button"
+              class="boton-categoria"
+              :class="{ activa: categoriasFiltro.includes(c.nombre) }"
+              :style="{ '--cat-color': c.color }"
+              :aria-pressed="categoriasFiltro.includes(c.nombre)"
+              @click="alternarCategoriaFiltro(c.nombre)"
+            >
+              <span aria-hidden="true">{{ c.icono }}</span>{{ $t(c.nombre) }}
+            </button>
+          </div>
         </div>
         <div>
           <label class="etiqueta" for="f-orden">{{ $t('Ordenar por') }}</label>
@@ -645,7 +835,7 @@ onMounted(async () => {
     </section>
 
     <section v-else-if="resultados.length" class="pila">
-      <p class="text-sm text-tenue">{{ sinFiltros ? $t('tusPartidas') : $t('otrasPartidas', { n: resultados.length }) }}</p>
+      <p class="text-sm text-tenue">{{ $t('partidasResultados', { n: resultados.length }) }}</p>
       <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
         <TarjetaPartida
           v-for="p in resultados"
