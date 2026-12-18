@@ -179,7 +179,7 @@ export async function procesarRetorno() {
   if (!pend || pend.state !== state) {
     rs.retorno = {
       ambito: null, ok: false,
-      mensaje: t('El permiso se pidió en otro navegador o ha caducado. Genera el enlace otra vez aquí.'),
+      mensaje: t('El permiso se pidió en otro navegador o ha caducado. Vuelve a pulsar Conectar aquí.'),
     }
     return
   }

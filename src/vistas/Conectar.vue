@@ -15,7 +15,6 @@ const direccion = reactive({
 })
 const errores = reactive({ usuario: '', servidor: '' })
 const generando = reactive({ usuario: false, servidor: false })
-const copiado = reactive({ usuario: '', servidor: '' })
 
 const conectadoUsuario = computed(() => Boolean(rs.almacenes.usuario?.token))
 const conectadoServidor = computed(() => Boolean(rs.almacenes.servidor?.token))
@@ -39,10 +38,6 @@ const esServidorPorDefecto = computed(
   () => direccion.servidor.trim().toLowerCase() === SERVIDOR_POR_DEFECTO.toLowerCase()
 )
 
-function pendienteDe(ambito) {
-  return rs.pendiente && rs.pendiente.ambito === ambito ? rs.pendiente : null
-}
-
 async function generar(ambito) {
   errores[ambito] = ''
   const dir = ambito === 'usuario' ? direccionUsuarioFinal.value : direccion[ambito].trim()
@@ -58,8 +53,12 @@ async function generar(ambito) {
   }
   generando[ambito] = true
   try {
-    await prepararPermiso(dir, ambito)
-    if (ambito === 'servidor') direccion.servidor = rs.pendiente.direccion
+    const pendiente = await prepararPermiso(dir, ambito)
+    if (ambito === 'servidor') direccion.servidor = pendiente.direccion
+    if (pendiente?.authorize) {
+      window.location.assign(pendiente.authorize)
+      return
+    }
   } catch (e) {
     errores[ambito] = e.message || 'No se ha podido preparar el permiso.'
   } finally {
@@ -70,18 +69,6 @@ async function generar(ambito) {
 async function usarServidorPorDefecto() {
   direccion.servidor = SERVIDOR_POR_DEFECTO
   await generar('servidor')
-}
-
-async function copiar(ambito) {
-  const p = pendienteDe(ambito)
-  if (!p) return
-  try {
-    await navigator.clipboard.writeText(p.authorize)
-    copiado[ambito] = 'Enlace copiado.'
-  } catch (e) {
-    copiado[ambito] = 'No se ha podido copiar: selecciona el texto del cuadro.'
-  }
-  setTimeout(() => { copiado[ambito] = '' }, 2500)
 }
 
 function olvidar(ambito) {
@@ -162,7 +149,7 @@ function entrar() {
                 :disabled="generando.servidor"
                 @click="generar('servidor')"
               >
-                {{ generando.servidor ? $t('Buscando el servidor…') : (pendienteDe('servidor') ? $t('Generar otro enlace') : $t('Generar enlace de permiso')) }}
+                {{ generando.servidor ? $t('Conectando…') : $t('Conectar') }}
               </button>
               <button
                 v-if="!esServidorPorDefecto"
@@ -173,20 +160,6 @@ function entrar() {
               >{{ $t('Usar el servidor por defecto') }}</button>
             </div>
 
-            <div v-if="pendienteDe('servidor')" class="mt-3 pila">
-              <p class="text-sm">
-                <i18n-t keypath="acceso.abrirEnlaceServidor">
-                  <template #navegador><strong>{{ $t('este mismo navegador') }}</strong></template>
-                </i18n-t>
-              </p>
-              <div class="dato" data-enlace="servidor">{{ pendienteDe('servidor').authorize }}</div>
-              <div class="flex flex-wrap gap-3">
-                <a class="boton-principal" :href="pendienteDe('servidor').authorize">{{ $t('Abrir permiso') }}</a>
-                <button type="button" class="boton-suave" @click="copiar('servidor')">{{ $t('Copiar enlace') }}</button>
-              </div>
-              <p v-if="copiado.servidor" class="ayuda">{{ $t(copiado.servidor) }}</p>
-              <p class="ayuda">{{ $t('El enlace caduca en unos minutos. Si se pasa, genera otro.') }}</p>
-            </div>
           </template>
         </div>
       </div>
@@ -248,23 +221,8 @@ function entrar() {
                 :disabled="generando.usuario"
                 @click="generar('usuario')"
               >
-                {{ generando.usuario ? $t('Buscando el servidor…') : (pendienteDe('usuario') ? $t('Generar otro enlace') : $t('Generar enlace de permiso')) }}
+                {{ generando.usuario ? $t('Conectando…') : $t('Conectar') }}
               </button>
-
-              <div v-if="pendienteDe('usuario')" class="mt-3 pila">
-                <p class="text-sm">
-                  <i18n-t keypath="acceso.abrirEnlaceUsuario">
-                    <template #navegador><strong>{{ $t('este mismo navegador') }}</strong></template>
-                  </i18n-t>
-                </p>
-                <div class="dato" data-enlace="usuario">{{ pendienteDe('usuario').authorize }}</div>
-                <div class="flex flex-wrap gap-3">
-                  <a class="boton-principal" :href="pendienteDe('usuario').authorize">{{ $t('Abrir permiso') }}</a>
-                  <button type="button" class="boton-suave" @click="copiar('usuario')">{{ $t('Copiar enlace') }}</button>
-                </div>
-                <p v-if="copiado.usuario" class="ayuda">{{ $t(copiado.usuario) }}</p>
-                <p class="ayuda">{{ $t('El enlace caduca en unos minutos. Si se pasa, genera otro.') }}</p>
-              </div>
             </template>
           </template>
         </div>
