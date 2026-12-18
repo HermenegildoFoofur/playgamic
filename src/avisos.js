@@ -56,6 +56,8 @@ export function anunciarInvitacion(inv) {
   if (!inv || !inv.ruta) return
   const clave = `inv:${inv.ruta}`
   if (avisos.invitaciones.some((x) => x.clave === clave)) return
+  const vistos = leerMapa('vistos')
+  if (vistos[clave]) return
   const nombre = jugadorDe(inv.de)?.nombre || String(inv.de || '').split('@')[0] || '?'
   const ruta = inv.rutaPagina || (inv.publica && inv.partida ? `/partida/${inv.partida}` : '/')
   const item = {
@@ -74,19 +76,39 @@ export function anunciarInvitacion(inv) {
 }
 
 export function quitarAvisoInvitacion(ruta) {
-  const i = avisos.invitaciones.findIndex((x) => x.ruta === ruta)
-  if (i >= 0) avisos.invitaciones.splice(i, 1)
+  const clave = `inv:${ruta}`
+  const vistos = leerMapa('vistos')
+  vistos[clave] = Date.now()
+  guardarMapa('vistos', vistos)
+  avisos.invitaciones = avisos.invitaciones.filter((x) => x.ruta !== ruta)
   recalcular()
 }
 
 export function marcarAvisoVisto(a) {
   if (!a) return
-  if (Number(a.noLeidos) > 0) a.noLeidos = 0
-  if (a.tipo === 'invitacion') {
-    const i = avisos.invitaciones.findIndex((x) => x.clave === a.clave)
-    if (i >= 0) avisos.invitaciones.splice(i, 1)
+  if (a.tipo === 'dm') {
+    if (a.otro) marcarDMLeido(a.otro, [{ enviado: a.enviado }])
+    avisos.dm = avisos.dm.filter((x) => x.clave !== a.clave)
+  } else if (a.tipo === 'chat') {
+    if (a.partidaId) marcarChatLeido(a.partidaId, [{ enviado: a.enviado }])
+    avisos.chats = avisos.chats.filter((x) => x.clave !== a.clave)
+  } else if (a.tipo === 'invitacion') {
+    const vistos = leerMapa('vistos')
+    vistos[a.clave] = Date.now()
+    guardarMapa('vistos', vistos)
+    avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== a.clave)
   }
+  a.noLeidos = 0
   recalcular()
+}
+
+export function marcarRutaVista(ruta) {
+  const r = String(ruta || '/')
+  if (!r) return
+  const items = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+  for (const a of items) {
+    if (a.ruta && a.ruta === r) marcarAvisoVisto(a)
+  }
 }
 
 export function registrarContactoDM(otro) {

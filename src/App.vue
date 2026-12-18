@@ -9,14 +9,14 @@ import { registrarUsuario, migrarIndicePropio } from './partidas.js'
 import { asegurarIdentidad } from './claves.js'
 import { cargarPrivadas, cargarInvitaciones } from './privadas.js'
 import { cargarSiguiendo } from './siguiendo.js'
-import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, marcarAvisoVisto } from './avisos.js'
+import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, marcarAvisoVisto, marcarRutaVista } from './avisos.js'
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.63'
+const version = '0.29.64'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -40,10 +40,11 @@ const instalacion = ref(null)
 const puedeInstalar = ref(false)
 const route = useRoute()
 const router = useRouter()
+router.afterEach((to) => { marcarRutaVista(to.fullPath) })
 const avisosAbiertos = ref(false)
 const soportaNotificaciones = computed(() => typeof Notification !== 'undefined')
 const puedeNotificar = computed(() => soportaNotificaciones.value && avisos.permiso !== 'granted' && avisos.permiso !== 'denied' && avisos.permiso !== 'no')
-const listaAvisos = computed(() => [...avisos.dm, ...avisos.chats, ...avisos.invitaciones].sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
+const listaAvisos = computed(() => [...avisos.dm, ...avisos.chats, ...avisos.invitaciones].filter((a) => Number(a.noLeidos) > 0).sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
 
 function irABuscar() {
   if (route.path === '/') {
