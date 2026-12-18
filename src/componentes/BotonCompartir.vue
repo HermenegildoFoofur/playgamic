@@ -44,9 +44,9 @@ const enGoogleCalendar = computed(() => {
   const fin = new Date(inicio.getTime() + 2 * 60 * 60 * 1000)
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: props.titulo || 'Playgamic',
+    text: `🎲 ${props.titulo || 'Playgamic'}`,
     dates: `${formatoCalendario(inicio)}/${formatoCalendario(fin)}`,
-    details: `${props.texto ? `${props.texto}\n\n` : ''}${url.value}`,
+    details: `${t('Accede a la partida en')} ${url.value}`,
     location: props.lugar || '',
     ctz: 'Europe/Madrid',
   })
