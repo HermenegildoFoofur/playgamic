@@ -66,7 +66,7 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
       aria-label="Copiar enlace"
       title="Copiar enlace"
       @click="copiar"
-    ><i class="fa-solid fa-copy" aria-hidden="true"></i></button>
+    ><i class="fa-solid fa-link" aria-hidden="true"></i></button>
     <a
       class="boton-emoji boton-telegram"
       :href="enTelegram"
