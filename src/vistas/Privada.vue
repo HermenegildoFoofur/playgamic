@@ -231,7 +231,8 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
         {{ p.lugar }} · <span class="font-mono">{{ distancia.toFixed(1).replace('.', ',') }} km</span> de {{ estado.ubicacion.nombre }}
       </p>
 
-      <div class="mt-3 flex flex-wrap gap-1.5">
+      <div class="mt-3 flex flex-wrap items-center gap-1.5">
+        <span v-if="p.juegos && p.juegos.length" class="text-sm text-tenue">Jugamos a</span>
         <span v-for="j in p.juegos" :key="j.id" class="pastilla">{{ j.nombre }}</span>
         <CategoriaPastilla v-for="c in p.categorias" :key="c" :nombre="c" />
       </div>
