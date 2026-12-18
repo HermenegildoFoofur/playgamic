@@ -6,6 +6,7 @@ import {
 } from './claves.js'
 import { claveUsuario } from './partidas.js'
 import { SERVIDOR_POR_DEFECTO } from './rs.js'
+import { t } from './i18n.js'
 
 // Chat de una partida. El registro de mensajes vive en la parte pública del
 // indexador: public/playgamic/chats/<idPartida>/mensajes/<epoca>/<msg>.json
@@ -76,7 +77,7 @@ export async function enviarMensajeChat(partidaId, texto, epoca, claveBytes) {
   const id = await asegurarIdentidad()
   const autor = id.direccion
   const limpio = String(texto || '').trim()
-  if (!limpio) throw new Error('Escribe un mensaje.')
+  if (!limpio) throw new Error(t('Escribe un mensaje.'))
   const contenido = { v: 1, sala: partidaId, epoca, autor, texto: limpio.slice(0, 2000), enviado: new Date().toISOString() }
   const bloque = await cifrarBloque(claveBytes, new TextEncoder().encode(JSON.stringify(contenido)), aadMensaje(partidaId, epoca, autor))
   const firma = await firmar(`${partidaId}|${epoca}|${autor}|${contenido.enviado}|${bloque.iv}|${bloque.datos}`)

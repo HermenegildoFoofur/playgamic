@@ -1,6 +1,6 @@
 <template>
   <section class="pila-ancha" aria-busy="true">
-    <span class="sr-only">Cargando…</span>
+    <span class="sr-only">{{ $t('Cargando…') }}</span>
     <div class="esqueleto h-4 w-44"></div>
 
     <article class="caja">

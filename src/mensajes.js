@@ -2,6 +2,7 @@ import { escribirJson } from './rs.js'
 import { asegurarIdentidad, cifrarBloque, descifrarBloque } from './claves.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { claveUsuario } from './partidas.js'
+import { t } from './i18n.js'
 
 // Mensajes 1 a 1 entre jugadores. La clave sale de ECDH entre mi clave privada y
 // la pública de la otra persona (AES-GCM derivado). Cada mensaje va cifrado en la
@@ -22,7 +23,7 @@ async function clavePar(otro) {
   if (cacheClaves.has(k)) return cacheClaves.get(k)
   const tarjeta = await leerPublicoJson(d, 'public/playgamic/jugador.json')
   const jwk = tarjeta && tarjeta.clavePublica && tarjeta.clavePublica.cifrado
-  if (!jwk) throw new Error(`${d} todavía no tiene clave pública (tiene que abrir Playgamic con su cuenta).`)
+  if (!jwk) throw new Error(t('sinClavePublicaJugador', { d }))
   const jwkPub = { ...jwk }
   delete jwkPub.key_ops
   const jwkPriv = { ...id.privada.cifrado }
@@ -39,11 +40,11 @@ export async function enviarMensaje(otro, texto) {
   const id = await asegurarIdentidad()
   const mi = id.direccion
   const d = String(otro || '').trim().toLowerCase()
-  const t = String(texto || '').trim()
-  if (!t) throw new Error('Escribe un mensaje.')
-  if (!d.includes('@')) throw new Error('Destinatario no válido.')
+  const limpio = String(texto || '').trim()
+  if (!limpio) throw new Error(t('Escribe un mensaje.'))
+  if (!d.includes('@')) throw new Error(t('Destinatario no válido.'))
   const bytes = await clavePar(d)
-  const contenido = { v: 1, de: mi, para: d, texto: t, enviado: new Date().toISOString() }
+  const contenido = { v: 1, de: mi, para: d, texto: limpio, enviado: new Date().toISOString() }
   const bloque = await cifrarBloque(bytes, new TextEncoder().encode(JSON.stringify(contenido)), `playgamic:dm:${par(mi, d)}`)
   const archivo = `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`
   await escribirJson('usuario', `${RUTA}/${claveUsuario(d)}/${archivo}`, { v: 1, tipo: 'mensaje', ...bloque })

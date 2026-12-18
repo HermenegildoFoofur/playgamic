@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { rs, leerTexto, escribirJson, listar } from './rs.js'
+import { t } from './i18n.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
 // La credencial vive en el almacén del servidor (playgamic/bgg.json), no en el
@@ -83,9 +84,9 @@ export async function cargarCredencial() {
     bgg.ruta = ruta
     bgg.error = token
       ? ''
-      : 'No hay ningún token de BGG en el almacén del servidor (playgamic/bgg.json).'
+      : t('bggSinToken')
   } catch (e) {
-    bgg.error = `No se ha podido leer la credencial de BGG: ${e.message || 'error desconocido'}.`
+    bgg.error = t('bggErrorLeerCredencial', { motivo: e.message || t('error desconocido') })
   } finally {
     bgg.cargado = true
   }
@@ -106,7 +107,7 @@ function esperarTurno() {
 }
 
 async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
-  if (!bgg.token) throw new Error('No hay token de BGG en el almacén del servidor.')
+  if (!bgg.token) throw new Error(t('bggSinTokenPeticion'))
   await esperarTurno()
   const url = new URL(BASE + recurso)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))
@@ -125,18 +126,18 @@ async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
   try {
     res = await fetch(url, { headers: { Authorization: `Bearer ${bgg.token}` } })
   } catch (e) {
-    throw new Error('No se ha podido contactar con BoardGameGeek (red o bloqueo del navegador).')
+    throw new Error(t('No se ha podido contactar con BoardGameGeek (red o bloqueo del navegador).'))
   }
   if (res.status === 202) return { esperando: true, estado: 202 }
   if (res.status === 401) {
-    throw new Error('BGG rechaza el token (401). Revisa que la aplicación esté aprobada y el token sea el bueno.')
+    throw new Error(t('BGG rechaza el token (401). Revisa que la aplicación esté aprobada y el token sea el bueno.'))
   }
-  if (res.status === 429) throw new Error('BGG pide esperar un poco (429). Prueba en unos segundos.')
-  if (res.status === 403) throw new Error('BGG no deja hacer esa consulta (403).')
-  if (!res.ok) throw new Error(`BGG ha respondido ${res.status}.`)
+  if (res.status === 429) throw new Error(t('BGG pide esperar un poco (429). Prueba en unos segundos.'))
+  if (res.status === 403) throw new Error(t('BGG no deja hacer esa consulta (403).'))
+  if (!res.ok) throw new Error(t('bggHaRespondido', { estado: res.status }))
   const texto = await res.text()
   const xml = new DOMParser().parseFromString(texto, 'application/xml')
-  if (xml.querySelector('parsererror')) throw new Error('BGG ha devuelto algo que no se entiende.')
+  if (xml.querySelector('parsererror')) throw new Error(t('BGG ha devuelto algo que no se entiende.'))
   if (ttl > 0) {
     try { localStorage.setItem(clave, JSON.stringify({ t: Date.now(), texto })) } catch (e) { /* sin sitio */ }
   }
@@ -149,10 +150,10 @@ export async function probarToken() {
   try {
     const r = await peticion('thing', { id: 13 })
     const nombre = r.xml?.querySelector('item > name[type="primary"]')?.getAttribute('value') || ''
-    bgg.prueba = `La credencial funciona: BGG responde "${nombre || 'ok'}".`
+    bgg.prueba = t('bggCredencialFunciona', { nombre: nombre || 'ok' })
     return true
   } catch (e) {
-    bgg.prueba = e.message || 'La credencial no funciona.'
+    bgg.prueba = e.message || t('La credencial no funciona.')
     return false
   } finally {
     bgg.probando = false
@@ -161,12 +162,12 @@ export async function probarToken() {
 
 export async function buscar(texto) {
   const q = String(texto || '').trim()
-  if (q.length < 2) throw new Error('Escribe al menos dos letras para buscar.')
+  if (q.length < 2) throw new Error(t('Escribe al menos dos letras para buscar.'))
   const r = await peticion('search', { query: q, type: 'boardgame' })
-  if (r.esperando) throw new Error('BGG está ocupado; prueba otra vez.')
+  if (r.esperando) throw new Error(t('BGG está ocupado; prueba otra vez.'))
   return [...r.xml.querySelectorAll('item')].map((item) => ({
     id: Number(item.getAttribute('id')),
-    nombre: item.querySelector('name')?.getAttribute('value') || `Juego ${item.getAttribute('id')}`,
+    nombre: item.querySelector('name')?.getAttribute('value') || t('bggJuegoId', { id: item.getAttribute('id') }),
     anio: item.querySelector('yearpublished')?.getAttribute('value') || '',
   })).filter((j) => Number.isFinite(j.id)).slice(0, 15)
 }
@@ -176,7 +177,7 @@ export async function ficha(ids) {
   const lista = (Array.isArray(ids) ? ids : [ids]).map(Number).filter((n) => n > 0)
   if (!lista.length) return []
   const r = await peticion('thing', { id: lista.join(','), stats: 0 })
-  if (r.esperando) throw new Error('BGG está ocupado; prueba otra vez.')
+  if (r.esperando) throw new Error(t('BGG está ocupado; prueba otra vez.'))
   return [...r.xml.querySelectorAll('item')].map((item) => ({
     id: Number(item.getAttribute('id')),
     nombre: item.querySelector('name[type="primary"]')?.getAttribute('value') || '',
@@ -191,9 +192,9 @@ export async function ficha(ids) {
 // primera respuesta suele ser 202 y hay que reintentar.
 export async function coleccion(usuario, { intentos = 8, espera = 2500 } = {}) {
   const u = String(usuario || '').trim().replace(/^@+/, '')
-  if (!u) throw new Error('Escribe tu usuario de BoardGameGeek.')
+  if (!u) throw new Error(t('Escribe tu usuario de BoardGameGeek.'))
   if (u.includes('@')) {
-    throw new Error('Eso parece un correo. El campo pide tu nombre de usuario de BoardGameGeek (el que sale en boardgamegeek.com/user/tunombre), no el email con el que entras.')
+    throw new Error(t('bggCorreoNoUsuario'))
   }
   for (let i = 0; i < intentos; i++) {
     const r = await peticion('collection', { username: u, own: 1 }, { ttl: 3600000 })
@@ -204,17 +205,17 @@ export async function coleccion(usuario, { intentos = 8, espera = 2500 } = {}) {
     const raiz = r.xml.documentElement
     const error = r.xml.querySelector('error message, errors message')?.textContent?.trim() || ''
     if (error || raiz?.tagName === 'errors') {
-      throw new Error(`BGG no puede leer la colección de "${u}"${error ? `: ${error}` : ''}. Revisa el nombre de usuario y que la colección sea pública.`)
+      throw new Error(t('bggColeccionNoLegible', { usuario: u, detalle: error ? `: ${error}` : '' }))
     }
     const items = [...r.xml.querySelectorAll('item')]
     const total = Number(raiz?.getAttribute('total') || 0)
     if (!items.length && total > 0) {
-      throw new Error('BGG sigue preparando la colección; prueba otra vez en unos segundos.')
+      throw new Error(t('BGG sigue preparando la colección; prueba otra vez en unos segundos.'))
     }
     return items.map((item) => ({
       id: Number(item.getAttribute('objectid')),
       nombre: item.querySelector('name')?.textContent?.trim() || `Juego ${item.getAttribute('objectid')}`,
     })).filter((j) => Number.isFinite(j.id) && j.id > 0)
   }
-  throw new Error('BGG sigue preparando la colección; prueba otra vez en unos segundos.')
+  throw new Error(t('BGG sigue preparando la colección; prueba otra vez en unos segundos.'))
 }

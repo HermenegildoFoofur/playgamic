@@ -1,12 +1,14 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { cargarConversacion, enviarMensaje } from '../mensajes.js'
 import { asegurarIdentidad } from '../claves.js'
 import { registrarContactoDM, marcarDMLeido, revisarAvisos } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 
+const { t } = useI18n()
 const ruta = useRoute()
 const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
 const usuario = computed(() => String(ruta.params.usuario || '').trim().toLowerCase())
@@ -30,20 +32,20 @@ async function cargar() {
     error.value = ''
     await siguienteCuadro()
   } catch (e) {
-    error.value = e.message || 'No se ha podido leer la conversación.'
+    error.value = e.message || t('No se ha podido leer la conversación.')
   } finally {
     cargando.value = false
   }
 }
 
 async function enviar() {
-  const t = texto.value.trim()
-  if (!t || enviando.value) return
+  const contenido = texto.value.trim()
+  if (!contenido || enviando.value) return
   enviando.value = true
   error.value = ''
   try {
     registrarContactoDM(direccion.value)
-    await enviarMensaje(direccion.value, t)
+    await enviarMensaje(direccion.value, contenido)
     texto.value = ''
     mensajes.value = await cargarConversacion(direccion.value)
     marcarDMLeido(direccion.value, mensajes.value)
@@ -51,7 +53,7 @@ async function enviar() {
     await siguienteCuadro()
     setTimeout(() => revisarAvisos(), 300)
   } catch (e) {
-    error.value = e.message || 'No se ha podido enviar.'
+    error.value = e.message || t('No se ha podido enviar.')
   } finally {
     enviando.value = false
   }
@@ -101,7 +103,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="pila-ancha">
-    <RouterLink :to="rutaPerfil(direccion)" class="boton-enlace inline-flex items-center gap-1.5 text-sm"><i class="fa-solid fa-caret-left" aria-hidden="true"></i> Volver al perfil</RouterLink>
+    <RouterLink :to="rutaPerfil(direccion)" class="boton-enlace inline-flex items-center gap-1.5 text-sm"><i class="fa-solid fa-caret-left" aria-hidden="true"></i> {{ $t('Volver al perfil') }}</RouterLink>
 
     <article class="caja">
       <div class="flex items-center gap-3">
@@ -115,19 +117,19 @@ onBeforeUnmount(() => {
           <p class="mono text-xs text-tenue break-all">{{ direccion }}</p>
         </div>
       </div>
-      <p class="ayuda mt-2">Mensajes cifrados de punto a punto: solo los leéis tú y esta persona.</p>
+      <p class="ayuda mt-2">{{ $t('Mensajes cifrados de punto a punto: solo los leéis tú y esta persona.') }}</p>
     </article>
 
     <article class="caja chat-partida chat-dm">
       <div v-if="cargando" class="chat-mensajes" aria-busy="true">
-        <span class="sr-only">Cargando la conversación…</span>
+        <span class="sr-only">{{ $t('Cargando la conversación…') }}</span>
         <div class="flex justify-start"><div class="esqueleto h-10 w-48 max-w-[85%]"></div></div>
         <div class="mt-2 flex justify-end"><div class="esqueleto h-10 w-40 max-w-[85%]"></div></div>
         <div class="mt-2 flex justify-start"><div class="esqueleto h-10 w-56 max-w-[85%]"></div></div>
       </div>
       <template v-else>
         <div ref="lista" class="chat-mensajes" @scroll="alDesplazar">
-          <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes. Escribe el primero.</p>
+          <p v-if="!mensajes.length" class="text-sm text-tenue">{{ $t('Todavía no hay mensajes. Escribe el primero.') }}</p>
           <ul v-else class="pila">
             <li
               v-for="(m, i) in mensajes"
@@ -156,12 +158,12 @@ onBeforeUnmount(() => {
               v-model="texto"
               class="campo min-w-0 flex-1"
               type="text"
-              placeholder="Escribe un mensaje…"
+              :placeholder="$t('Escribe un mensaje…')"
               maxlength="2000"
               autocomplete="off"
             />
             <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
-              {{ enviando ? 'Enviando…' : 'Enviar' }}
+              {{ enviando ? $t('Enviando…') : $t('Enviar') }}
             </button>
           </form>
         </div>

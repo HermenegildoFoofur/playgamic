@@ -2,6 +2,8 @@
 // Su política pide una petición por segundo como máximo y nada de autocompletar
 // mientras se escribe: por eso se busca solo cuando la persona pulsa o envía.
 
+import { t } from './i18n.js'
+
 const URL_NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 
 let ultimaLlamada = 0
@@ -13,7 +15,7 @@ function nombreCorto(display) {
 
 export async function buscarLugares(texto) {
   const q = String(texto || '').trim()
-  if (q.length < 3) throw new Error('Escribe al menos tres letras del lugar o la dirección.')
+  if (q.length < 3) throw new Error(t('Escribe al menos tres letras del lugar o la dirección.'))
   const espera = Math.max(0, ultimaLlamada + 1100 - Date.now())
   if (espera) await new Promise((ok) => setTimeout(ok, espera))
   ultimaLlamada = Date.now()
@@ -29,9 +31,9 @@ export async function buscarLugares(texto) {
   try {
     res = await fetch(url, { headers: { Accept: 'application/json' } })
   } catch (e) {
-    throw new Error('No se ha podido contactar con OpenStreetMap.')
+    throw new Error(t('No se ha podido contactar con OpenStreetMap.'))
   }
-  if (!res.ok) throw new Error(`OpenStreetMap ha respondido ${res.status}.`)
+  if (!res.ok) throw new Error(t('lugaresErrorRespuesta', { codigo: res.status }))
   const datos = await res.json()
   return (Array.isArray(datos) ? datos : [])
     .map((d) => ({

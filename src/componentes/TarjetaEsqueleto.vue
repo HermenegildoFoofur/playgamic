@@ -1,6 +1,6 @@
 <template>
   <article class="caja flex w-full flex-col" aria-busy="true">
-    <span class="sr-only">Cargando…</span>
+    <span class="sr-only">{{ $t('Cargando…') }}</span>
     <div class="flex items-start justify-between gap-2">
       <div class="esqueleto h-6 w-2/3"></div>
       <div class="esqueleto h-5 w-16 rounded-full"></div>

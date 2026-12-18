@@ -1,8 +1,11 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { presetPorId } from '../avatares.js'
+
+const { t } = useI18n()
 
 const props = defineProps({
   direccion: { type: String, required: true },
@@ -15,7 +18,7 @@ const j = computed(() => jugadorDe(props.direccion))
 const preset = computed(() => presetPorId(j.value?.avatarPreset))
 const fondo = computed(() => j.value?.avatarFondo || '')
 const inicial = computed(() => inicialDe(props.direccion))
-const titulo = computed(() => `Ver el perfil público de ${j.value?.nombre || String(props.direccion).split('@')[0]}`)
+const titulo = computed(() => t('Ver el perfil público de {nombre}', { nombre: j.value?.nombre || String(props.direccion).split('@')[0] }))
 </script>
 
 <template>

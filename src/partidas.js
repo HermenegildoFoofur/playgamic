@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { rs, listar, leerJson, escribirJson, borrar, SERVIDOR_POR_DEFECTO } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
+import { t } from './i18n.js'
 
 // Modelo sin duplicar:
 // - La partida vive en la parte pública del almacén de quien la organiza:
@@ -39,14 +40,14 @@ export function normalizar(p) {
   return {
     ...p,
     id: String(p.id || ''),
-    titulo: String(p.titulo || 'Partida'),
+    titulo: String(p.titulo || t('Partida')),
     fecha: String(p.fecha || ''),
     hora: String(p.hora || ''),
     lugar: String(p.lugar || ''),
     lat: Number(p.lat) || 0,
     lng: Number(p.lng) || 0,
     juegos: Array.isArray(p.juegos)
-      ? p.juegos.filter((j) => j && Number.isFinite(Number(j.id))).map((j) => ({ id: Number(j.id), nombre: String(j.nombre || `Juego ${j.id}`) }))
+      ? p.juegos.filter((j) => j && Number.isFinite(Number(j.id))).map((j) => ({ id: Number(j.id), nombre: String(j.nombre || t('partidasJuegoId', { id: j.id })) }))
       : [],
     categorias: Array.isArray(p.categorias) ? p.categorias.map(String) : [],
     minimo: Number(p.minimo) || 1,
@@ -111,7 +112,7 @@ export async function cargarPartidas() {
     }
     partidas.splice(0, partidas.length, ...docs)
   } catch (e) {
-    partidasEstado.error = `No se han podido leer las partidas del índice: ${e.message || 'error desconocido'}.`
+    partidasEstado.error = t('partidasErrorCargarIndice', { motivo: e.message || t('error desconocido') })
   } finally {
     partidasEstado.cargando = false
     partidasEstado.cargada = true
@@ -120,9 +121,9 @@ export async function cargarPartidas() {
 
 export async function guardarPartida(p) {
   const doc = normalizar(p)
-  if (!doc.id) throw new Error('La partida no tiene identificador.')
+  if (!doc.id) throw new Error(t('La partida no tiene identificador.'))
   const direccion = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
-  if (!direccion) throw new Error('No hay almacén de usuario conectado.')
+  if (!direccion) throw new Error(t('No hay almacén de usuario conectado.'))
   doc.autor = direccion
   // 1. La partida, en la parte pública de mi almacén.
   await escribirJson('usuario', `${CARPETA}/${doc.id}.json`, doc)

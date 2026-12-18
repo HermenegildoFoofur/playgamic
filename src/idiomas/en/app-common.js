@@ -1,0 +1,41 @@
+export default {
+  idioma: 'en',
+  nombre: 'English',
+  mensajes: {
+    // App.vue
+    'Comunidad': 'Community',
+    'Avisos': 'Notifications',
+    'Menú': 'Menu',
+    'No tienes mensajes nuevos.': 'You have no new messages.',
+    'Mensaje de {nombre}': 'Message from {nombre}',
+    '{nombre} en {titulo}': '{nombre} in {titulo}',
+    'Este navegador no permite avisos del navegador. En iPhone, instálala primero en la pantalla de inicio.': "This browser doesn't allow browser notifications. On iPhone, install it first on the home screen.",
+    'Activar avisos del navegador': 'Enable browser notifications',
+    'Avisos del navegador activados': 'Browser notifications enabled',
+    'Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.': 'Notifications are blocked by the browser. Tap the padlock or settings icon next to the address → Permissions → Notifications → Allow.',
+    'Permiso de notificaciones: {permiso}': 'Notification permission: {permiso}',
+    'Tema claro': 'Light theme',
+    'Tema oscuro': 'Dark theme',
+    'Buscar Partida': 'Find a Game',
+    'Crear partida': 'Create a game',
+    'Tu Perfil': 'Your Profile',
+    'Ajustes': 'Settings',
+    'Instalar app': 'Install app',
+    'Acerca de': 'About',
+    'Playgamic v0.29.53 Beta · software libre (AGPL-3.0)': 'Playgamic v0.29.53 Beta · free software (AGPL-3.0)',
+    'Código en GitHub': 'Source code on GitHub',
+    // AvatarUsuario.vue
+    'Ver el perfil público de {nombre}': "View {nombre}'s public profile",
+    // BotonCompartir.vue
+    'Compartir': 'Share',
+    'Copiar enlace': 'Copy link',
+    'Compartir en Telegram': 'Share on Telegram',
+    'Compartir en WhatsApp': 'Share on WhatsApp',
+    'Enlace copiado': 'Link copied',
+    // TarjetaPartida.vue
+    'Privada': 'Private',
+    'tiene juegos que no quieres': "has games you don't want",
+    'Plaza libre obligatoria': 'Required open spot',
+    'Plaza libre opcional': 'Optional open spot',
+  },
+}

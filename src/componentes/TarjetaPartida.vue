@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { formatearFecha } from '../estado.js'
+import { fechaConEtiqueta } from '../estado.js'
 import AvatarUsuario from './AvatarUsuario.vue'
 import CategoriaPastilla from './CategoriaPastilla.vue'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
@@ -17,6 +18,7 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const { t } = useI18n()
 const destino = computed(() => props.ruta || `/partida/${props.p.id}`)
 
 function abrir(event) {
@@ -55,19 +57,19 @@ const km = computed(() => {
         {{ p.titulo }}
       </RouterLink>
       <span v-if="privada || etiqueta" class="flex shrink-0 flex-wrap gap-1">
-        <span v-if="privada" class="pastilla pastilla-bien">Privada</span>
+        <span v-if="privada" class="pastilla pastilla-bien">{{ $t('Privada') }}</span>
         <span v-if="etiqueta" class="pastilla">{{ etiqueta }}</span>
       </span>
     </div>
     <p class="mt-1 text-sm text-texto">
-      <strong>{{ formatearFecha(p.fecha) }}</strong> · {{ p.hora }}<template v-if="km"> · <span class="font-mono">{{ km }}</span></template>
+      <strong>{{ fechaConEtiqueta(p.fecha) }}</strong> · {{ p.hora }}<template v-if="km"> · <span class="font-mono">{{ km }}</span></template>
     </p>
     <p class="text-sm text-tenue break-words">{{ p.lugar }}</p>
 
     <div v-if="(p.juegos && p.juegos.length) || (p.categorias && p.categorias.length) || noQuerido" class="mt-2 flex flex-wrap gap-1.5">
       <span v-for="j in p.juegos || []" :key="j.id" class="pastilla">{{ j.nombre }}</span>
       <CategoriaPastilla v-for="c in p.categorias || []" :key="c" :nombre="c" />
-      <span v-if="noQuerido" class="pastilla pastilla-mal">tiene juegos que no quieres</span>
+      <span v-if="noQuerido" class="pastilla pastilla-mal">{{ $t('tiene juegos que no quieres') }}</span>
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-1.5">
@@ -82,14 +84,14 @@ const km = computed(() => {
         v-for="n in plazas.obligatorias"
         :key="'ob' + n"
         class="flex size-7 items-center justify-center rounded-full border border-solid border-acento bg-transparent text-xs font-bold text-acento"
-        title="Plaza libre obligatoria"
+        :title="$t('Plaza libre obligatoria')"
         aria-hidden="true"
       >+</span>
       <span
         v-for="n in plazas.opcionales"
         :key="'op' + n"
         class="flex size-7 items-center justify-center rounded-full border border-dashed border-borde text-xs text-tenue"
-        title="Plaza libre opcional"
+        :title="$t('Plaza libre opcional')"
         aria-hidden="true"
       >+</span>
     </div>

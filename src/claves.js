@@ -1,4 +1,5 @@
 import { rs, leerJson, escribirJson } from './rs.js'
+import { t } from './i18n.js'
 import { leerJugador, guardarJugador, leerPublicoJson } from './publico.js'
 
 // Identidad de cada persona en Playgamic: par de claves ECDH (para envolver
@@ -79,7 +80,7 @@ async function verificarFirma(direccion, texto, firmaB64) {
 
 // Devuelve (y crea si hace falta) la identidad de la persona conectada.
 export async function asegurarIdentidad() {
-  if (!rs.almacenes.usuario?.token) throw new Error('Conecta tu almacén para usar claves.')
+  if (!rs.almacenes.usuario?.token) throw new Error(t('Conecta tu almacén para usar claves.'))
   const direccion = String(rs.almacenes.usuario.direccion || '').toLowerCase()
   if (identidad && identidad.direccion === direccion) return identidad
 
@@ -183,7 +184,7 @@ export async function cifrarParaConFirma(paraDireccion, claveBytes) {
   const tarjeta = await leerJugadorCrudo(destino)
   const jwk = tarjeta && tarjeta.clavePublica && tarjeta.clavePublica.cifrado
   if (!jwk) {
-    throw new Error(`${destino} todavía no ha abierto Playgamic con su cuenta (no tiene clave pública publicada).`)
+    throw new Error(t('clavesSinClavePublica', { destino }))
   }
   const suPub = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
   const miPriv = await crypto.subtle.importKey('jwk', id.privada.cifrado, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey'])
@@ -210,18 +211,18 @@ export async function cifrarParaConFirma(paraDireccion, claveBytes) {
 // Abre un sobre cifrado para mí (comprueba firma del remitente y descifra).
 export async function descifrarSobre(envuelto) {
   if (!envuelto || !envuelto.sobre || !envuelto.de || !envuelto.para) {
-    throw new Error('Sobre de clave incompleto.')
+    throw new Error(t('Sobre de clave incompleto.'))
   }
   const id = await asegurarIdentidad()
   const de = String(envuelto.de).toLowerCase()
   const para = String(envuelto.para).toLowerCase()
-  if (para !== id.direccion) throw new Error('Este sobre no es para ti.')
+  if (para !== id.direccion) throw new Error(t('Este sobre no es para ti.'))
   const s = envuelto.sobre
   const ok = await verificarFirma(de, `${de}|${para}|${s.alg}|${s.iv}|${s.datos}`, s.firma)
-  if (!ok) throw new Error(`La firma de ${de} en el sobre no es válida.`)
+  if (!ok) throw new Error(t('clavesFirmaInvalida', { de }))
   const tarjeta = await leerJugadorCrudo(de)
   const jwk = tarjeta && tarjeta.clavePublica && tarjeta.clavePublica.cifrado
-  if (!jwk) throw new Error(`${de} no tiene clave pública publicada.`)
+  if (!jwk) throw new Error(t('clavesSinClavePublicada', { de }))
   const suPub = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
   const miPriv = await crypto.subtle.importKey('jwk', id.privada.cifrado, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey'])
   const aes = await crypto.subtle.deriveKey(

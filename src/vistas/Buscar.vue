@@ -2,8 +2,9 @@
 import imgCrear from '../assets/crear-partida.svg'
 import imgBuscar from '../assets/fondo-buscar-partida.svg'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { estado, distanciaKm, formatearFecha } from '../estado.js'
+import { estado, distanciaKm, formatearFecha, fechaConEtiqueta } from '../estado.js'
 import { leerJuegos } from '../publico.js'
 import { partidas, partidasEstado, cargarPartidas, cargarApuntes, participantesDe, claveUsuario } from '../partidas.js'
 import { rs, configurado, leerJson } from '../rs.js'
@@ -16,6 +17,8 @@ import { buscarLugares } from '../lugares.js'
 import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 import TarjetaEsqueleto from '../componentes/TarjetaEsqueleto.vue'
+
+const { t, locale } = useI18n()
 
 function claveDiaLocal(d) {
   const y = d.getFullYear()
@@ -31,8 +34,8 @@ const diasRapidos = computed(() => {
     const d = new Date(base)
     d.setDate(base.getDate() + i)
     const diaSemana = d.toLocaleDateString('es-ES', { weekday: 'long' })
-    const etiqueta = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)
-    const titulo = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+    const etiqueta = i === 0 ? t('Hoy') : i === 1 ? t('Mañana') : t(diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1))
+    const titulo = d.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
     return { fecha: claveDiaLocal(d), etiqueta, titulo }
   })
 })
@@ -196,7 +199,7 @@ const misPartidas = computed(() => {
   const vistos = new Set()
   for (const p of privadas) {
     const organiza = String(p.anfitrion || '').toLowerCase() === mi.value
-    const etiqueta = organiza ? 'Organizo' : (misApuntes.value.has(p.id) ? 'Voy a jugar' : 'Con acceso')
+    const etiqueta = organiza ? t('Organizo') : (misApuntes.value.has(p.id) ? t('Voy a jugar') : t('Con acceso'))
     items.push({
       key: 'priv-' + p.id, id: p.id, p,
       ruta: rutaPrivada(p.id, p.anfitrion), etiqueta, privada: true,
@@ -207,9 +210,9 @@ const misPartidas = computed(() => {
     if (vistos.has(p.id)) continue
     const autor = String(p.autor || '').toLowerCase()
     if (autor === mi.value) {
-      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: 'Organizo', privada: false })
+      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: t('Organizo'), privada: false })
     } else if (misApuntes.value.has(p.id)) {
-      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: 'Voy a jugar', privada: false })
+      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: t('Voy a jugar'), privada: false })
     }
   }
   return items.sort((a, b) => `${a.p.fecha}T${a.p.hora || ''}`.localeCompare(`${b.p.fecha}T${b.p.hora || ''}`))
@@ -263,9 +266,25 @@ const idsFueraDeBusqueda = computed(() => new Set([
   ...sugeridas.value.map((p) => p.id),
 ]))
 
+const sinFiltros = computed(() => {
+  const { texto, radio, desde, hasta, minimo } = estado.filtros
+  return !texto.trim() && !desde && !hasta && radio === 10 && minimo === 1
+})
+
 const resultados = computed(() => {
   const { texto, radio, desde, hasta, minimo } = estado.filtros
   const t = texto.trim().toLowerCase()
+  if (sinFiltros.value) {
+    return misPartidas.value.map((item) => ({
+      ...item.p,
+      ruta: item.ruta,
+      etiqueta: item.etiqueta,
+      privada: item.privada,
+      distancia: distanciaDe(item.p),
+      noQuerido: tieneAlguno(item.p, misNoQuiero.value),
+      relevancia: relevanciaDe(item.p),
+    }))
+  }
   return partidas
     .filter((p) => !idsFueraDeBusqueda.value.has(p.id))
     .map((p) => ({
@@ -311,7 +330,7 @@ async function buscarUbicacion() {
     ub.buscado = true
   } catch (e) {
     ub.resultados = []
-    ub.error = e.message || 'No se ha podido buscar el lugar.'
+    ub.error = e.message || t('No se ha podido buscar el lugar.')
   } finally {
     ub.buscando = false
   }
@@ -355,7 +374,7 @@ async function aceptarInvitacionDe(inv) {
     await cargarMisApuntes()
     await cargarParticipantes()
   } catch (e) {
-    errorInvitacion.value = e.message || 'No se ha podido aceptar la invitación.'
+    errorInvitacion.value = e.message || t('No se ha podido aceptar la invitación.')
   } finally {
     aceptando.value = ''
   }
@@ -385,7 +404,7 @@ onMounted(async () => {
   <section class="pila-ancha">
     <!-- Arriba del todo: slide con mis partidas y las invitaciones -->
     <section v-if="cargandoInicio && listo" class="pila" aria-busy="true">
-      <span class="sr-only">Cargando…</span>
+      <span class="sr-only">{{ $t('Cargando…') }}</span>
       <div class="esqueleto h-7 w-40"></div>
       <div class="slide-marco -mx-4">
         <div class="slide-x flex gap-4 overflow-hidden pb-2">
@@ -395,7 +414,7 @@ onMounted(async () => {
       </div>
     </section>
     <section v-else-if="haySlide" class="pila">
-      <h2 class="text-lg font-bold">Mis partidas</h2>
+      <h2 class="text-lg font-bold">{{ $t('Mis partidas') }}</h2>
       <div class="slide-marco -mx-4">
         <div ref="slideRef" class="slide-x slide-centrado flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2" @scroll="actualizarFlechas">
         <div
@@ -422,16 +441,16 @@ onMounted(async () => {
             <div class="flex flex-wrap items-start justify-between gap-1.5">
               <h3 class="min-w-0 font-titulo text-lg font-bold text-texto break-words">{{ inv.titulo }}</h3>
               <span class="flex shrink-0 flex-wrap gap-1">
-                <span class="pastilla pastilla-bien">Privada</span>
-                <span class="pastilla">Invitación</span>
+                <span class="pastilla pastilla-bien">{{ $t('Privada') }}</span>
+                <span class="pastilla">{{ $t('Invitación') }}</span>
               </span>
             </div>
             <p class="mt-1 text-sm text-texto">
-              <strong>{{ formatearFecha(inv.fecha) }}</strong> · {{ inv.hora }}
+              <strong>{{ fechaConEtiqueta(inv.fecha) }}</strong> · {{ inv.hora }}
             </p>
             <p class="text-sm text-tenue break-words">{{ inv.lugar }}</p>
             <p class="mt-2 text-xs text-tenue break-words">
-              te invita
+              {{ $t('te invita') }}
               <RouterLink :to="rutaPerfil(inv.de)" class="boton-enlace">{{ jugadorDe(inv.de)?.nombre || inv.de }}</RouterLink>
             </p>
             <div class="mt-auto flex gap-2 pt-3">
@@ -440,12 +459,12 @@ onMounted(async () => {
                 class="boton-principal flex-1 px-3 py-2 text-sm"
                 :disabled="aceptando === inv.ruta"
                 @click="aceptarInvitacionDe(inv)"
-              >{{ aceptando === inv.ruta ? 'Aceptando…' : 'Aceptar' }}</button>
+              >{{ aceptando === inv.ruta ? $t('Aceptando…') : $t('Aceptar') }}</button>
               <button
                 type="button"
                 class="boton-suave flex-1 px-3 py-2 text-sm"
                 @click="descartarInvitacion(inv)"
-              >Descartar</button>
+              >{{ $t('Descartar') }}</button>
             </div>
           </article>
         </div>
@@ -463,7 +482,7 @@ onMounted(async () => {
             />
             <span class="velo-boton absolute inset-0"></span>
             <span class="relative z-10 p-3 font-titulo text-xl font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
-              ＋ Crear partida
+              {{ $t('＋ Crear partida') }}
             </span>
           </RouterLink>
         </div>
@@ -471,14 +490,14 @@ onMounted(async () => {
         <button
           type="button"
           class="flecha-slide flecha-izq"
-          aria-label="Desplazar partidas a la izquierda"
+          :aria-label="$t('Desplazar partidas a la izquierda')"
           :disabled="!puedeIzq"
           @click="moverSlide(-1)"
         ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
         <button
           type="button"
           class="flecha-slide flecha-der"
-          aria-label="Desplazar partidas a la derecha"
+          :aria-label="$t('Desplazar partidas a la derecha')"
           :disabled="!puedeDer"
           @click="moverSlide(1)"
         ><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
@@ -488,14 +507,14 @@ onMounted(async () => {
 
     <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
     <section v-if="cargandoInicio" class="pila" aria-busy="true">
-      <span class="sr-only">Cargando…</span>
+      <span class="sr-only">{{ $t('Cargando…') }}</span>
       <div class="esqueleto h-7 w-48"></div>
       <div class="rejilla grid gap-4 sm:grid-cols-2">
         <TarjetaEsqueleto v-for="n in 2" :key="'sug' + n" />
       </div>
     </section>
     <section v-else-if="sugeridas.length" class="pila">
-      <h2 class="text-lg font-bold">Sugeridas para ti</h2>
+      <h2 class="text-lg font-bold">{{ $t('Sugeridas para ti') }}</h2>
       <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
         <TarjetaPartida
           v-for="p in sugeridas"
@@ -513,19 +532,21 @@ onMounted(async () => {
     <div data-caja-buscar class="caja buscador-card scroll-mt-20">
       <img :src="imgBuscar" alt="" aria-hidden="true" class="buscador-fondo" />
       <span class="buscador-velo" aria-hidden="true"></span>
-      <h1 class="text-xl font-bold">Buscar partidas</h1>
-      <p class="ayuda mt-1">
-        Buscando desde <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>.
-      </p>
+      <h1 class="text-xl font-bold">{{ $t('Buscar partidas') }}</h1>
+      <i18n-t keypath="buscandoDesde" tag="p" class="ayuda mt-1">
+        <template #lugar>
+          <strong class="text-texto">{{ estado.ubicacion.nombre }}</strong>
+        </template>
+      </i18n-t>
       <button
         type="button"
         class="boton-suave mt-2 px-3 py-1.5 text-xs"
         :aria-expanded="cambiarSitio"
         @click="cambiarSitio = !cambiarSitio"
-      >{{ cambiarSitio ? 'Cerrar' : 'Cambiar de sitio' }}</button>
+      >{{ cambiarSitio ? $t('Cerrar') : $t('Cambiar de sitio') }}</button>
       <div v-if="cambiarSitio" class="mt-3 border-t border-borde pt-3 pila">
         <div v-if="sitios.length">
-          <p class="etiqueta">Tus sitios</p>
+          <p class="etiqueta">{{ $t('Tus sitios') }}</p>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="s in sitios"
@@ -537,18 +558,18 @@ onMounted(async () => {
           </div>
         </div>
         <div>
-          <label class="etiqueta" for="b-lugar">Otro sitio o dirección</label>
+          <label class="etiqueta" for="b-lugar">{{ $t('Otro sitio o dirección') }}</label>
           <div class="flex flex-wrap gap-3">
             <input
               id="b-lugar"
               v-model="ub.texto"
               class="campo min-w-0 flex-1"
               type="search"
-              placeholder="Valencia, plaza del Ayuntamiento…"
+              :placeholder="$t('Valencia, plaza del Ayuntamiento…')"
               @keyup.enter.prevent="buscarUbicacion"
             />
             <button type="button" class="boton-suave" :disabled="ub.buscando" @click="buscarUbicacion">
-              {{ ub.buscando ? 'Buscando…' : 'Buscar lugar' }}
+              {{ ub.buscando ? $t('Buscando…') : $t('Buscar lugar') }}
             </button>
           </div>
           <p v-if="ub.error" class="mt-2 text-sm text-peligro">{{ ub.error }}</p>
@@ -561,34 +582,34 @@ onMounted(async () => {
             </li>
           </ul>
           <p v-else-if="ub.buscado && !ub.buscando" class="mt-2 text-sm text-tenue">
-            Ningún sitio con ese nombre. Prueba con la ciudad también.
+            {{ $t('Ningún sitio con ese nombre. Prueba con la ciudad también.') }}
           </p>
         </div>
       </div>
 
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <div class="sm:col-span-2">
-          <label class="etiqueta" for="f-texto">Juego, categoría o sitio</label>
-          <input id="f-texto" v-model="estado.filtros.texto" class="campo" type="search" placeholder="wingspan, familiar, Ruzafa…" />
+          <label class="etiqueta" for="f-texto">{{ $t('Juego, categoría o sitio') }}</label>
+          <input id="f-texto" v-model="estado.filtros.texto" class="campo" type="search" :placeholder="$t('wingspan, familiar, Ruzafa…')" />
         </div>
         <div>
-          <label class="etiqueta" for="f-orden">Ordenar por</label>
+          <label class="etiqueta" for="f-orden">{{ $t('Ordenar por') }}</label>
           <select id="f-orden" v-model="orden" class="campo">
-            <option value="relevancia">Relevancia</option>
-            <option value="distancia">Cercanía</option>
-            <option value="fecha">Más próximas en fecha</option>
+            <option value="relevancia">{{ $t('Relevancia') }}</option>
+            <option value="distancia">{{ $t('Cercanía') }}</option>
+            <option value="fecha">{{ $t('Más próximas en fecha') }}</option>
           </select>
         </div>
         <div>
-          <label class="etiqueta" for="f-radio">Distancia máxima ({{ estado.filtros.radio }} km)</label>
+          <label class="etiqueta" for="f-radio">{{ $t('distanciaMaxima', { n: estado.filtros.radio }) }}</label>
           <input id="f-radio" v-model.number="estado.filtros.radio" class="w-full accent-[var(--tono-acento)]" type="range" min="1" max="30" step="1" />
         </div>
         <div>
-          <label class="etiqueta" for="f-min">A partir de cuántos jugadores</label>
+          <label class="etiqueta" for="f-min">{{ $t('A partir de cuántos jugadores') }}</label>
           <input id="f-min" v-model.number="estado.filtros.minimo" class="campo" type="number" min="1" max="12" />
         </div>
         <div class="sm:col-span-2">
-          <span class="etiqueta">Fechas rápidas</span>
+          <span class="etiqueta">{{ $t('Fechas rápidas') }}</span>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="d in diasRapidos"
@@ -603,11 +624,11 @@ onMounted(async () => {
           </div>
         </div>
         <div>
-          <label class="etiqueta" for="f-desde">Desde</label>
+          <label class="etiqueta" for="f-desde">{{ $t('Desde') }}</label>
           <input id="f-desde" v-model="estado.filtros.desde" class="campo" type="date" />
         </div>
         <div>
-          <label class="etiqueta" for="f-hasta">Hasta</label>
+          <label class="etiqueta" for="f-hasta">{{ $t('Hasta') }}</label>
           <input id="f-hasta" v-model="estado.filtros.hasta" class="campo" type="date" />
         </div>
       </div>
@@ -616,7 +637,7 @@ onMounted(async () => {
     <p v-if="!cargandoInicio && partidasEstado.error" class="caja text-sm text-peligro">{{ partidasEstado.error }}</p>
 
     <section v-else-if="cargandoInicio" class="pila" aria-busy="true">
-      <span class="sr-only">Cargando…</span>
+      <span class="sr-only">{{ $t('Cargando…') }}</span>
       <div class="esqueleto h-4 w-36"></div>
       <div class="rejilla grid gap-4 sm:grid-cols-2">
         <TarjetaEsqueleto v-for="n in 2" :key="'otras' + n" />
@@ -624,13 +645,15 @@ onMounted(async () => {
     </section>
 
     <section v-else-if="resultados.length" class="pila">
-      <p class="text-sm text-tenue">Otras partidas: {{ resultados.length }}</p>
+      <p class="text-sm text-tenue">{{ sinFiltros ? $t('tusPartidas') : $t('otrasPartidas', { n: resultados.length }) }}</p>
       <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
         <TarjetaPartida
           v-for="p in resultados"
           :key="p.id"
           :p="p"
-          :ruta="`/partida/${p.id}`"
+          :ruta="p.ruta || `/partida/${p.id}`"
+          :etiqueta="p.etiqueta || ''"
+          :privada="Boolean(p.privada)"
           :distancia="p.distancia"
           :participantes="participantesFicha(p)"
           :no-querido="p.noQuerido"
@@ -639,7 +662,7 @@ onMounted(async () => {
     </section>
 
     <p v-else class="caja text-center text-sm text-tenue">
-      No hay más partidas con esos filtros. Prueba a subir la distancia o quitar fechas.
+      {{ $t('No hay más partidas con esos filtros. Prueba a subir la distancia o quitar fechas.') }}
     </p>
   </section>
 </template>

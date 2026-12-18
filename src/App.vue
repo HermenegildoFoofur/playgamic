@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { configurado, rs } from './rs.js'
 import { estado } from './estado.js'
@@ -11,10 +12,29 @@ import { cargarSiguiendo } from './siguiendo.js'
 import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones } from './avisos.js'
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
+import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
+const { t } = useI18n()
 const base = import.meta.env.BASE_URL
+const version = '0.29.54'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
+const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
+const idiomaElegidoTmp = ref(idioma.value)
+
+function elegirIdioma(codigo) {
+  idiomaElegidoTmp.value = codigo
+  cambiarIdioma(codigo)
+}
+
+function confirmarIdioma() {
+  cambiarIdioma(idiomaElegidoTmp.value)
+  pasoIdioma.value = 'info'
+}
+
+function cerrarIdioma() {
+  pasoIdioma.value = ''
+}
 const menuAbierto = ref(false)
 const instalacion = ref(null)
 const puedeInstalar = ref(false)
@@ -115,6 +135,48 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen">
+    <div
+      v-if="pasoIdioma"
+      class="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="$t('i18n.elegirTitulo')"
+    >
+      <div class="caja w-full max-w-sm shadow-xl">
+        <template v-if="pasoIdioma === 'elegir'">
+          <h2 class="text-lg font-bold">{{ $t('i18n.elegirTitulo') }}</h2>
+          <p class="ayuda mt-1">{{ $t('i18n.elegirTexto') }}</p>
+          <div class="mt-3 grid gap-2">
+            <button
+              v-for="i in IDIOMAS"
+              :key="i.codigo"
+              type="button"
+              class="flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-sm transition"
+              :class="i.codigo === idioma ? 'border-acento bg-acento/10 font-semibold text-acento' : 'border-borde bg-superficie-2 text-texto hover:border-acento'"
+              :aria-pressed="i.codigo === idioma"
+              @click="elegirIdioma(i.codigo)"
+            >
+              <span>{{ i.nombre }}</span>
+              <i v-if="i.codigo === idioma" class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button type="button" class="boton-principal mt-4 w-full cursor-pointer" @click="confirmarIdioma">
+            {{ $t('i18n.continuar') }}
+          </button>
+        </template>
+        <template v-else>
+          <h2 class="flex items-center gap-2 text-lg font-bold">
+            <i class="fa-solid fa-circle-check text-exito" aria-hidden="true"></i>
+            {{ $t('i18n.idiomaGuardado') }}
+          </h2>
+          <p class="mt-2 text-sm text-texto">{{ $t('i18n.cambiarEnAjustes') }}</p>
+          <button type="button" class="boton-principal mt-4 w-full cursor-pointer" @click="cerrarIdioma">
+            {{ $t('i18n.entendido') }}
+          </button>
+        </template>
+      </div>
+    </div>
+
     <header class="cabecera sticky top-0 z-20 border-b border-borde">
       <div class="relative mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
         <RouterLink to="/" class="flex min-w-0 items-center gap-2 font-titulo text-lg font-bold text-texto">
@@ -128,8 +190,8 @@ onMounted(() => {
             to="/comunidad"
             class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
             :class="route.name === 'comunidad' ? 'border-acento' : ''"
-            aria-label="Comunidad"
-            title="Comunidad"
+            :aria-label="$t('Comunidad')"
+            :title="$t('Comunidad')"
           >
             <i class="fa-solid fa-users text-base" aria-hidden="true"></i>
           </RouterLink>
@@ -137,7 +199,7 @@ onMounted(() => {
             v-if="listo"
             type="button"
             class="relative rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-            aria-label="Avisos"
+            :aria-label="$t('Avisos')"
             aria-haspopup="true"
             :aria-expanded="avisosAbiertos"
             @click="alternarAvisos"
@@ -151,7 +213,7 @@ onMounted(() => {
           <button
             type="button"
             class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-            aria-label="Menú"
+            :aria-label="$t('Menú')"
             aria-haspopup="true"
             :aria-expanded="menuAbierto"
             @click="menuAbierto = !menuAbierto; avisosAbiertos = false"
@@ -165,10 +227,10 @@ onMounted(() => {
           <div
             class="absolute right-4 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-caja border border-borde bg-superficie p-2 shadow-lg"
             role="dialog"
-            aria-label="Avisos"
+            :aria-label="$t('Avisos')"
           >
-            <p class="px-2 py-1 text-sm font-semibold text-texto">Avisos</p>
-            <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">No tienes mensajes nuevos.</p>
+            <p class="px-2 py-1 text-sm font-semibold text-texto">{{ $t('Avisos') }}</p>
+            <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">{{ $t('No tienes mensajes nuevos.') }}</p>
             <ul v-else class="max-h-80 overflow-y-auto">
               <li v-for="a in listaAvisos" :key="a.clave">
                 <button
@@ -178,7 +240,7 @@ onMounted(() => {
                 >
                   <span class="flex items-center justify-between gap-2 text-sm font-semibold text-texto">
                     <span class="min-w-0 truncate">
-                      {{ a.tipo === 'dm' ? `Mensaje de ${a.nombre}` : `${a.nombre} en ${a.titulo}` }}
+                      {{ a.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: a.nombre }) : $t('{nombre} en {titulo}', { nombre: a.nombre, titulo: a.titulo }) }}
                     </span>
                     <span v-if="a.noLeidos" class="pastilla-mal shrink-0">{{ a.noLeidos }}</span>
                   </span>
@@ -189,7 +251,7 @@ onMounted(() => {
             <div class="mt-1 border-t border-borde pt-2">
               <template v-if="!soportaNotificaciones">
                 <p class="px-2 py-1 text-xs text-tenue">
-                  Este navegador no permite avisos del navegador. En iPhone, instálala primero en la pantalla de inicio.
+                  {{ $t('Este navegador no permite avisos del navegador. En iPhone, instálala primero en la pantalla de inicio.') }}
                 </p>
               </template>
               <template v-else>
@@ -198,15 +260,15 @@ onMounted(() => {
                   type="button"
                   class="flex w-full items-center rounded-lg px-2 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                   @click="activarNotificaciones"
-                ><i class="fa-solid fa-bell" aria-hidden="true"></i> Activar avisos del navegador</button>
+                ><i class="fa-solid fa-bell" aria-hidden="true"></i> {{ $t('Activar avisos del navegador') }}</button>
                 <p v-else-if="avisos.permiso === 'granted'" class="px-2 py-1 text-xs text-exito">
-                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Avisos del navegador activados
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ $t('Avisos del navegador activados') }}
                 </p>
                 <p v-else-if="avisos.permiso === 'denied'" class="px-2 py-1 text-xs text-peligro">
-                  <i class="fa-solid fa-ban" aria-hidden="true"></i> Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.
+                  <i class="fa-solid fa-ban" aria-hidden="true"></i> {{ $t('Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.') }}
                 </p>
                 <p v-else class="px-2 py-1 text-xs text-tenue">
-                  Permiso de notificaciones: {{ avisos.permiso }}
+                  {{ $t('Permiso de notificaciones: {permiso}', { permiso: avisos.permiso }) }}
                 </p>
               </template>
             </div>
@@ -220,40 +282,40 @@ onMounted(() => {
               type="button"
               class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
               @click="cambiarTema(); menuAbierto = false"
-            ><i :class="tema === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" class="w-4 text-center" aria-hidden="true"></i> {{ tema === 'dark' ? 'Tema claro' : 'Tema oscuro' }}</button>
+            ><i :class="tema === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" class="w-4 text-center" aria-hidden="true"></i> {{ tema === 'dark' ? $t('Tema claro') : $t('Tema oscuro') }}</button>
             <div class="my-1 border-t border-borde"></div>
             <template v-if="listo">
               <button
                 type="button"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="irABuscar(); menuAbierto = false"
-              ><i class="fa-solid fa-magnifying-glass w-4 text-center" aria-hidden="true"></i> Buscar Partida</button>
+              ><i class="fa-solid fa-magnifying-glass w-4 text-center" aria-hidden="true"></i> {{ $t('Buscar Partida') }}</button>
               <RouterLink
                 to="/crear"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-plus w-4 text-center" aria-hidden="true"></i> Crear partida</RouterLink>
+              ><i class="fa-solid fa-plus w-4 text-center" aria-hidden="true"></i> {{ $t('Crear partida') }}</RouterLink>
               <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/perfil"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-user w-4 text-center" aria-hidden="true"></i> Tu Perfil</RouterLink>
+              ><i class="fa-solid fa-user w-4 text-center" aria-hidden="true"></i> {{ $t('Tu Perfil') }}</RouterLink>
               <RouterLink
                 to="/comunidad"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-users w-4 text-center" aria-hidden="true"></i> Comunidad</RouterLink>
+              ><i class="fa-solid fa-users w-4 text-center" aria-hidden="true"></i> {{ $t('Comunidad') }}</RouterLink>
               <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/ajustes"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-gear w-4 text-center" aria-hidden="true"></i> Ajustes</RouterLink>
+              ><i class="fa-solid fa-gear w-4 text-center" aria-hidden="true"></i> {{ $t('Ajustes') }}</RouterLink>
             </template>
             <template v-if="puedeInstalar">
               <div class="my-1 border-t border-borde"></div>
@@ -261,7 +323,7 @@ onMounted(() => {
                 type="button"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="instalarApp"
-              ><i class="fa-solid fa-mobile-screen-button w-4 text-center" aria-hidden="true"></i> Instalar app</button>
+              ><i class="fa-solid fa-mobile-screen-button w-4 text-center" aria-hidden="true"></i> {{ $t('Instalar app') }}</button>
             </template>
             <div class="my-1 border-t border-borde"></div>
             <RouterLink
@@ -269,7 +331,7 @@ onMounted(() => {
               class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
               active-class="boton-activo"
               @click="menuAbierto = false"
-            ><i class="fa-solid fa-circle-info w-4 text-center" aria-hidden="true"></i> Acerca de</RouterLink>
+            ><i class="fa-solid fa-circle-info w-4 text-center" aria-hidden="true"></i> {{ $t('Acerca de') }}</RouterLink>
           </div>
         </template>
       </div>
@@ -290,7 +352,7 @@ onMounted(() => {
         />
         <span class="velo-boton absolute inset-0"></span>
         <span class="relative z-10 p-2.5 font-titulo text-base font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
-          Buscar Partida
+          {{ $t('Buscar Partida') }}
         </span>
       </button>
       <RouterLink
@@ -305,7 +367,7 @@ onMounted(() => {
         />
         <span class="velo-boton absolute inset-0"></span>
         <span class="relative z-10 p-2.5 font-titulo text-base font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
-          Crear partida
+          {{ $t('Crear partida') }}
         </span>
       </RouterLink>
     </div>
@@ -316,14 +378,14 @@ onMounted(() => {
 
     <footer class="pie border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.29.53 Beta · software libre (AGPL-3.0)</span>
+        <span>{{ $t('pie.version', { version }) }}</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
           href="https://github.com/HermenegildoFoofur/playgamic"
           target="_blank"
           rel="noopener noreferrer"
-        >Código en GitHub</a>
+        >{{ $t('Código en GitHub') }}</a>
       </div>
     </footer>
   </div>

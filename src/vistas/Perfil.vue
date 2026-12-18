@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { estado } from '../estado.js'
 import { rs } from '../rs.js'
 import { bgg, cargarCredencial, buscar as buscarBgg, coleccion as coleccionBgg } from '../bgg.js'
@@ -19,6 +20,8 @@ import { buscarLugares } from '../lugares.js'
 import {
   leerPerfilUbicaciones, guardarPerfilUbicaciones, nuevoIdUbicacion, claveLugar,
 } from '../ubicaciones.js'
+
+const { t } = useI18n()
 
 const conectado = computed(() => Boolean(rs.almacenes.usuario?.token))
 const rutaPerfilPropio = computed(() => rutaPerfil(String(rs.almacenes.usuario?.direccion || '')))
@@ -117,7 +120,7 @@ async function guardarJuegos() {
     })
     juegosError.value = ''
   } catch (e) {
-    juegosError.value = `No se han podido guardar tus juegos: ${e.message || 'error desconocido'}.`
+    juegosError.value = t('perfil.errorGuardarJuegos', { error: e.message || t('error desconocido') })
   }
 }
 
@@ -144,7 +147,7 @@ async function buscarJuegos() {
     buscado.value = true
   } catch (e) {
     resultadosBgg.value = []
-    bggError.value = e.message || 'No se ha podido buscar en BGG.'
+    bggError.value = e.message || t('No se ha podido buscar en BGG.')
   } finally {
     buscandoBgg.value = false
   }
@@ -158,7 +161,7 @@ async function importarColeccion() {
     const lista = await coleccionBgg(usuarioBgg.value)
     if (!lista.length) {
       bggAviso.value = ''
-      bggError.value = `BGG no devuelve ningún juego para "${usuarioBgg.value.trim()}". Revisa que sea tu nombre de usuario (no tu correo) y que tu colección sea pública.`
+      bggError.value = t('perfil.bggSinResultados', { usuario: usuarioBgg.value.trim() })
       return
     }
     let nuevos = 0
@@ -170,9 +173,9 @@ async function importarColeccion() {
     }
     await guardarJuegos()
     try { localStorage.setItem('playgamic:bgg-usuario', usuarioBgg.value.trim()) } catch (e) { /* nada */ }
-    bggAviso.value = `Colección importada: ${lista.length} juegos, ${nuevos} nuevos en tu lista.`
+    bggAviso.value = t('perfil.bggColeccionImportada', { total: lista.length, nuevos })
   } catch (e) {
-    bggError.value = e.message || 'No se ha podido importar la colección.'
+    bggError.value = e.message || t('No se ha podido importar la colección.')
   } finally {
     importandoBgg.value = false
   }
@@ -180,13 +183,13 @@ async function importarColeccion() {
 
 // Recorta la imagen a un cuadrado de 256×256 (centrado) y la pasa a JPEG.
 async function recortarAvatar(file) {
-  if (!file || !file.type.startsWith('image/')) throw new Error('Elige un archivo de imagen.')
+  if (!file || !file.type.startsWith('image/')) throw new Error(t('Elige un archivo de imagen.'))
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise((ok, fallo) => {
       const i = new Image()
       i.onload = () => ok(i)
-      i.onerror = () => fallo(new Error('No se ha podido leer esa imagen.'))
+      i.onerror = () => fallo(new Error(t('No se ha podido leer esa imagen.')))
       i.src = url
     })
     const lado = Math.min(img.naturalWidth, img.naturalHeight)
@@ -196,7 +199,7 @@ async function recortarAvatar(file) {
     const ctx = lienzo.getContext('2d')
     ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 256, 256)
     const blob = await new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.85))
-    if (!blob) throw new Error('No se ha podido preparar la imagen.')
+    if (!blob) throw new Error(t('No se ha podido preparar la imagen.'))
     return blob
   } finally {
     URL.revokeObjectURL(url)
@@ -216,7 +219,7 @@ async function elegirAvatar(ev) {
     avatarPresetNuevo.value = ''
     avatarEliminado.value = false
   } catch (e) {
-    error.value = e.message || 'No se ha podido usar esa imagen.'
+    error.value = e.message || t('No se ha podido usar esa imagen.')
   } finally {
     ev.target.value = ''
   }
@@ -277,7 +280,7 @@ async function cargarPerfil() {
       usuarioBgg.value = localStorage.getItem('playgamic:bgg-usuario') || ''
     } catch (e) { /* nada */ }
   } catch (e) {
-    error.value = `No se ha podido leer tu perfil: ${e.message || 'error desconocido'}.`
+    error.value = t('perfil.errorLeerPerfil', { error: e.message || t('error desconocido') })
   } finally {
     cargando.value = false
   }
@@ -314,7 +317,7 @@ async function guardar() {
   const nombre = borrador.nombre.trim()
   const ciudad = borrador.ciudad.trim()
   if (!nombre) {
-    error.value = 'Pon tu nombre.'
+    error.value = t('Pon tu nombre.')
     return
   }
   guardando.value = true
@@ -364,9 +367,9 @@ async function guardar() {
     // Que el índice de usuarios del indexador me conozca.
     registrarUsuario(rs.almacenes.usuario?.direccion)
     editando.value = false
-    aviso.value = 'Perfil guardado en tu almacén.'
+    aviso.value = t('Perfil guardado en tu almacén.')
   } catch (e) {
-    error.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+    error.value = t('perfil.errorGuardar', { error: e.message || t('error desconocido') })
   } finally {
     guardando.value = false
   }
@@ -409,9 +412,9 @@ async function guardarSitioEditado(s) {
     await guardarSitios(lista, ultima)
     sitioEditando.value = ''
     sitioNombre.value = ''
-    sitiosAviso.value = 'Sitio actualizado.'
+    sitiosAviso.value = t('Sitio actualizado.')
   } catch (e) {
-    sitiosError.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+    sitiosError.value = t('perfil.errorGuardar', { error: e.message || t('error desconocido') })
   }
 }
 
@@ -425,9 +428,9 @@ async function quitarSitio(s) {
     : ultimaSitio.value
   try {
     await guardarSitios(lista, ultima)
-    sitiosAviso.value = 'Sitio quitado.'
+    sitiosAviso.value = t('Sitio quitado.')
   } catch (e) {
-    sitiosError.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+    sitiosError.value = t('perfil.errorGuardar', { error: e.message || t('error desconocido') })
   }
 }
 
@@ -440,7 +443,7 @@ async function buscarSitioNuevo() {
     busqSitio.buscado = true
   } catch (e) {
     busqSitio.resultados = []
-    busqSitio.error = e.message || 'No se ha podido buscar el lugar.'
+    busqSitio.error = e.message || t('No se ha podido buscar el lugar.')
   } finally {
     busqSitio.buscando = false
   }
@@ -451,7 +454,7 @@ async function anyadirSitio(r) {
   sitiosAviso.value = ''
   const clave = claveLugar(r.lat, r.lng)
   if (sitios.value.some((u) => claveLugar(u.lat, u.lng) === clave)) {
-    busqSitio.error = 'Ese sitio ya está en tu lista.'
+    busqSitio.error = t('Ese sitio ya está en tu lista.')
     return
   }
   const lista = [{ id: nuevoIdUbicacion(), nombre: r.corto, lat: r.lat, lng: r.lng }, ...sitios.value]
@@ -461,9 +464,9 @@ async function anyadirSitio(r) {
     busqSitio.resultados = []
     busqSitio.buscado = false
     busqSitio.error = ''
-    sitiosAviso.value = 'Sitio añadido.'
+    sitiosAviso.value = t('Sitio añadido.')
   } catch (e) {
-    sitiosError.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+    sitiosError.value = t('perfil.errorGuardar', { error: e.message || t('error desconocido') })
   }
 }
 
@@ -484,8 +487,8 @@ onBeforeUnmount(() => {
       v-if="conectado"
       class="-mb-2"
       :ruta="rutaPerfilPropio"
-      :titulo="`${perfil.nombre || 'Tu perfil'} — Playgamic`"
-      texto="Mira mi perfil de jugador en Playgamic"
+      :titulo="$t('perfil.tituloCompartir', { nombre: perfil.nombre || $t('Tu perfil') })"
+      :texto="$t('Mira mi perfil de jugador en Playgamic')"
     />
     <div
       class="caja tarjeta-perfil overflow-hidden"
@@ -494,15 +497,15 @@ onBeforeUnmount(() => {
         claseDibujoPerfil(editando ? fondoImagenNuevo : perfil.fondoImagen),
       ]"
     >
-      <h1 class="text-xl font-bold">Tu perfil</h1>
+      <h1 class="text-xl font-bold">{{ $t('Tu perfil') }}</h1>
 
       <div v-if="!conectado" class="mt-3">
-        <p class="text-sm">Sin almacén de usuario conectado.</p>
-        <RouterLink to="/conectar" class="boton-principal mt-3">Conectar almacenes</RouterLink>
+        <p class="text-sm">{{ $t('Sin almacén de usuario conectado.') }}</p>
+        <RouterLink to="/conectar" class="boton-principal mt-3">{{ $t('Conectar almacenes') }}</RouterLink>
       </div>
 
       <div v-else-if="cargando" class="mt-4" aria-busy="true">
-        <span class="sr-only">Cargando…</span>
+        <span class="sr-only">{{ $t('Cargando…') }}</span>
         <div class="flex flex-wrap items-center gap-4">
           <div class="esqueleto size-20 shrink-0 rounded-full"></div>
           <div class="min-w-0 flex-1">
@@ -528,20 +531,20 @@ onBeforeUnmount(() => {
               class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
               :style="perfil.avatarFondo ? { backgroundColor: perfil.avatarFondo } : null"
             >
-              <img v-if="presetPorId(perfil.avatarPreset)" :src="presetPorId(perfil.avatarPreset).src" alt="Tu avatar" class="size-full object-cover" />
-              <img v-else-if="avatarUrl" :src="avatarUrl" alt="Tu avatar" class="size-full object-cover bg-superficie-2" />
+              <img v-if="presetPorId(perfil.avatarPreset)" :src="presetPorId(perfil.avatarPreset).src" :alt="$t('Tu avatar')" class="size-full object-cover" />
+              <img v-else-if="avatarUrl" :src="avatarUrl" :alt="$t('Tu avatar')" class="size-full object-cover bg-superficie-2" />
               <span v-else class="text-2xl font-bold text-tenue" aria-hidden="true">{{ inicial }}</span>
             </span>
             <div class="min-w-0">
-              <p class="text-lg font-bold break-words">{{ perfil.nombre || 'Sin nombre' }}</p>
-              <p class="text-sm text-tenue">{{ perfil.ciudad || 'Sin ciudad' }}</p>
+              <p class="text-lg font-bold break-words">{{ perfil.nombre || $t('Sin nombre') }}</p>
+              <p class="text-sm text-tenue">{{ perfil.ciudad || $t('Sin ciudad') }}</p>
             </div>
           </div>
 
           <p class="ayuda">{{ rs.almacenes.usuario.direccion }}</p>
 
           <button type="button" class="boton-principal mt-4 w-full sm:w-auto" @click="abrirEdicion">
-            {{ perfil.nombre ? 'Editar perfil' : 'Completar perfil' }}
+            {{ perfil.nombre ? $t('Editar perfil') : $t('Completar perfil') }}
           </button>
           <p v-if="aviso" class="mt-3 text-sm text-exito">{{ aviso }}</p>
           <p v-if="error" class="mt-3 text-sm text-peligro">{{ error }}</p>
@@ -554,13 +557,13 @@ onBeforeUnmount(() => {
               class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
               :style="previewAvatarFondo ? { backgroundColor: previewAvatarFondo } : null"
             >
-              <img v-if="previewAvatarUrl" :src="previewAvatarUrl" alt="Vista previa del avatar" class="size-full object-cover" />
+              <img v-if="previewAvatarUrl" :src="previewAvatarUrl" :alt="$t('Vista previa del avatar')" class="size-full object-cover" />
               <span v-else class="text-2xl font-bold text-tenue" aria-hidden="true">{{ previewInicial }}</span>
             </span>
 
             <div class="flex flex-wrap gap-3">
               <label class="boton-suave cursor-pointer">
-                {{ previewAvatarUrl ? 'Cambiar foto' : 'Subir foto' }}
+                {{ previewAvatarUrl ? $t('Cambiar foto') : $t('Subir foto') }}
                 <input class="sr-only" type="file" accept="image/*" @change="elegirAvatar" />
               </label>
               <button
@@ -568,12 +571,12 @@ onBeforeUnmount(() => {
                 type="button"
                 class="boton-suave"
                 @click="quitarAvatarTotal"
-              >Quitar avatar</button>
+              >{{ $t('Quitar avatar') }}</button>
             </div>
           </div>
 
           <div>
-            <p class="etiqueta">O elige un avatar</p>
+            <p class="etiqueta">{{ $t('O elige un avatar') }}</p>
             <div class="grid grid-cols-6 gap-2">
               <button
                 v-for="a in AVATARES"
@@ -582,8 +585,8 @@ onBeforeUnmount(() => {
                 class="flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 transition"
                 :class="avatarPresetNuevo === a.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60'"
                 :style="{ backgroundColor: avatarFondoNuevo || a.color }"
-                :aria-label="`Avatar ${a.nombre}`"
-                :title="a.nombre"
+                :aria-label="$t('perfil.ariaAvatar', { nombre: $t(a.nombre) })"
+                :title="$t(a.nombre)"
                 :aria-pressed="avatarPresetNuevo === a.id"
                 @click="elegirPreset(a)"
               >
@@ -593,7 +596,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div>
-            <p class="etiqueta">Color de fondo del avatar</p>
+            <p class="etiqueta">{{ $t('Color de fondo del avatar') }}</p>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="c in FONDOS_AVATAR"
@@ -602,8 +605,8 @@ onBeforeUnmount(() => {
                 class="size-9 rounded-full border-2 transition"
                 :class="avatarFondoNuevo === c.color ? 'border-acento ring-2 ring-acento/40' : 'border-borde'"
                 :style="{ backgroundColor: c.color }"
-                :aria-label="`Color ${c.nombre}`"
-                :title="c.nombre"
+                :aria-label="$t('perfil.ariaColor', { nombre: $t(c.nombre) })"
+                :title="$t(c.nombre)"
                 :aria-pressed="avatarFondoNuevo === c.color"
                 @click="avatarFondoNuevo = c.color"
               ></button>
@@ -611,7 +614,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div>
-            <p class="etiqueta">Fondo del perfil</p>
+            <p class="etiqueta">{{ $t('Fondo del perfil') }}</p>
             <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
               <button
                 v-for="f in FONDOS_PERFIL"
@@ -619,8 +622,8 @@ onBeforeUnmount(() => {
                 type="button"
                 class="muestra-fondo h-12 rounded-xl border-2 transition"
                 :class="[claseFondoPerfil(f.id), fondoPerfilNuevo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-                :aria-label="f.nombre === 'Sin fondo' ? 'Sin fondo' : `Fondo ${f.nombre}`"
-                :title="f.nombre"
+                :aria-label="f.nombre === 'Sin fondo' ? $t('Sin fondo') : $t('perfil.ariaFondo', { nombre: $t(f.nombre) })"
+                :title="$t(f.nombre)"
                 :aria-pressed="fondoPerfilNuevo === f.id"
                 @click="fondoPerfilNuevo = f.id"
               ></button>
@@ -628,7 +631,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div>
-            <p class="etiqueta">Dibujo del fondo</p>
+            <p class="etiqueta">{{ $t('Dibujo del fondo') }}</p>
             <div class="grid grid-cols-4 gap-2">
               <button
                 v-for="d in FONDOS_IMAGEN_PERFIL"
@@ -636,74 +639,73 @@ onBeforeUnmount(() => {
                 type="button"
                 class="tarjeta-perfil muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
                 :class="[claseDibujoPerfil(d.id), fondoImagenNuevo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-                :aria-label="d.id === 'ninguno' ? 'Sin dibujo' : `Dibujo ${d.nombre}`"
-                :title="d.nombre"
+                :aria-label="d.id === 'ninguno' ? $t('Sin dibujo') : $t('perfil.ariaDibujo', { nombre: $t(d.nombre) })"
+                :title="$t(d.nombre)"
                 :aria-pressed="fondoImagenNuevo === d.id"
                 @click="fondoImagenNuevo = d.id"
               >
-                <span class="relative z-10 text-xs font-semibold text-texto">{{ d.nombre }}</span>
+                <span class="relative z-10 text-xs font-semibold text-texto">{{ $t(d.nombre) }}</span>
               </button>
             </div>
           </div>
 
           <div>
-            <label class="etiqueta" for="p-nombre">Nombre</label>
+            <label class="etiqueta" for="p-nombre">{{ $t('Nombre') }}</label>
             <input
               id="p-nombre"
               v-model="borrador.nombre"
               class="campo"
               maxlength="60"
               autocomplete="name"
-              placeholder="Cómo quieres que te llamen"
+              :placeholder="$t('Cómo quieres que te llamen')"
             />
           </div>
 
           <div>
-            <label class="etiqueta" for="p-ciudad">Ciudad</label>
+            <label class="etiqueta" for="p-ciudad">{{ $t('Ciudad') }}</label>
             <input
               id="p-ciudad"
               v-model="borrador.ciudad"
               class="campo"
               maxlength="60"
               autocomplete="address-level2"
-              placeholder="Valencia"
+              :placeholder="$t('Valencia')"
             />
-            <p class="ayuda">La ciudad es solo texto de tu perfil; para buscar se usa la de Ajustes.</p>
+            <p class="ayuda">{{ $t('La ciudad es solo texto de tu perfil; para buscar se usa la de Ajustes.') }}</p>
           </div>
 
           <p v-if="error" class="text-sm text-peligro">{{ error }}</p>
 
           <div class="flex flex-wrap gap-3">
             <button type="submit" class="boton-principal" :disabled="guardando">
-              {{ guardando ? 'Guardando…' : 'Guardar perfil' }}
+              {{ guardando ? $t('Guardando…') : $t('Guardar perfil') }}
             </button>
-            <button type="button" class="boton-suave" :disabled="guardando" @click="cancelar">Cancelar</button>
+            <button type="button" class="boton-suave" :disabled="guardando" @click="cancelar">{{ $t('Cancelar') }}</button>
           </div>
         </form>
       </template>
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">Juegos de mesa</h2>
+      <h2 class="text-lg font-bold">{{ $t('Juegos de mesa') }}</h2>
 
       <p v-if="!bgg.token" class="mt-3 text-sm text-tenue">
-        Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu
-        colección.
+        {{ $t('Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu colección.') }}
       </p>
 
       <template v-else>
-        <label class="etiqueta mt-4" for="bgg-busca">Buscar juego en BoardGameGeek</label>
+        <label class="etiqueta mt-4" for="bgg-busca">{{ $t('Buscar juego en BoardGameGeek') }}</label>
         <div class="flex flex-wrap gap-3">
           <input
             id="bgg-busca"
             v-model="textoBgg"
             class="campo min-w-0 flex-1"
             type="search"
-            placeholder="wingspan, catan…"
+            :placeholder="$t('wingspan, catan…')"
             @keyup.enter="buscarJuegos"
           />
           <button type="button" class="boton-suave" :disabled="buscandoBgg" @click="buscarJuegos">
-            {{ buscandoBgg ? 'Buscando…' : 'Buscar' }}
+            {{ buscandoBgg ? $t('Buscando…') : $t('Buscar') }}
           </button>
         </div>
 
@@ -722,34 +724,34 @@ onBeforeUnmount(() => {
                 class="boton-suave px-3 py-1 text-xs"
                 :disabled="tiene(juegos.tengo, j.id)"
                 @click="anyadir('tengo', j)"
-              >{{ tiene(juegos.tengo, j.id) ? 'Ya lo tienes' : '+ Lo tengo' }}</button>
+              >{{ tiene(juegos.tengo, j.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
               <button
                 type="button"
                 class="boton-suave px-3 py-1 text-xs"
                 :disabled="tiene(juegos.quieroJugar, j.id)"
                 @click="anyadir('quieroJugar', j)"
-              >{{ tiene(juegos.quieroJugar, j.id) ? 'Ya está' : '+ Quiero jugar' }}</button>
+              >{{ tiene(juegos.quieroJugar, j.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
               <button
                 type="button"
                 class="boton-suave px-3 py-1 text-xs"
                 :disabled="tiene(juegos.noQuieroJugar, j.id)"
                 @click="anyadir('noQuieroJugar', j)"
-              >{{ tiene(juegos.noQuieroJugar, j.id) ? 'Ya está' : '+ No quiero' }}</button>
+              >{{ tiene(juegos.noQuieroJugar, j.id) ? $t('Ya está') : $t('+ No quiero') }}</button>
             </div>
           </li>
         </ul>
         <p v-else-if="buscado && !buscandoBgg" class="mt-2 text-sm text-tenue">
-          Ningún juego con ese nombre.
+          {{ $t('Ningún juego con ese nombre.') }}
         </p>
 
-        <p class="etiqueta mt-5">Importar tu colección de BGG</p>
-        <label class="sr-only" for="bgg-usuario">Tu usuario de BoardGameGeek</label>
+        <p class="etiqueta mt-5">{{ $t('Importar tu colección de BGG') }}</p>
+        <label class="sr-only" for="bgg-usuario">{{ $t('Tu usuario de BoardGameGeek') }}</label>
         <div class="flex flex-wrap gap-3">
           <input
             id="bgg-usuario"
             v-model="usuarioBgg"
             class="campo min-w-0 flex-1"
-            placeholder="nombre de usuario en BoardGameGeek"
+            :placeholder="$t('nombre de usuario en BoardGameGeek')"
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
@@ -760,11 +762,10 @@ onBeforeUnmount(() => {
             class="boton-principal"
             :disabled="importandoBgg || !usuarioBgg.trim()"
             @click="importarColeccion"
-          >{{ importandoBgg ? 'Importando…' : 'Importar colección' }}</button>
+          >{{ importandoBgg ? $t('Importando…') : $t('Importar colección') }}</button>
         </div>
         <p class="ayuda mt-1">
-          Tu nombre de usuario de BGG (el que aparece en boardgamegeek.com/user/…), no tu correo. Tu colección tiene
-          que ser pública. Se añaden a "Juegos que tengo".
+          {{ $t('Tu nombre de usuario de BGG (el que aparece en boardgamegeek.com/user/…), no tu correo. Tu colección tiene que ser pública. Se añaden a "Juegos que tengo".') }}
         </p>
       </template>
 
@@ -772,18 +773,17 @@ onBeforeUnmount(() => {
       <p v-if="bggAviso" class="mt-3 text-sm text-exito">{{ bggAviso }}</p>
       <p v-if="juegosError" class="mt-3 text-sm text-peligro">{{ juegosError }}</p>
       <p class="mt-4 text-xs text-tenue">
-        Datos de juegos:
-        <a class="boton-enlace" href="https://boardgamegeek.com" target="_blank" rel="noopener">Powered by BoardGameGeek</a>
+        {{ $t('Datos de juegos:') }}
+        <a class="boton-enlace" href="https://boardgamegeek.com" target="_blank" rel="noopener">{{ $t('Powered by BoardGameGeek') }}</a>
       </p>
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">Juegos que tengo ({{ juegos.tengo.length }})</h2>
+      <h2 class="text-lg font-bold">{{ $t('perfil.tituloTengo', { n: juegos.tengo.length }) }}</h2>
       <p class="ayuda">
-        El orden es tu prioridad: con ↑ ↓ subes o bajas un juego, y al crear una partida salen en este orden. La
-        estrella lo pone también en "quiero jugar" (puedes tenerlo en las dos listas).
+        {{ $t('El orden es tu prioridad: con ↑ ↓ subes o bajas un juego, y al crear una partida salen en este orden. La estrella lo pone también en "quiero jugar" (puedes tenerlo en las dos listas).') }}
       </p>
-      <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">Todavía no has añadido ninguno.</p>
+      <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
       <div v-else class="mt-3 flex flex-wrap gap-2">
         <span v-for="(j, idx) in tengoOrdenado" :key="j.id" class="pastilla">
           {{ j.nombre }}
@@ -791,28 +791,28 @@ onBeforeUnmount(() => {
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === 0"
-            :aria-label="`Subir ${j.nombre}`"
+            :aria-label="$t('perfil.ariaSubir', { nombre: j.nombre })"
             @click="mover('tengo', j.id, -1)"
           >↑</button>
           <button
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === tengoOrdenado.length - 1"
-            :aria-label="`Bajar ${j.nombre}`"
+            :aria-label="$t('perfil.ariaBajar', { nombre: j.nombre })"
             @click="mover('tengo', j.id, 1)"
           >↓</button>
           <button
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
-            :aria-label="`Quitar ${j.nombre}`"
+            :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('tengo', j.id)"
           >×</button>
           <button
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
             :class="enQuiero(j.id) ? 'text-acento' : 'text-tenue'"
-            :aria-label="enQuiero(j.id) ? `Quitar ${j.nombre} de quiero jugar` : `Poner ${j.nombre} en quiero jugar`"
-            :title="enQuiero(j.id) ? 'Está en quiero jugar (pulsa para quitarlo)' : 'Poner también en quiero jugar'"
+            :aria-label="enQuiero(j.id) ? $t('perfil.ariaQuitarQuiero', { nombre: j.nombre }) : $t('perfil.ariaPonerQuiero', { nombre: j.nombre })"
+            :title="enQuiero(j.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
             @click="alternarQuiero(j)"
           >
             <i v-if="enQuiero(j.id)" class="fa-solid fa-star" aria-hidden="true"></i>
@@ -823,12 +823,12 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">Juegos a los que quiero jugar ({{ juegos.quieroJugar.length }})</h2>
+      <h2 class="text-lg font-bold">{{ $t('perfil.tituloQuiero', { n: juegos.quieroJugar.length }) }}</h2>
       <p class="ayuda">
-        También con prioridad: ↑ ↓ cambian el orden. Pueden estar en tu colección o no.
+        {{ $t('También con prioridad: ↑ ↓ cambian el orden. Pueden estar en tu colección o no.') }}
       </p>
       <p v-if="!juegos.quieroJugar.length" class="mt-2 text-sm text-tenue">
-        Todavía no has añadido ninguno.
+        {{ $t('Todavía no has añadido ninguno.') }}
       </p>
       <div v-else class="mt-3 flex flex-wrap gap-2">
         <span v-for="(j, idx) in quieroOrdenado" :key="j.id" class="pastilla">
@@ -837,20 +837,20 @@ onBeforeUnmount(() => {
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === 0"
-            :aria-label="`Subir ${j.nombre}`"
+            :aria-label="$t('perfil.ariaSubir', { nombre: j.nombre })"
             @click="mover('quieroJugar', j.id, -1)"
           >↑</button>
           <button
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
             :disabled="idx === quieroOrdenado.length - 1"
-            :aria-label="`Bajar ${j.nombre}`"
+            :aria-label="$t('perfil.ariaBajar', { nombre: j.nombre })"
             @click="mover('quieroJugar', j.id, 1)"
           >↓</button>
           <button
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
-            :aria-label="`Quitar ${j.nombre}`"
+            :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('quieroJugar', j.id)"
           >×</button>
         </span>
@@ -858,18 +858,18 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">Juegos que NO quiero jugar ({{ juegos.noQuieroJugar.length }})</h2>
+      <h2 class="text-lg font-bold">{{ $t('perfil.tituloNoQuiero', { n: juegos.noQuieroJugar.length }) }}</h2>
       <p class="ayuda">
-        Las partidas que ofrezcan alguno de estos juegos salen al final en la búsqueda, sin desaparecer.
+        {{ $t('Las partidas que ofrezcan alguno de estos juegos salen al final en la búsqueda, sin desaparecer.') }}
       </p>
-      <p v-if="!juegos.noQuieroJugar.length" class="mt-2 text-sm text-tenue">Todavía no has añadido ninguno.</p>
+      <p v-if="!juegos.noQuieroJugar.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
       <div v-else class="mt-3 flex flex-wrap gap-2">
         <span v-for="j in juegos.noQuieroJugar" :key="j.id" class="pastilla pastilla-mal">
           {{ j.nombre }}
           <button
             type="button"
             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
-            :aria-label="`Quitar ${j.nombre}`"
+            :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('noQuieroJugar', j.id)"
           >×</button>
         </span>
@@ -877,12 +877,12 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">Lugares para partidas (privado)</h2>
+      <h2 class="text-lg font-bold">{{ $t('Lugares para partidas (privado)') }}</h2>
       <p class="ayuda mt-2">
-        Último sitio usado: <strong class="text-texto">{{ ultimaSitio?.nombre || estado.ubicacion.nombre }}</strong>
+        {{ $t('Último sitio usado:') }} <strong class="text-texto">{{ ultimaSitio?.nombre || estado.ubicacion.nombre }}</strong>
       </p>
 
-      <p v-if="!sitios.length" class="mt-3 text-sm text-tenue">Todavía no hay sitios guardados.</p>
+      <p v-if="!sitios.length" class="mt-3 text-sm text-tenue">{{ $t('Todavía no hay sitios guardados.') }}</p>
       <ul v-else class="mt-3 pila">
         <li v-for="s in sitios" :key="s.id" class="border-t border-borde pt-2">
           <div v-if="sitioEditando === s.id" class="flex flex-wrap gap-2">
@@ -890,42 +890,42 @@ onBeforeUnmount(() => {
               v-model="sitioNombre"
               class="campo min-w-0 flex-1"
               type="text"
-              :aria-label="`Nombre de ${s.nombre}`"
+              :aria-label="$t('perfil.ariaNombreSitio', { nombre: s.nombre })"
               @keyup.enter.prevent="guardarSitioEditado(s)"
             />
-            <button type="button" class="boton-principal px-3 py-1.5 text-xs" @click="guardarSitioEditado(s)">Guardar</button>
-            <button type="button" class="boton-suave px-3 py-1.5 text-xs" @click="sitioEditando = ''; sitioNombre = ''">Cancelar</button>
+            <button type="button" class="boton-principal px-3 py-1.5 text-xs" @click="guardarSitioEditado(s)">{{ $t('Guardar') }}</button>
+            <button type="button" class="boton-suave px-3 py-1.5 text-xs" @click="sitioEditando = ''; sitioNombre = ''">{{ $t('Cancelar') }}</button>
           </div>
           <div v-else class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ s.nombre }}</span>
             <button
               type="button"
               class="boton-suave px-3 py-1 text-xs"
-              :aria-label="`Editar ${s.nombre}`"
+              :aria-label="$t('perfil.ariaEditarSitio', { nombre: s.nombre })"
               @click="sitioEditando = s.id; sitioNombre = s.nombre"
-            >Editar</button>
+            >{{ $t('Editar') }}</button>
             <button
               type="button"
               class="boton-peligro px-3 py-1 text-xs"
-              :aria-label="`Quitar ${s.nombre}`"
+              :aria-label="$t('perfil.ariaQuitar', { nombre: s.nombre })"
               @click="quitarSitio(s)"
-            >Quitar</button>
+            >{{ $t('Quitar') }}</button>
           </div>
         </li>
       </ul>
 
-      <label class="etiqueta mt-4" for="p-sitio">Añadir un sitio</label>
+      <label class="etiqueta mt-4" for="p-sitio">{{ $t('Añadir un sitio') }}</label>
       <div class="flex flex-wrap gap-3">
         <input
           id="p-sitio"
           v-model="busqSitio.texto"
           class="campo min-w-0 flex-1"
           type="search"
-          placeholder="Valencia, plaza del Ayuntamiento…"
+          :placeholder="$t('Valencia, plaza del Ayuntamiento…')"
           @keyup.enter.prevent="buscarSitioNuevo"
         />
         <button type="button" class="boton-suave" :disabled="busqSitio.buscando" @click="buscarSitioNuevo">
-          {{ busqSitio.buscando ? 'Buscando…' : 'Buscar lugar' }}
+          {{ busqSitio.buscando ? $t('Buscando…') : $t('Buscar lugar') }}
         </button>
       </div>
       <p v-if="busqSitio.error" class="mt-2 text-sm text-peligro">{{ busqSitio.error }}</p>
@@ -938,7 +938,7 @@ onBeforeUnmount(() => {
         </li>
       </ul>
       <p v-else-if="busqSitio.buscado && !busqSitio.buscando" class="mt-2 text-sm text-tenue">
-        Ningún sitio con ese nombre. Prueba con la ciudad también.
+        {{ $t('Ningún sitio con ese nombre. Prueba con la ciudad también.') }}
       </p>
       <p v-if="sitiosError" class="mt-2 text-sm text-peligro">{{ sitiosError }}</p>
       <p v-if="sitiosAviso" class="mt-2 text-sm text-exito">{{ sitiosAviso }}</p>

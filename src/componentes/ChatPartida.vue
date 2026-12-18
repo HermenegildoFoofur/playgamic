@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { rs } from '../rs.js'
 import { rs as _rs } from '../rs.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
@@ -17,6 +18,7 @@ import { SERVIDOR_POR_DEFECTO, listar, escribirJson } from '../rs.js'
 import { claveUsuario } from '../partidas.js'
 
 const route = useRoute()
+const { t } = useI18n()
 const raiz = ref(null)
 const lista = ref(null)
 const alFinal = ref(true)
@@ -78,8 +80,8 @@ const escribiendo = ref([])
 const textoEscribiendo = computed(() => {
   const nombres = escribiendo.value.map((d) => jugadorDe(d)?.nombre || d.split('@')[0])
   if (!nombres.length) return ''
-  if (nombres.length === 1) return `${nombres[0]} está escribiendo…`
-  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]} están escribiendo…`
+  if (nombres.length === 1) return t('chat.escribiendoUno', { nombre: nombres[0] })
+  return t('chat.escribiendoVarios', { nombres: nombres.slice(0, -1).join(', '), ultimo: nombres[nombres.length - 1] })
 })
 
 function unionMiembros() {
@@ -193,7 +195,7 @@ async function asegurarRegistroChat() {
   miembroRegistrado = true
   try {
     await registrarMiembroChat(id.value)
-    await registrarChatMio(id.value, { titulo: props.partida?.titulo || 'Partida', anfitrion: anfitrion.value, ruta: rutaChat.value })
+    await registrarChatMio(id.value, { titulo: props.partida?.titulo || t('Partida'), anfitrion: anfitrion.value, ruta: rutaChat.value })
   } catch (e) { miembroRegistrado = false }
 }
 
@@ -217,7 +219,7 @@ async function cargar() {
     alFinal.value = true
     await siguienteCuadro()
   } catch (e) {
-    error.value = e.message || 'No se ha podido abrir el chat.'
+    error.value = e.message || t('No se ha podido abrir el chat.')
   } finally {
     cargando.value = false
     await siguienteCuadro()
@@ -225,8 +227,8 @@ async function cargar() {
 }
 
 async function enviar() {
-  const t = texto.value.trim()
-  if (!t || enviando.value || !puedeEscribir.value) return
+  const contenido = texto.value.trim()
+  if (!contenido || enviando.value || !puedeEscribir.value) return
   enviando.value = true
   error.value = ''
   aviso.value = ''
@@ -235,13 +237,13 @@ async function enviar() {
     await clavesAlDia()
     const epocaElegida = await epocaActualChat()
     const clave = claves[epocaElegida]
-    if (!clave) throw new Error('Aún no tienes la clave de la época actual del chat. Espera un momento (se está pidiendo) o inténtalo de nuevo.')
-    await enviarMensajeChat(id.value, t, epocaElegida, clave)
+    if (!clave) throw new Error(t('Aún no tienes la clave de la época actual del chat. Espera un momento (se está pidiendo) o inténtalo de nuevo.'))
+    await enviarMensajeChat(id.value, contenido, epocaElegida, clave)
     texto.value = ''
     await pararEscribiendo()
     await recargarMensajes()
   } catch (e) {
-    error.value = e.message || 'No se ha podido enviar el mensaje.'
+    error.value = e.message || t('No se ha podido enviar el mensaje.')
   } finally {
     enviando.value = false
   }
@@ -250,7 +252,7 @@ async function enviar() {
 async function echarDelChat(direccion) {
   if (!esAnfitrion.value || !props.actualizarFueraChat) return
   const nombre = jugadorDe(direccion)?.nombre || direccion
-  if (!window.confirm(`¿Echar a ${nombre} del chat? Dejará de leer los mensajes nuevos (los anteriores seguirá pudiéndolos ver).`)) return
+  if (!window.confirm(t('chat.confirmarEchar', { nombre }))) return
   expulsando.value = direccion
   error.value = ''
   aviso.value = ''
@@ -262,9 +264,9 @@ async function echarDelChat(direccion) {
     await nuevaEpocaChat(id.value, quedan)
     await clavesAlDia()
     await recargarMensajes()
-    aviso.value = `${nombre} ya no está en el chat. Se han repartido claves nuevas a los que quedan.`
+    aviso.value = t('chat.expulsadoAviso', { nombre })
   } catch (e) {
-    error.value = e.message || 'No se ha podido echar del chat.'
+    error.value = e.message || t('No se ha podido echar del chat.')
   } finally {
     expulsando.value = ''
   }
@@ -287,9 +289,9 @@ async function readmitir(direccion) {
     await nuevaEpocaChat(id.value, destinos)
     await clavesAlDia()
     await recargarMensajes()
-    aviso.value = `${nombre} vuelve a estar en el chat. Se ha repartido una clave nueva.`
+    aviso.value = t('chat.readmitidoAviso', { nombre })
   } catch (e) {
-    error.value = e.message || 'No se ha podido volver a admitir.'
+    error.value = e.message || t('No se ha podido volver a admitir.')
   } finally {
     readmitiendo.value = ''
   }
@@ -431,10 +433,10 @@ onBeforeUnmount(() => {
 
 <template>
   <article ref="raiz" class="caja chat-partida">
-    <h2 class="text-lg font-bold">Chat de la partida</h2>
-    <p v-if="!estoyFueraChat" class="ayuda mt-1">En el chat: <span class="text-texto">{{ nombresMiembros.length }}</span></p>
+    <h2 class="text-lg font-bold">{{ $t('Chat de la partida') }}</h2>
+    <p v-if="!estoyFueraChat" class="ayuda mt-1">{{ $t('En el chat:') }} <span class="text-texto">{{ nombresMiembros.length }}</span></p>
     <p v-if="estoyFueraChat" class="mt-2 text-sm text-peligro">
-      Te han echado del chat: puedes seguir leyendo los mensajes anteriores, pero no escribir ni ver los nuevos.
+      {{ $t('Te han echado del chat: puedes seguir leyendo los mensajes anteriores, pero no escribir ni ver los nuevos.') }}
     </p>
 
     <div v-if="esAnfitrion && !estoyFueraChat" class="mt-3 flex flex-wrap gap-2">
@@ -445,15 +447,15 @@ onBeforeUnmount(() => {
             type="button"
             class="text-xs text-peligro"
             :disabled="expulsando === d"
-            :aria-label="`Echar del chat a ${jugadorDe(d)?.nombre || d}`"
+            :aria-label="$t('chat.ariaEchar', { nombre: jugadorDe(d)?.nombre || d })"
             @click="echarDelChat(d)"
-          >Echar del chat</button>
+          >{{ $t('Echar del chat') }}</button>
         </span>
       </template>
     </div>
 
     <div v-if="esAnfitrion && expulsados.length" class="mt-2 rounded-xl border border-borde p-2">
-      <p class="text-xs font-semibold text-tenue">Echados del chat</p>
+      <p class="text-xs font-semibold text-tenue">{{ $t('Echados del chat') }}</p>
       <ul class="mt-1 flex flex-wrap gap-2">
         <li v-for="d in expulsados" :key="d" class="inline-flex items-center gap-1.5">
           <RouterLink :to="rutaPerfil(d)" class="pastilla">{{ jugadorDe(d)?.nombre || d.split('@')[0] }}</RouterLink>
@@ -461,15 +463,15 @@ onBeforeUnmount(() => {
             type="button"
             class="text-xs text-acento"
             :disabled="readmitiendo === d"
-            :aria-label="`Volver a admitir en el chat a ${jugadorDe(d)?.nombre || d}`"
+            :aria-label="$t('chat.ariaReadmitir', { nombre: jugadorDe(d)?.nombre || d })"
             @click="readmitir(d)"
-          >{{ readmitiendo === d ? 'Admitiendo…' : 'Volver a admitir' }}</button>
+          >{{ readmitiendo === d ? $t('Admitiendo…') : $t('Volver a admitir') }}</button>
         </li>
       </ul>
     </div>
 
     <div v-if="cargando" class="mt-3" aria-busy="true">
-      <span class="sr-only">Cargando el chat…</span>
+      <span class="sr-only">{{ $t('Cargando el chat…') }}</span>
       <div class="flex gap-2">
         <div class="esqueleto size-7 shrink-0 rounded-full"></div>
         <div class="w-full max-w-[80%]">
@@ -487,7 +489,7 @@ onBeforeUnmount(() => {
     </div>
     <template v-else>
       <div ref="lista" class="chat-mensajes mt-3" @scroll="alDesplazar">
-        <p v-if="!mensajes.length" class="text-sm text-tenue">Todavía no hay mensajes.</p>
+        <p v-if="!mensajes.length" class="text-sm text-tenue">{{ $t('Todavía no hay mensajes.') }}</p>
         <ul v-else class="pila">
           <li
             v-for="m in mensajes"
@@ -500,7 +502,7 @@ onBeforeUnmount(() => {
             <div class="max-w-[80%]">
               <p class="text-[0.65rem] text-tenue">
                 {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}
-                <span v-if="m.epoca > 0" class="pastilla ml-1">clave nueva</span>
+                <span v-if="m.epoca > 0" class="pastilla ml-1">{{ $t('clave nueva') }}</span>
               </p>
               <p
                 class="mt-0.5 whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
@@ -523,14 +525,14 @@ onBeforeUnmount(() => {
             v-model="texto"
             class="campo min-w-0 flex-1"
             type="text"
-            placeholder="Escribe en el chat…"
+            :placeholder="$t('Escribe en el chat…')"
             maxlength="2000"
             autocomplete="off"
             @input="alEscribir"
             @blur="pararEscribiendo"
           />
           <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
-            {{ enviando ? 'Enviando…' : 'Enviar' }}
+            {{ enviando ? $t('Enviando…') : $t('Enviar') }}
           </button>
         </form>
       </div>

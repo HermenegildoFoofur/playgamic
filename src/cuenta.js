@@ -1,4 +1,5 @@
 import { rs, borrar, leerJson, listarEntradas, SERVIDOR_POR_DEFECTO } from './rs.js'
+import { t } from './i18n.js'
 
 // Borrado de cuenta en dos niveles:
 // 1) solo lo que la app indexa de mí en el almacén del servidor (mi almacén
@@ -136,8 +137,8 @@ async function borrarRastroDelServidor(mi, stats) {
 
 export async function borrarCuenta({ tambienAlmacen = false } = {}) {
   const mi = miDireccion()
-  if (!mi || !rs.almacenes.usuario?.token) throw new Error('No hay almacén de usuario conectado.')
-  if (!rs.almacenes.servidor?.token) throw new Error('No hay almacén del servidor conectado.')
+  if (!mi || !rs.almacenes.usuario?.token) throw new Error(t('No hay almacén de usuario conectado.'))
+  if (!rs.almacenes.servidor?.token) throw new Error(t('No hay almacén del servidor conectado.'))
   const stats = { borrados: 0, errores: [] }
 
   await borrarRastroDelServidor(mi, stats)

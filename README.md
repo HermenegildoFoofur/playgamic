@@ -116,6 +116,15 @@ para concederlo. La contraseña se escribe en la página del servidor, nunca aqu
 El token se guarda en `localStorage` por almacén y se puede retirar en Ajustes o
 en el panel del servidor.
 
+## Idiomas
+
+La interfaz usa `vue-i18n`. Los textos originales están en español y las traducciones viven en `src/idiomas/`:
+
+- `src/idiomas/es/` y `src/idiomas/en/` contienen los fragmentos de cada zona de la app.
+- Cada archivo exporta `{ idioma, mensajes }`; si hay varios del mismo idioma se mezclan solos.
+- Para **añadir un idioma nuevo** basta con crear `src/idiomas/<código>.js` (por ejemplo `fr.js`) con `export default { idioma: 'fr', nombre: 'Français', mensajes: { 'Buscar Partida': 'Chercher une partie' } }`. Aparecerá automáticamente en el selector de Ajustes; lo que falte se muestra en español.
+- El idioma elegido se guarda en `localStorage` (`playgamic:idioma`) y el español es el idioma de reserva.
+
 ## Cómo se compila y publica
 
 - Vue 3 + Vite (Vue empaquetado en el build, nada de CDN) y Tailwind 4.

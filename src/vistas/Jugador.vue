@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.js'
 import { rs } from '../rs.js'
 import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSiguiendo, leerSeguidores } from '../siguiendo.js'
@@ -9,6 +10,7 @@ import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
+const { t } = useI18n()
 const ruta = useRoute()
 const direccion = computed(() => `${String(ruta.params.usuario || '').trim()}@${String(ruta.params.host || '').trim()}`.toLowerCase())
 const conectado = computed(() => configurado())
@@ -28,11 +30,12 @@ const meSigue = computed(() => Boolean(mi.value) && sigueA.value.some((x) => x.d
 const leSigo = computed(() => Boolean(mi.value) && sigo(direccion.value))
 const relacion = computed(() => {
   if (!conectado.value || esYo.value) return ''
-  if (leSigo.value && meSigue.value) return 'Sois amigos'
-  if (meSigue.value) return 'Te sigue'
-  if (leSigo.value) return 'Le sigues'
+  if (leSigo.value && meSigue.value) return t('Sois amigos')
+  if (meSigue.value) return t('Te sigue')
+  if (leSigo.value) return t('Le sigues')
   return ''
 })
+const relacionEsAmigos = computed(() => conectado.value && !esYo.value && leSigo.value && meSigue.value)
 const amistadesPerfil = computed(() => {
   const sigueSet = new Set(sigueA.value.map((x) => x.direccion))
   return leSiguen.value.filter((x) => sigueSet.has(x.direccion))
@@ -90,7 +93,7 @@ async function alternar() {
   try {
     await alternarSeguir(direccion.value, j.value?.nombre || '')
   } catch (e) {
-    errorSeguir.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+    errorSeguir.value = t('jugador.errorGuardar', { mensaje: e.message || t('error desconocido') })
   }
 }
 
@@ -101,7 +104,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 <template>
   <section class="pila-ancha">
     <template v-if="cargando">
-      <span class="sr-only">Cargando…</span>
+      <span class="sr-only">{{ $t('Cargando…') }}</span>
       <article class="caja" aria-busy="true">
         <div class="flex flex-wrap items-center gap-4">
           <div class="esqueleto size-20 shrink-0 rounded-full"></div>
@@ -157,11 +160,11 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 
       <article v-if="!esYo" class="caja">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-lg font-bold">Comunidad</h2>
+          <h2 class="text-lg font-bold">{{ $t('Comunidad') }}</h2>
           <span
             v-if="relacion"
             class="pastilla ml-auto"
-            :class="{ 'pastilla-bien': relacion === 'Sois amigos' }"
+            :class="{ 'pastilla-bien': relacionEsAmigos }"
           >{{ relacion }}</span>
         </div>
         <div v-if="conectado && !esYo" class="mt-2 flex flex-wrap gap-2">
@@ -171,13 +174,13 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             :class="{ 'boton-activo': siguiendoA }"
             :aria-pressed="siguiendoA"
             @click="alternar"
-          >{{ siguiendoA ? 'Siguiendo ✓' : 'Seguir' }}</button>
-          <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm"><i class="fa-solid fa-comments" aria-hidden="true"></i> Chat</RouterLink>
+          >{{ siguiendoA ? $t('Siguiendo ✓') : $t('Seguir') }}</button>
+          <RouterLink :to="rutaMensaje(direccion)" class="boton-principal px-3 py-1.5 text-sm"><i class="fa-solid fa-comments" aria-hidden="true"></i> {{ $t('Chat') }}</RouterLink>
         </div>
         <p v-if="errorSeguir" class="mt-2 text-sm text-peligro">{{ errorSeguir }}</p>
         <div v-if="conectado" class="mt-3">
-          <h3 class="text-sm font-semibold text-texto">En común: a quién seguís los dos ({{ enComunSinAmistades.length }})</h3>
-          <p v-if="!enComunSinAmistades.length" class="ayuda mt-1">No seguís a nadie en común todavía.</p>
+          <h3 class="text-sm font-semibold text-texto">{{ $t('En común: a quién seguís los dos') }} ({{ enComunSinAmistades.length }})</h3>
+          <p v-if="!enComunSinAmistades.length" class="ayuda mt-1">{{ $t('No seguís a nadie en común todavía.') }}</p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
               v-for="x in enComunSinAmistades"
@@ -191,9 +194,9 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           </div>
         </div>
         <div class="mt-4">
-          <h3 class="text-sm font-semibold text-texto">Amistades ({{ amistadesPerfilOtros.length }})</h3>
+          <h3 class="text-sm font-semibold text-texto">{{ $t('Amistades') }} ({{ amistadesPerfilOtros.length }})</h3>
           <p v-if="!amistadesPerfilOtros.length" class="ayuda mt-1">
-            {{ relacion === 'Sois amigos' ? 'No tiene otras amistades mutuas aparte de ti.' : 'No tiene amistades mutuas todavía.' }}
+            {{ relacionEsAmigos ? $t('No tiene otras amistades mutuas aparte de ti.') : $t('No tiene amistades mutuas todavía.') }}
           </p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
@@ -208,8 +211,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           </div>
         </div>
         <div class="mt-4">
-          <h3 class="text-sm font-semibold text-texto">A quién sigue ({{ sigueSinAmistades.length }})</h3>
-          <p v-if="!sigueSinAmistades.length" class="ayuda mt-1">No sigue a nadie más.</p>
+          <h3 class="text-sm font-semibold text-texto">{{ $t('A quién sigue') }} ({{ sigueSinAmistades.length }})</h3>
+          <p v-if="!sigueSinAmistades.length" class="ayuda mt-1">{{ $t('No sigue a nadie más.') }}</p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
               v-for="x in sigueSinAmistades"
@@ -223,8 +226,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           </div>
         </div>
         <div class="mt-4">
-          <h3 class="text-sm font-semibold text-texto">Quién le sigue ({{ leSiguenSinAmistades.length }})</h3>
-          <p v-if="!leSiguenSinAmistades.length" class="ayuda mt-1">Nadie más le sigue.</p>
+          <h3 class="text-sm font-semibold text-texto">{{ $t('Quién le sigue') }} ({{ leSiguenSinAmistades.length }})</h3>
+          <p v-if="!leSiguenSinAmistades.length" class="ayuda mt-1">{{ $t('Nadie más le sigue.') }}</p>
           <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
             <RouterLink
               v-for="x in leSiguenSinAmistades"
@@ -240,23 +243,23 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
       </article>
 
       <article class="caja">
-        <h2 class="text-lg font-bold">Juegos que tiene ({{ listas.tengo.length }})</h2>
-        <p v-if="!listas.tengo.length" class="ayuda">No ha publicado juegos que tenga.</p>
+        <h2 class="text-lg font-bold">{{ $t('Juegos que tiene') }} ({{ listas.tengo.length }})</h2>
+        <p v-if="!listas.tengo.length" class="ayuda">{{ $t('No ha publicado juegos que tenga.') }}</p>
         <div v-else class="mt-3 flex flex-wrap gap-1.5">
           <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla">{{ x.nombre }}</span>
         </div>
       </article>
 
       <article class="caja">
-        <h2 class="text-lg font-bold">Juegos a los que quiere jugar ({{ listas.quieroJugar.length }})</h2>
-        <p v-if="!listas.quieroJugar.length" class="ayuda">No ha publicado juegos a los que quiera jugar.</p>
+        <h2 class="text-lg font-bold">{{ $t('Juegos a los que quiere jugar') }} ({{ listas.quieroJugar.length }})</h2>
+        <p v-if="!listas.quieroJugar.length" class="ayuda">{{ $t('No ha publicado juegos a los que quiera jugar.') }}</p>
         <div v-else class="mt-3 flex flex-wrap gap-1.5">
           <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla">{{ x.nombre }}</span>
         </div>
       </article>
 
       <article v-if="listas.noQuieroJugar.length" class="caja">
-        <h2 class="text-lg font-bold">Juegos que no quiere jugar ({{ listas.noQuieroJugar.length }})</h2>
+        <h2 class="text-lg font-bold">{{ $t('Juegos que no quiere jugar') }} ({{ listas.noQuieroJugar.length }})</h2>
         <div class="mt-3 flex flex-wrap gap-1.5">
           <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal">{{ x.nombre }}</span>
         </div>
@@ -264,8 +267,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
     </template>
 
     <section v-else class="caja text-center">
-      <p class="text-sm text-tenue">Esa persona no tiene perfil público en Playgamic.</p>
-      <RouterLink to="/" class="boton-principal mt-3">Ver las partidas</RouterLink>
+      <p class="text-sm text-tenue">{{ $t('Esa persona no tiene perfil público en Playgamic.') }}</p>
+      <RouterLink to="/" class="boton-principal mt-3">{{ $t('Ver las partidas') }}</RouterLink>
     </section>
   </section>
 </template>

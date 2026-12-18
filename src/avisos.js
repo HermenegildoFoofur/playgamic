@@ -8,6 +8,7 @@ import {
   misClavesChat, cargarMensajesChat, sincronizarClavesChat, pedirClavesChat,
   recogerBienvenidaChat, leerChatsMios, registrarChatMio,
 } from './chats.js'
+import { t } from './i18n.js'
 
 export const avisos = reactive({
   dm: [],
@@ -276,7 +277,7 @@ export async function revisarAvisos() {
         if (!ultimo) {
           const enviadoPuntero = punterosDM.get(otro) || ''
           if (enviadoPuntero && enviadoPuntero > desde && enviadoPuntero >= limite) {
-            ultimo = { texto: 'Tienes un mensaje nuevo.', enviado: enviadoPuntero }
+            ultimo = { texto: t('Tienes un mensaje nuevo.'), enviado: enviadoPuntero }
             total = 1
           }
         }
@@ -297,7 +298,7 @@ export async function revisarAvisos() {
         }
         dm.push(entrada)
         if (entrada.enviado >= limite) {
-          notificarNavegador(`dm:${otro}:${entrada.enviado}`, `Nuevo mensaje de ${entrada.nombre}`, entrada.texto || 'Te ha escrito un mensaje.', ruta)
+          notificarNavegador(`dm:${otro}:${entrada.enviado}`, t('avisosNuevoMensajeDe', { nombre: entrada.nombre }), entrada.texto || t('Te ha escrito un mensaje.'), ruta)
         }
         if (contactoNuevo) guardarMapa('contactos', contactos)
       } catch (e) { /* conversación no disponible */ }
@@ -364,7 +365,7 @@ export async function revisarAvisos() {
         }
         listaChats.push(entrada)
         if (entrada.enviado >= limite) {
-          notificarNavegador(`chat:${partidaId}:${ultimo.id || entrada.enviado}`, `${entrada.nombre} en ${titulo}`, entrada.texto || 'Nuevo mensaje en el chat.', ruta)
+          notificarNavegador(`chat:${partidaId}:${ultimo.id || entrada.enviado}`, t('avisosMensajeEnChat', { nombre: entrada.nombre, titulo }), entrada.texto || t('Nuevo mensaje en el chat.'), ruta)
         }
       } catch (e) { /* chat no disponible */ }
     }

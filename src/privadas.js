@@ -5,6 +5,7 @@ import {
   asegurarIdentidad, cifrarJson, descifrarJson, cifrarParaConFirma, descifrarSobre, b64url, deB64url, huella,
 } from './claves.js'
 import { normalizar, claveUsuario, cargarApuntes } from './partidas.js'
+import { t } from './i18n.js'
 
 // Partidas privadas:
 // - El documento cifrado (AES-GCM con la clave Kp) vive en la parte pública de
@@ -72,7 +73,7 @@ async function leerMetas() {
 
 async function descifrarPartida(anfitrion, id, claveBytes) {
   const env = await leerPublicoJson(anfitrion, `${DOCS}/${id}.json`)
-  if (!env || !env.sobre) throw new Error('La partida privada no existe o ya no está disponible.')
+  if (!env || !env.sobre) throw new Error(t('La partida privada no existe o ya no está disponible.'))
   const doc = await descifrarJson(claveBytes, env.sobre, aad(id))
   return {
     ...normalizar(doc),
@@ -116,7 +117,7 @@ async function direccionesMiembros(id, doc) {
 
 export async function crearPrivada(p) {
   const direccion = miDireccion()
-  if (!direccion) throw new Error('Conecta tu almacén de usuario.')
+  if (!direccion) throw new Error(t('Conecta tu almacén de usuario.'))
   await asegurarIdentidad()
   const clave = crypto.getRandomValues(new Uint8Array(32))
   const doc = { ...normalizar(p), autor: direccion, version: 1, fueraPartida: [], fueraChat: [] }
@@ -189,7 +190,7 @@ export async function cargarPrivadas() {
     }
     privadas.splice(0, privadas.length, ...docs)
   } catch (e) {
-    privadasEstado.error = e.message || 'No se han podido leer tus partidas privadas.'
+    privadasEstado.error = e.message || t('No se han podido leer tus partidas privadas.')
   } finally {
     privadasEstado.cargando = false
     privadasEstado.cargada = true
@@ -200,10 +201,10 @@ export async function cargarPrivadas() {
 export async function invitarPrivada(partidaId, destino) {
   const mi = miDireccion()
   const meta = claves.get(partidaId)
-  if (!mi || !meta) throw new Error('No tienes la clave de esta partida.')
+  if (!mi || !meta) throw new Error(t('No tienes la clave de esta partida.'))
   const d = String(destino || '').trim().toLowerCase()
-  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(d)) throw new Error('Escribe una dirección usuario@servidor.')
-  if (d === mi) throw new Error('No hace falta que te invites a ti.')
+  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(d)) throw new Error(t('escribeDireccionUsuarioServidor'))
+  if (d === mi) throw new Error(t('No hace falta que te invites a ti.'))
   await asegurarIdentidad()
   const env = await cifrarParaConFirma(d, deB64url(meta.claveB64))
   const archivo = `${partidaId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`
@@ -242,7 +243,7 @@ export async function cargarInvitaciones() {
     }
     invitaciones.splice(0, invitaciones.length, ...lista)
   } catch (e) {
-    invitacionesEstado.error = e.message || 'No se han podido leer las invitaciones.'
+    invitacionesEstado.error = e.message || t('No se han podido leer las invitaciones.')
   } finally {
     invitacionesEstado.cargando = false
   }
@@ -268,10 +269,10 @@ export async function descartarInvitacion(inv) {
 export async function expulsarDePrivada(partidaId, direccion) {
   const mi = miDireccion()
   const meta = claves.get(partidaId)
-  if (!mi || !meta) throw new Error('No tienes la clave de esta partida.')
-  if (meta.rol !== 'anfitrion') throw new Error('Solo quien organiza puede echar de esta partida.')
+  if (!mi || !meta) throw new Error(t('No tienes la clave de esta partida.'))
+  if (meta.rol !== 'anfitrion') throw new Error(t('Solo quien organiza puede echar de esta partida.'))
   const objetivo = String(direccion || '').toLowerCase()
-  if (!objetivo || objetivo === mi) throw new Error('No puedes echarte a ti.')
+  if (!objetivo || objetivo === mi) throw new Error(t('No puedes echarte a ti.'))
 
   const doc = await descifrarPartida(mi, partidaId, deB64url(meta.claveB64))
   const fueraPartida = new Set((doc.fueraPartida || []).map((x) => String(x).toLowerCase()))
@@ -327,8 +328,8 @@ export async function refrescarPrivada(id) {
 export async function actualizarPrivada(partidaId, cambios) {
   const mi = miDireccion()
   const meta = claves.get(partidaId)
-  if (!mi || !meta) throw new Error('No tienes la clave de esta partida.')
-  if (meta.rol !== 'anfitrion') throw new Error('Solo quien organiza puede cambiar la partida.')
+  if (!mi || !meta) throw new Error(t('No tienes la clave de esta partida.'))
+  if (meta.rol !== 'anfitrion') throw new Error(t('Solo quien organiza puede cambiar la partida.'))
   const doc = await descifrarPartida(mi, partidaId, deB64url(meta.claveB64))
   const base = {
     ...normalizar(doc),

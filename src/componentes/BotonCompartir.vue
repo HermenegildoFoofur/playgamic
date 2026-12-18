@@ -1,5 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = defineProps({
   ruta: { type: String, required: true },
@@ -51,20 +54,20 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <span class="text-sm text-tenue">Compartir</span>
+    <span class="text-sm text-tenue">{{ $t('Compartir') }}</span>
     <button
       v-if="puedeCompartir"
       type="button"
       class="boton-emoji"
-      aria-label="Compartir"
-      title="Compartir"
+      :aria-label="$t('Compartir')"
+      :title="$t('Compartir')"
       @click="compartir"
     ><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button>
     <button
       type="button"
       class="boton-emoji"
-      aria-label="Copiar enlace"
-      title="Copiar enlace"
+      :aria-label="$t('Copiar enlace')"
+      :title="$t('Copiar enlace')"
       @click="copiar"
     ><i class="fa-solid fa-link" aria-hidden="true"></i></button>
     <a
@@ -72,17 +75,17 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
       :href="enTelegram"
       target="_blank"
       rel="noopener"
-      aria-label="Compartir en Telegram"
-      title="Compartir en Telegram"
+      :aria-label="$t('Compartir en Telegram')"
+      :title="$t('Compartir en Telegram')"
     ><i class="fa-brands fa-telegram" aria-hidden="true"></i></a>
     <a
       class="boton-emoji boton-whatsapp"
       :href="enWhatsapp"
       target="_blank"
       rel="noopener"
-      aria-label="Compartir en WhatsApp"
-      title="Compartir en WhatsApp"
+      :aria-label="$t('Compartir en WhatsApp')"
+      :title="$t('Compartir en WhatsApp')"
     ><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
-    <span v-if="aviso" class="text-xs text-exito break-all"><i v-if="aviso === 'ok'" class="fa-solid fa-circle-check" aria-label="Enlace copiado" title="Enlace copiado"></i><template v-else>{{ aviso }}</template></span>
+    <span v-if="aviso" class="text-xs text-exito break-all"><i v-if="aviso === 'ok'" class="fa-solid fa-circle-check" :aria-label="$t('Enlace copiado')" :title="$t('Enlace copiado')"></i><template v-else>{{ aviso }}</template></span>
   </div>
 </template>

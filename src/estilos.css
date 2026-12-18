@@ -747,3 +747,26 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .flecha-der { right: 0.2rem; }
 .flecha-slide:disabled { opacity: 0.35; cursor: default; }
 .flecha-slide:focus-visible { outline: 2px solid var(--tono-acento); outline-offset: 2px; }
+
+/* Tarjeta de título de Ajustes: fondo lavanda con marca de engranaje. */
+.tarjeta-ajustes::after {
+  content: "\f013";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  position: absolute;
+  right: 0.85rem;
+  bottom: -0.65rem;
+  z-index: -1;
+  font-size: 5.5rem;
+  line-height: 1;
+  color: color-mix(in srgb, #ffffff 28%, transparent);
+  transform: rotate(14deg);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .tarjeta-ajustes::after {
+  color: color-mix(in srgb, #ffffff 16%, transparent);
+}
+.tarjeta-ajustes .ayuda,
+.tarjeta-ajustes .text-tenue {
+  color: color-mix(in srgb, var(--tono-texto) 84%, var(--tono-tenue));
+}

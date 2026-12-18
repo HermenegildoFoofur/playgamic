@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { estado, distanciaKm, formatearFecha } from '../estado.js'
+import { useI18n } from 'vue-i18n'
+import { estado, distanciaKm, formatearFecha, fechaConEtiqueta } from '../estado.js'
 import { rs, configurado } from '../rs.js'
 import {
   partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse, participantesDe,
@@ -17,6 +18,7 @@ import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 import { leerPublicoJson } from '../publico.js'
 import { normalizar } from '../partidas.js'
 
+const { t } = useI18n()
 const ruta = useRoute()
 // Si la partida no está en la lista (p. ej. visitante sin cuenta), se lee de su sitio público.
 const partidaSuelta = ref(null)
@@ -60,11 +62,11 @@ async function cargarApuntesDe() {
 async function alternarApunte() {
   if (!p.value || guardando.value || esAnfitrion.value) return
   if (expulsado.value) {
-    error.value = 'Te han echado de esta partida.'
+    error.value = t('Te han echado de esta partida.')
     return
   }
   if (!miDireccion.value) {
-    error.value = 'Conecta tu almacén de usuario para apuntarte.'
+    error.value = t('Conecta tu almacén de usuario para apuntarte.')
     return
   }
   if (!estoyApuntado.value && plazasLibres.value <= 0) return
@@ -75,7 +77,7 @@ async function alternarApunte() {
     else await apuntarse(p.value.id, miDireccion.value)
     await cargarApuntesDe()
   } catch (e) {
-    error.value = `No se ha podido guardar: ${e.message || 'error desconocido'}.`
+    error.value = t('error.guardar', { error: e.message || t('error desconocido') })
   } finally {
     guardando.value = false
   }
@@ -100,7 +102,7 @@ async function actualizarFueraChat(lista) {
 
 async function echar(direccion) {
   const nombre = jugadorDe(direccion)?.nombre || direccion
-  if (!window.confirm(`¿Echar a ${nombre} de la partida?`)) return
+  if (!window.confirm(t('partida.confirmarEchar', { nombre }))) return
   aviso.value = ''
   error.value = ''
   try {
@@ -109,9 +111,9 @@ async function echar(direccion) {
     await guardarPartida({ ...p.value, fueraPartida: fuera })
     apuntes.value = await cargarApuntes(p.value.id)
     await recargarJugadores()
-    aviso.value = `${nombre} ya no está en la partida.`
+    aviso.value = t('partida.expulsadoAviso', { nombre })
   } catch (e) {
-    error.value = `No se ha podido echar: ${e.message || 'error desconocido'}.`
+    error.value = t('partida.errorEchar', { error: e.message || t('error desconocido') })
   }
 }
 
@@ -132,7 +134,7 @@ onMounted(async () => {
       class="-mb-2"
       :ruta="`/partida/${p.id}`"
       :titulo="`${p.titulo} — Playgamic`"
-      :texto="`${formatearFecha(p.fecha)} a las ${p.hora} · ${p.lugar}`"
+      :texto="$t('compartir.texto', { fecha: formatearFecha(p.fecha), hora: p.hora, lugar: p.lugar })"
     />
     <article
       class="caja tarjeta-partida"
@@ -144,41 +146,41 @@ onMounted(async () => {
           v-if="esAnfitrion"
           :to="`/editar/${p.id}`"
           class="boton-suave size-9 shrink-0 p-0"
-          aria-label="Editar partida"
-          title="Editar partida"
+          :aria-label="$t('Editar partida')"
+          :title="$t('Editar partida')"
         >
           <i class="fa-solid fa-pen" aria-hidden="true"></i>
         </RouterLink>
       </div>
       <p class="mt-2 text-texto">
-        <strong>{{ formatearFecha(p.fecha) }}</strong> a las {{ p.hora }}
+        <strong>{{ fechaConEtiqueta(p.fecha) }}</strong> {{ $t('a las') }} {{ p.hora }}
       </p>
       <p class="text-sm text-tenue">
-        {{ p.lugar }} · <span class="font-mono">{{ distancia.toFixed(1).replace('.', ',') }} km</span> de {{ estado.ubicacion.nombre }}
+        {{ p.lugar }} · <span class="font-mono">{{ distancia.toFixed(1).replace('.', ',') }} km</span> {{ $t('de') }} {{ estado.ubicacion.nombre }}
       </p>
 
       <div class="mt-3 flex flex-wrap items-center gap-1.5">
-        <span v-if="p.juegos && p.juegos.length" class="text-sm text-tenue">Jugamos a</span>
+        <span v-if="p.juegos && p.juegos.length" class="text-sm text-tenue">{{ $t('Jugamos a') }}</span>
         <span v-for="j in p.juegos" :key="j.id" class="pastilla">{{ j.nombre }}</span>
         <CategoriaPastilla v-for="c in p.categorias" :key="c" :nombre="c" />
       </div>
 
       <p v-if="p.notas" class="mt-4 text-sm">{{ p.notas }}</p>
       <p class="mt-3 text-xs text-tenue">
-        Organiza
+        {{ $t('Organiza') }}
         <RouterLink :to="rutaPerfil(p.autor)" class="boton-enlace">{{ jugadorDe(p.autor)?.nombre || p.autor }}</RouterLink>
       </p>
     </article>
 
     <article class="caja">
-      <h2 class="text-lg font-bold">Jugadores ({{ participantes.length }} de {{ p.maximo }})</h2>
+      <h2 class="text-lg font-bold">{{ $t('partida.jugadores', { actual: participantes.length, maximo: p.maximo }) }}</h2>
       <div class="mt-3 flex flex-wrap gap-2">
         <template v-for="d in participantes" :key="d">
           <RouterLink
             :to="rutaPerfil(d)"
             class="pastilla items-center gap-2 py-1 pl-1 pr-2.5 text-sm"
             :class="{ 'pastilla-bien': d === miDireccion }"
-            :title="`Ver el perfil público de ${jugadorDe(d)?.nombre || d.split('@')[0]}`"
+            :title="$t('partida.verPerfil', { nombre: jugadorDe(d)?.nombre || d.split('@')[0] })"
           >
             <AvatarUsuario :direccion="d" tamano="size-7" letra="text-xs" :enlace="false" />
             {{ jugadorDe(d)?.nombre || d.split('@')[0] }}
@@ -187,29 +189,29 @@ onMounted(async () => {
             v-if="esAnfitrion && d !== miDireccion"
             type="button"
             class="text-xs text-peligro"
-            :aria-label="`Echar a ${jugadorDe(d)?.nombre || d}`"
+            :aria-label="$t('partida.echarAria', { nombre: jugadorDe(d)?.nombre || d })"
             @click="echar(d)"
-          >Echar</button>
+          >{{ $t('Echar') }}</button>
         </template>
         <span
           v-for="i in plazasObligatorias"
           :key="'obligatoria' + i"
           class="pastilla border border-solid border-acento/70 bg-transparent text-acento"
-          title="Plaza libre obligatoria"
-        >plaza libre</span>
+          :title="$t('Plaza libre obligatoria')"
+        >{{ $t('plaza libre') }}</span>
         <span
           v-for="i in plazasOpcionales"
           :key="'opcional' + i"
           class="pastilla border border-dashed border-borde bg-transparent text-tenue"
-          title="Plaza libre opcional"
-        >plaza libre</span>
+          :title="$t('Plaza libre opcional')"
+        >{{ $t('plaza libre') }}</span>
       </div>
 
-      <p v-if="expulsado" class="mt-4 text-sm text-peligro">Te han echado de esta partida.</p>
+      <p v-if="expulsado" class="mt-4 text-sm text-peligro">{{ $t('Te han echado de esta partida.') }}</p>
       <p v-else-if="!conectado" class="mt-4">
-        <RouterLink to="/conectar" class="boton-principal inline-block">Conectar remoteStorage para apuntarte</RouterLink>
+        <RouterLink to="/conectar" class="boton-principal inline-block">{{ $t('Conectar remoteStorage para apuntarte') }}</RouterLink>
       </p>
-      <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">Organizas tú esta partida.</p>
+      <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">{{ $t('Organizas tú esta partida.') }}</p>
       <button
         v-else
         class="mt-4 w-full sm:w-auto"
@@ -217,7 +219,7 @@ onMounted(async () => {
         :disabled="guardando || (!estoyApuntado && plazasLibres === 0)"
         @click="alternarApunte"
       >
-        {{ estoyApuntado ? 'Quitarme de la partida' : (plazasLibres ? 'Me apunto' : 'Completa') }}
+        {{ estoyApuntado ? $t('Quitarme de la partida') : (plazasLibres ? $t('Me apunto') : $t('Completa')) }}
       </button>
       <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
       <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
@@ -233,7 +235,7 @@ onMounted(async () => {
   </section>
 
   <section v-else class="caja text-center">
-    <p class="text-sm text-tenue">Esa partida ya no existe.</p>
-    <RouterLink to="/" class="boton-principal mt-3">{{ conectado ? 'Ver las partidas' : 'Ir a conectar' }}</RouterLink>
+    <p class="text-sm text-tenue">{{ $t('Esa partida ya no existe.') }}</p>
+    <RouterLink to="/" class="boton-principal mt-3">{{ conectado ? $t('Ver las partidas') : $t('Ir a conectar') }}</RouterLink>
   </section>
 </template>

@@ -1,0 +1,26 @@
+export default {
+  idioma: 'es',
+  mensajes: {
+    // Claves semánticas con parámetros
+    'perfil.tituloCompartir': '{nombre} — Playgamic',
+    'perfil.errorGuardarJuegos': 'No se han podido guardar tus juegos: {error}.',
+    'perfil.errorGuardar': 'No se ha podido guardar: {error}.',
+    'perfil.errorLeerPerfil': 'No se ha podido leer tu perfil: {error}.',
+    'perfil.bggSinResultados': 'BGG no devuelve ningún juego para "{usuario}". Revisa que sea tu nombre de usuario (no tu correo) y que tu colección sea pública.',
+    'perfil.bggColeccionImportada': 'Colección importada: {total} juegos, {nuevos} nuevos en tu lista.',
+    'perfil.ariaAvatar': 'Avatar {nombre}',
+    'perfil.ariaColor': 'Color {nombre}',
+    'perfil.ariaFondo': 'Fondo {nombre}',
+    'perfil.ariaDibujo': 'Dibujo {nombre}',
+    'perfil.tituloTengo': 'Juegos que tengo ({n})',
+    'perfil.tituloQuiero': 'Juegos a los que quiero jugar ({n})',
+    'perfil.tituloNoQuiero': 'Juegos que NO quiero jugar ({n})',
+    'perfil.ariaSubir': 'Subir {nombre}',
+    'perfil.ariaBajar': 'Bajar {nombre}',
+    'perfil.ariaQuitar': 'Quitar {nombre}',
+    'perfil.ariaQuitarQuiero': 'Quitar {nombre} de quiero jugar',
+    'perfil.ariaPonerQuiero': 'Poner {nombre} en quiero jugar',
+    'perfil.ariaNombreSitio': 'Nombre de {nombre}',
+    'perfil.ariaEditarSitio': 'Editar {nombre}',
+  },
+}

@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { t } from './i18n.js'
 
 // Cliente mínimo de remoteStorage para la app: descubrimiento por WebFinger,
 // permiso con authorization code + PKCE (S256), y lectura/escritura de documentos.
@@ -85,10 +86,10 @@ async function retoPkce(verifier) {
 export async function descubrir(direccion) {
   const d = String(direccion || '').trim().toLowerCase()
   const m = /^([a-z0-9._+-]+)@([a-z0-9.-]+)$/.exec(d)
-  if (!m) throw new Error('Escribe la dirección como usuario@servidor')
+  if (!m) throw new Error(t('rsDireccionFormato'))
   const [, usuario, host] = m
   if (host.includes('..') || host.startsWith('.') || host.endsWith('.')) {
-    throw new Error('Ese servidor no parece una dirección válida')
+    throw new Error(t('Ese servidor no parece una dirección válida'))
   }
   let r
   try {
@@ -97,17 +98,17 @@ export async function descubrir(direccion) {
       { headers: { Accept: 'application/jrd+json' } },
     )
   } catch (e) {
-    throw new Error(`No se puede contactar con ${host}`)
+    throw new Error(t('rsSinContacto', { host }))
   }
-  if (r.status === 404) throw new Error(`${d} no existe en ese servidor`)
-  if (!r.ok) throw new Error(`${host} respondió ${r.status}`)
+  if (r.status === 404) throw new Error(t('rsDireccionNoExiste', { d }))
+  if (!r.ok) throw new Error(t('rsHostRespondio', { host, estado: r.status }))
   let j
-  try { j = await r.json() } catch (e) { throw new Error(`${host} no ha devuelto un descubrimiento válido`) }
+  try { j = await r.json() } catch (e) { throw new Error(t('rsDescubrimientoInvalido', { host })) }
   const enlace = (j.links || []).find((l) => l && String(l.rel).toLowerCase() === 'remotestorage')
-  if (!enlace || !enlace.href) throw new Error(`${d} no es una dirección de remoteStorage`)
+  if (!enlace || !enlace.href) throw new Error(t('rsNoEsRemoteStorage', { d }))
   const props = enlace.properties || {}
   const auth = props['auth-endpoint'] || props['http://tools.ietf.org/html/rfc6749#section-4.2']
-  if (!auth) throw new Error('El servidor no anuncia dónde se pide el permiso')
+  if (!auth) throw new Error(t('El servidor no anuncia dónde se pide el permiso'))
   return {
     direccion: d,
     usuario,
@@ -172,13 +173,13 @@ export async function procesarRetorno() {
 
   const pend = rs.pendiente
   if (error) {
-    rs.retorno = { ambito: pend?.ambito || null, ok: false, mensaje: `El servidor ha rechazado el permiso (${error}).` }
+    rs.retorno = { ambito: pend?.ambito || null, ok: false, mensaje: t('rsPermisoRechazado', { error }) }
     return
   }
   if (!pend || pend.state !== state) {
     rs.retorno = {
       ambito: null, ok: false,
-      mensaje: 'El permiso se pidió en otro navegador o ha caducado. Genera el enlace otra vez aquí.',
+      mensaje: t('El permiso se pidió en otro navegador o ha caducado. Genera el enlace otra vez aquí.'),
     }
     return
   }
@@ -198,7 +199,7 @@ export async function procesarRetorno() {
     })
     const j = await r.json().catch(() => ({}))
     if (!r.ok || !j.access_token) {
-      throw new Error(j.error_description || j.error || `el servidor respondió ${r.status}`)
+      throw new Error(j.error_description || j.error || t('rsServidorRespondio', { estado: r.status }))
     }
     const almacen = {
       direccion: pend.direccion,
@@ -217,7 +218,7 @@ export async function procesarRetorno() {
     if (!prueba.ok) {
       rs.almacenes[pend.ambito] = null
       guardar()
-      throw new Error(`el permiso se concedió pero el almacén no responde (${prueba.motivo})`)
+      throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: prueba.motivo }))
     }
 
     rs.pendiente = null
@@ -230,12 +231,12 @@ export async function procesarRetorno() {
     }
     rs.retorno = {
       ambito: pend.ambito, ok: true,
-      mensaje: `Permiso concedido para ${pend.direccion}.`,
+      mensaje: t('rsPermisoConcedido', { direccion: pend.direccion }),
     }
   } catch (e) {
     rs.retorno = {
       ambito: pend.ambito, ok: false,
-      mensaje: `No se ha podido canjear el permiso: ${e.message || 'error desconocido'}.`,
+      mensaje: t('rsNoCanjearPermiso', { motivo: e.message || t('error desconocido') }),
     }
   }
 }
@@ -244,7 +245,7 @@ export async function procesarRetorno() {
 
 async function pedir(ambito, metodo, ruta, { cuerpo, tipo, ifMatch, ifNoneMatch, aceptar } = {}) {
   const a = rs.almacenes[ambito]
-  if (!a?.token) throw new Error(`${NOMBRES[ambito]} no está conectado`)
+  if (!a?.token) throw new Error(t('rsAlmacenNoConectado', { almacen: t(NOMBRES[ambito]) }))
   const limpia = String(ruta).replace(/^\/+/, '').replace(/\/{2,}/g, '/')
   const cabeceras = { Authorization: `Bearer ${a.token}` }
   if (tipo) cabeceras['Content-Type'] = tipo
@@ -264,9 +265,9 @@ export async function probarAlmacen(ambito) {
     if (r.status === 404) return { ok: true, estado: r.status, vacio: true }
     let detalle = ''
     try { detalle = (await r.json()).error || '' } catch (e) { /* sin cuerpo */ }
-    return { ok: false, estado: r.status, motivo: detalle ? `HTTP ${r.status}: ${detalle}` : `HTTP ${r.status}` }
+    return { ok: false, estado: r.status, motivo: detalle ? t('rsHttpDetalle', { estado: r.status, detalle }) : t('rsHttpEstado', { estado: r.status }) }
   } catch (e) {
-    return { ok: false, motivo: 'sin conexión' }
+    return { ok: false, motivo: t('sin conexión') }
   }
 }
 
@@ -276,7 +277,7 @@ export async function listar(ambito, carpeta) {
   const ruta = String(carpeta || '').replace(/^\/+/, '').replace(/\/?$/, '/')
   const r = await pedir(ambito, 'GET', ruta, { aceptar: 'application/ld+json' })
   if (r.status === 404) return {}
-  if (!r.ok) throw new Error(`no se puede listar ${ruta || 'el almacén'} (HTTP ${r.status})`)
+  if (!r.ok) throw new Error(t('rsNoSePuedeListar', { ruta: ruta || t('el almacén'), estado: r.status }))
   const cuerpo = await r.json()
   return cuerpo.items || cuerpo || {}
 }
@@ -287,7 +288,7 @@ export async function listarEntradas(ambito, carpeta) {
   if (!ruta || ruta === '/') return { archivos: [], carpetas: [] }
   const r = await pedir(ambito, 'GET', ruta, { aceptar: 'application/ld+json' })
   if (r.status === 404) return { archivos: [], carpetas: [] }
-  if (!r.ok) throw new Error(`no se puede listar ${ruta} (HTTP ${r.status})`)
+  if (!r.ok) throw new Error(t('rsNoSePuedeListar', { ruta, estado: r.status }))
   let cuerpo = {}
   try { cuerpo = await r.json() } catch (e) { return { archivos: [], carpetas: [] } }
   const archivos = new Set()
@@ -324,10 +325,10 @@ export async function listarEntradas(ambito, carpeta) {
 export async function leerJson(ambito, ruta) {
   const r = await pedir(ambito, 'GET', ruta)
   if (r.status === 404) return { documento: null, etag: null }
-  if (!r.ok) throw new Error(`no se puede leer ${ruta} (HTTP ${r.status})`)
+  if (!r.ok) throw new Error(t('rsNoSePuedeLeer', { ruta, estado: r.status }))
   const etag = r.headers.get('ETag')
   let documento = null
-  try { documento = await r.json() } catch (e) { throw new Error(`${ruta} no contiene JSON válido`) }
+  try { documento = await r.json() } catch (e) { throw new Error(t('rsJsonInvalido', { ruta })) }
   return { documento, etag }
 }
 
@@ -338,7 +339,7 @@ export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMat
     ifMatch,
     ifNoneMatch,
   })
-  if (r.status === 412) throw new Error('el documento ha cambiado mientras tanto (412)')
+  if (r.status === 412) throw new Error(t('el documento ha cambiado mientras tanto (412)'))
   // Algunos servidores remoteStorage responden 304 si el PUT no cambia el contenido:
   // para nosotros es un guardado correcto (ya está eso mismo).
   if (r.status === 304) return { etag: r.headers.get('ETag') }
@@ -348,7 +349,7 @@ export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMat
       const j = await r.json()
       detalle = j.detalle || j.error || ''
     } catch (e) { /* sin cuerpo */ }
-    throw new Error(`no se puede guardar ${ruta} (HTTP ${r.status}${detalle ? ': ' + detalle : ''})`)
+    throw new Error(t('rsNoSePuedeGuardar', { ruta, estado: r.status, detalle: detalle ? ': ' + detalle : '' }))
   }
   return { etag: r.headers.get('ETag') }
 }
@@ -356,7 +357,7 @@ export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMat
 export async function borrar(ambito, ruta) {
   const r = await pedir(ambito, 'DELETE', ruta)
   if (r.status === 404) return { borrado: false }
-  if (!r.ok) throw new Error(`no se puede borrar ${ruta} (HTTP ${r.status})`)
+  if (!r.ok) throw new Error(t('rsNoSePuedeBorrar', { ruta, estado: r.status }))
   return { borrado: true }
 }
 
@@ -364,7 +365,7 @@ export async function borrar(ambito, ruta) {
 export async function leerTexto(ambito, ruta) {
   const r = await pedir(ambito, 'GET', ruta)
   if (r.status === 404) return null
-  if (!r.ok) throw new Error(`no se puede leer ${ruta} (HTTP ${r.status})`)
+  if (!r.ok) throw new Error(t('rsNoSePuedeLeer', { ruta, estado: r.status }))
   return r.text()
 }
 
@@ -372,7 +373,7 @@ export async function leerTexto(ambito, ruta) {
 export async function leerBinario(ambito, ruta) {
   const r = await pedir(ambito, 'GET', ruta)
   if (r.status === 404) return null
-  if (!r.ok) throw new Error(`no se puede leer ${ruta} (HTTP ${r.status})`)
+  if (!r.ok) throw new Error(t('rsNoSePuedeLeer', { ruta, estado: r.status }))
   return r.blob()
 }
 
@@ -385,7 +386,7 @@ export async function escribirBinario(ambito, ruta, blob) {
       const j = await r.json()
       detalle = j.detalle || j.error || ''
     } catch (e) { /* sin cuerpo */ }
-    throw new Error(`no se puede guardar ${ruta} (HTTP ${r.status}${detalle ? ': ' + detalle : ''})`)
+    throw new Error(t('rsNoSePuedeGuardar', { ruta, estado: r.status, detalle: detalle ? ': ' + detalle : '' }))
   }
   return { etag: r.headers.get('ETag') }
 }
