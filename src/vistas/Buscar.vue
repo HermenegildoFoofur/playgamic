@@ -202,6 +202,20 @@ const sugerenciasJuego = computed(() => {
     .slice(0, 8)
 })
 
+const mostrarSugerencias = computed(() => Boolean(consultaJuego.value.trim()) && sugerenciasJuego.value.length > 0 && !buscadoJuego.value)
+
+function elegirSugerencia(juego) {
+  if (!juego) return
+  if (!seleccionadoJuego(juego.id)) alternarJuegoFiltro(juego)
+  consultaJuego.value = ''
+}
+
+function aceptarAutocompletado() {
+  if (!consultaJuego.value.trim()) return
+  const juego = sugerenciasJuego.value.find((j) => !seleccionadoJuego(j.id)) || sugerenciasJuego.value[0]
+  if (juego) elegirSugerencia(juego)
+}
+
 watch(consultaJuego, () => {
   if (buscadoJuego.value) {
     buscadoJuego.value = false
@@ -691,19 +705,44 @@ onMounted(async () => {
       <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <div class="sm:col-span-2">
           <label class="etiqueta" for="f-juego">{{ $t('Juegos') }}</label>
-          <div class="flex flex-wrap gap-3">
-            <input
-              id="f-juego"
-              v-model="consultaJuego"
-              class="campo min-w-0 flex-1"
-              type="search"
-              :placeholder="$t('azul, wingspan, catan…')"
-              autocomplete="off"
-              @keyup.enter.prevent="buscarJuegosFiltro"
-            />
-            <button type="button" class="boton-suave" :disabled="buscandoJuego" @click="buscarJuegosFiltro">
-              {{ buscandoJuego ? $t('Buscando…') : $t('Buscar') }}
-            </button>
+          <div class="relative">
+            <div class="flex flex-wrap gap-3">
+              <input
+                id="f-juego"
+                v-model="consultaJuego"
+                class="campo min-w-0 flex-1"
+                type="search"
+                :placeholder="$t('azul, wingspan, catan…')"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                :aria-expanded="mostrarSugerencias"
+                aria-controls="lista-sugerencias-juego"
+                @keyup.enter.prevent="aceptarAutocompletado"
+              />
+              <button type="button" class="boton-suave" :disabled="buscandoJuego" @click="buscarJuegosFiltro">
+                {{ buscandoJuego ? $t('Buscando…') : $t('Buscar') }}
+              </button>
+            </div>
+            <div
+              v-if="mostrarSugerencias"
+              id="lista-sugerencias-juego"
+              role="listbox"
+              class="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-caja border border-borde bg-superficie p-2 shadow-lg"
+            >
+              <button
+                v-for="j in sugerenciasJuego"
+                :key="j.id"
+                type="button"
+                role="option"
+                :aria-selected="seleccionadoJuego(j.id)"
+                class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm text-texto transition hover:bg-superficie-2"
+                @click="elegirSugerencia(j)"
+              >
+                <span class="min-w-0 break-words">{{ j.nombre }}</span>
+                <i v-if="seleccionadoJuego(j.id)" class="fa-solid fa-check shrink-0 text-sm text-exito" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
           <div v-if="juegosFiltro.length" class="mt-2 flex flex-wrap items-center gap-2">
             <span class="ayuda">{{ $t('buscar.conJuegos') }}</span>
@@ -722,20 +761,6 @@ onMounted(async () => {
               >×</button>
             </span>
           </div>
-
-          <ul v-if="!buscadoJuego && sugerenciasJuego.length" class="mt-3 pila">
-            <li v-for="j in sugerenciasJuego" :key="j.id" class="border-t border-borde pt-2 pb-1">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ j.nombre }}</span>
-                <button
-                  type="button"
-                  class="boton-suave px-3 py-1 text-xs"
-                  :class="{ 'boton-activo': seleccionadoJuego(j.id) }"
-                  @click="alternarJuegoFiltro(j)"
-                >{{ seleccionadoJuego(j.id) ? $t('buscar.enLaBusqueda') : $t('buscar.anadirJuego') }}</button>
-              </div>
-            </li>
-          </ul>
 
           <p v-if="errorJuego" class="mt-2 text-sm text-peligro">{{ errorJuego }}</p>
 

@@ -181,6 +181,15 @@ watch(consulta, () => {
   }
 })
 
+function aceptarSugerenciaLocal() {
+  if (!consulta.value.trim()) return
+  const juego = sugerencias.value.find((j) => !seleccionado(j.id)) || sugerencias.value[0]
+  if (juego) {
+    alternar(juego)
+    consulta.value = ''
+  }
+}
+
 // El título se rellena solo con los juegos elegidos mientras no lo escribas tú.
 const tituloAutomatico = ref('')
 
@@ -470,7 +479,7 @@ onMounted(async () => {
             type="search"
             :placeholder="$t('azul, wingspan, catan…')"
             autocomplete="off"
-            @keyup.enter.prevent="buscarJuegos"
+            @keyup.enter.prevent="aceptarSugerenciaLocal"
           />
           <button type="button" class="boton-suave" :disabled="buscando" @click="buscarJuegos">
             {{ buscando ? $t('Buscando…') : $t('Buscar') }}
