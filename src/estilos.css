@@ -641,6 +641,8 @@ details.caja + details.caja { margin-top: 1.15rem; }
 
 /* Cabecera de Comunidad con fondo de bosque y el detalle de meeples. */
 .tarjeta-comunidad::before {
+  right: -4px;
+  bottom: -16px;
   width: 132px;
   height: 132px;
   opacity: 0.7;
