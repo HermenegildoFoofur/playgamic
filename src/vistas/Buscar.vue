@@ -1,6 +1,6 @@
 <script setup>
 import imgCrear from '../assets/crear-partida.svg'
-import imgBuscar from '../assets/buscar-partida.svg'
+import imgBuscar from '../assets/fondo-buscar-partida.svg'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
