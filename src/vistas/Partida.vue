@@ -128,8 +128,6 @@ onMounted(async () => {
   <EsqueletoPartida v-if="cargando" />
 
   <section v-else-if="p" class="pila-ancha">
-    <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
-
     <BotonCompartir
       class="-mb-2"
       :ruta="`/partida/${p.id}`"

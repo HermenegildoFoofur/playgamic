@@ -100,8 +100,6 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 
 <template>
   <section class="pila-ancha">
-    <RouterLink to="/" class="boton-enlace text-sm">{{ conectado ? '◀ Volver a las partidas' : '◀ Conectar remoteStorage para buscar partidas' }}</RouterLink>
-
     <template v-if="cargando">
       <span class="sr-only">Cargando…</span>
       <article class="caja" aria-busy="true">

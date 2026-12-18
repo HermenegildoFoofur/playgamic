@@ -106,8 +106,6 @@ onMounted(cargar)
 
 <template>
   <section class="pila-ancha">
-    <RouterLink to="/" class="boton-enlace text-sm">◀ Volver a las partidas</RouterLink>
-
     <div class="caja">
       <h1 class="text-xl font-bold">Comunidad</h1>
       <p class="ayuda mt-1">Gente a la que sigues, quien te sigue y otras personas cerca de ti.</p>
