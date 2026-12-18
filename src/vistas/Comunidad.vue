@@ -148,7 +148,7 @@ onMounted(cargar)
             <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla inline-flex items-center gap-1.5 hover:border-acento"><i class="fa-solid fa-comments" aria-hidden="true"></i> Chat</RouterLink>
             <button
               type="button"
-              class="boton-suave px-2.5 py-1 text-xs"
+              class="boton-peligro px-2.5 py-1 text-xs"
               :disabled="trabajando === s.direccion"
               @click="seguirA(s.direccion)"
             >Dejar de seguir</button>
@@ -175,7 +175,7 @@ onMounted(cargar)
             <RouterLink :to="rutaMensaje(s.direccion)" class="pastilla inline-flex items-center gap-1.5 hover:border-acento"><i class="fa-solid fa-comments" aria-hidden="true"></i> Chat</RouterLink>
             <button
               type="button"
-              class="boton-suave px-2.5 py-1 text-xs"
+              class="boton-peligro px-2.5 py-1 text-xs"
               :disabled="trabajando === s.direccion"
               @click="seguirA(s.direccion)"
             >Dejar de seguir</button>
