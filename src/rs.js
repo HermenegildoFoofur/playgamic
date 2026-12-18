@@ -281,6 +281,45 @@ export async function listar(ambito, carpeta) {
   return cuerpo.items || cuerpo || {}
 }
 
+// Listado mixto de una carpeta: archivos y subcarpetas (para borrados recursivos).
+export async function listarEntradas(ambito, carpeta) {
+  const ruta = String(carpeta || '').replace(/^\/+/, '').replace(/\/?$/, '/')
+  if (!ruta || ruta === '/') return { archivos: [], carpetas: [] }
+  const r = await pedir(ambito, 'GET', ruta, { aceptar: 'application/ld+json' })
+  if (r.status === 404) return { archivos: [], carpetas: [] }
+  if (!r.ok) throw new Error(`no se puede listar ${ruta} (HTTP ${r.status})`)
+  let cuerpo = {}
+  try { cuerpo = await r.json() } catch (e) { return { archivos: [], carpetas: [] } }
+  const archivos = new Set()
+  const carpetas = new Set()
+  const items = cuerpo && typeof cuerpo === 'object' && cuerpo.items && typeof cuerpo.items === 'object'
+    ? cuerpo.items
+    : (cuerpo && typeof cuerpo === 'object' && !('@context' in cuerpo) ? cuerpo : {})
+  for (const [nombreOriginal, meta] of Object.entries(items)) {
+    if (!nombreOriginal || nombreOriginal === 'folders' || nombreOriginal === 'items') continue
+    const nombre = String(nombreOriginal).replace(/^\/+/, '').replace(/\/+$/, '')
+    if (!nombre) continue
+    const tipo = meta && typeof meta === 'object' ? String(meta['Content-Type'] || meta['content-type'] || '') : ''
+    const esCarpeta = String(nombreOriginal).endsWith('/')
+      || Boolean(meta && typeof meta === 'object' && (meta.items || meta.folders || tipo === 'application/ld+json'))
+    if (esCarpeta) carpetas.add(nombre)
+    else archivos.add(nombre)
+  }
+  const folders = cuerpo && typeof cuerpo === 'object' ? cuerpo.folders : null
+  if (Array.isArray(folders)) {
+    for (const f of folders) {
+      const nombre = String(f || '').replace(/^\/+/, '').replace(/\/+$/, '')
+      if (nombre) carpetas.add(nombre)
+    }
+  } else if (folders && typeof folders === 'object') {
+    for (const f of Object.keys(folders)) {
+      const nombre = String(f || '').replace(/^\/+/, '').replace(/\/+$/, '')
+      if (nombre) carpetas.add(nombre)
+    }
+  }
+  return { archivos: [...archivos], carpetas: [...carpetas] }
+}
+
 // Lee un JSON. Devuelve { documento: null } si no existe.
 export async function leerJson(ambito, ruta) {
   const r = await pedir(ambito, 'GET', ruta)
