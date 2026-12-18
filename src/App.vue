@@ -247,6 +247,7 @@ onMounted(() => {
                 active-class="boton-activo"
                 @click="menuAbierto = false"
               ><i class="fa-solid fa-users w-4 text-center" aria-hidden="true"></i> Comunidad</RouterLink>
+              <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/ajustes"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
@@ -315,7 +316,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.29.38 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.29.39 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
