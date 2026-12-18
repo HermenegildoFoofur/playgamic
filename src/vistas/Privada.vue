@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { estado, distanciaKm, formatearFecha, fechaConEtiqueta } from '../estado.js'
 import { rs, configurado } from '../rs.js'
@@ -10,6 +10,7 @@ import { cargarSiguiendo, siguiendo } from '../siguiendo.js'
 import {
   cargarPrivadas, privadas, leerPrivadaAnonima, guardarAccesoLocal, claveLocalDe, rutaPrivada,
   expulsarDePrivada, invitarPrivada, refrescarPrivada, actualizarPrivada,
+  invitaciones, cargarInvitaciones, aceptarInvitacion, descartarInvitacion,
 } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
@@ -20,6 +21,7 @@ import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
+const router = useRouter()
 const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
 const usuario = computed(() => String(ruta.params.usuario || '').trim().toLowerCase())
 const id = computed(() => String(ruta.params.id || ''))
@@ -30,6 +32,38 @@ const apuntes = ref([])
 const claveEnlace = ref('')
 const conectado = computed(() => configurado())
 const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const miInvitacion = computed(() => invitaciones.find((inv) => inv.privada && p.value && String(inv.partida) === String(p.value.id)))
+const procesandoInvitacion = ref(false)
+
+async function aceptarInvitacionPagina() {
+  const inv = miInvitacion.value
+  if (!inv || procesandoInvitacion.value) return
+  procesandoInvitacion.value = true
+  errorAccion.value = ''
+  try {
+    await aceptarInvitacion(inv)
+    await cargarApuntesDe()
+  } catch (e) {
+    errorAccion.value = e.message || t('No se ha podido aceptar la invitación.')
+  } finally {
+    procesandoInvitacion.value = false
+  }
+}
+
+async function descartarInvitacionPagina() {
+  const inv = miInvitacion.value
+  if (!inv || procesandoInvitacion.value) return
+  procesandoInvitacion.value = true
+  errorAccion.value = ''
+  try {
+    await descartarInvitacion(inv)
+    router.push('/')
+  } catch (e) {
+    errorAccion.value = e.message || t('No se ha podido descartar la invitación.')
+  } finally {
+    procesandoInvitacion.value = false
+  }
+}
 const guardando = ref(false)
 const invitarA = ref('')
 const invitando = ref(false)
@@ -120,6 +154,7 @@ async function cargar() {
 
   if (conectado.value) {
     await cargarPrivadas()
+    try { await cargarInvitaciones() } catch (e) { /* sin invitaciones */ }
     cargarSiguiendo().then(async () => {
       await Promise.all(siguiendo.map((x) => cargarJugador(x.direccion).catch(() => {})))
     }).catch(() => {})
@@ -345,6 +380,20 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       </p>
       <p v-else-if="expulsado" class="mt-4 text-sm text-peligro">{{ $t('Te han echado de esta partida.') }}</p>
       <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">{{ $t('Organizas tú esta partida.') }}</p>
+      <div v-else-if="miInvitacion" class="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="boton-principal"
+          :disabled="procesandoInvitacion"
+          @click="aceptarInvitacionPagina"
+        >{{ procesandoInvitacion ? $t('Aceptando…') : $t('Aceptar invitación') }}</button>
+        <button
+          type="button"
+          class="boton-suave"
+          :disabled="procesandoInvitacion"
+          @click="descartarInvitacionPagina"
+        >{{ $t('Descartar') }}</button>
+      </div>
       <button
         v-else
         class="mt-4 w-full sm:w-auto"

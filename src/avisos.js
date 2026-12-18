@@ -57,7 +57,7 @@ export function anunciarInvitacion(inv) {
   const clave = `inv:${inv.ruta}`
   if (avisos.invitaciones.some((x) => x.clave === clave)) return
   const nombre = jugadorDe(inv.de)?.nombre || String(inv.de || '').split('@')[0] || '?'
-  const ruta = inv.publica && inv.partida ? `/partida/${inv.partida}` : '/'
+  const ruta = inv.rutaPagina || (inv.publica && inv.partida ? `/partida/${inv.partida}` : '/')
   const item = {
     tipo: 'invitacion',
     clave,
@@ -407,28 +407,14 @@ export async function revisarAvisos() {
         }
       } catch (e) { /* chat no disponible */ }
     }
-    // Invitaciones pendientes dirigidas a mí.
+    // Invitaciones pendientes dirigidas a mí: se descifran en cargarInvitaciones
+    // (el aviso solo se anuncia con el contenido ya verificado y descifrado).
     try {
       const carpetaInv = `public/playgamic/invitaciones/${claveUsuario(mi)}`
       const itemsInv = await listar('servidor', carpetaInv)
-      for (const nombre of Object.keys(itemsInv || {})) {
-        if (!nombre.endsWith('.json')) continue
-        const rutaInv = `${carpetaInv}/${nombre}`
-        try {
-          const { documento } = await leerJson('servidor', rutaInv)
-          if (!documento || !['invitacion', 'invitacion-publica'].includes(documento.tipo)) continue
-          const de = String(documento.de || '').toLowerCase()
-          if (de) { try { await cargarJugador(de) } catch (e) { /* nada */ } }
-          anunciarInvitacion({
-            ruta: rutaInv,
-            de,
-            partida: documento.partida,
-            titulo: documento.titulo || t('una partida'),
-            privada: documento.tipo === 'invitacion',
-            publica: documento.tipo === 'invitacion-publica',
-            creada: documento.creada || '',
-          })
-        } catch (e) { /* invitación ilegible */ }
+      if (Object.keys(itemsInv || {}).some((n) => n.endsWith('.json'))) {
+        const mod = await import('./privadas.js')
+        await mod.cargarInvitaciones()
       }
     } catch (e) { /* sin invitaciones */ }
 
