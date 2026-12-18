@@ -471,6 +471,7 @@ onMounted(async () => {
             </span>
           </RouterLink>
         </div>
+        </div>
         <button
           type="button"
           class="flecha-slide"
