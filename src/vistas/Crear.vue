@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs } from '../rs.js'
 import { nuevoId, guardarPartida, borrarPartida, partidas, cargarPartidas } from '../partidas.js'
-import { crearPrivada, rutaPrivada, privadas, cargarPrivadas, actualizarPrivada, olvidarPrivadaConvertida } from '../privadas.js'
+import { crearPrivada, rutaPrivada, privadas, cargarPrivadas, actualizarPrivada, olvidarPrivadaConvertida, convertirAccesoPublicoAPrivada } from '../privadas.js'
 import { buscarLugares } from '../lugares.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { leerJuegos, guardarJuegos } from '../publico.js'
@@ -373,6 +373,7 @@ async function crear() {
       } else if (!esPrivadaOriginal.value && form.privada) {
         // Pública → privada: se cifra y se quita del índice público.
         const item = await crearPrivada({ ...datos, id: original.id, creada: original.creada || new Date().toISOString() })
+        await convertirAccesoPublicoAPrivada(original.id)
         await borrarPartida(original.id)
         router.push(rutaPrivada(item.id, item.anfitrion))
       } else {

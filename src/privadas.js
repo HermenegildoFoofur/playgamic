@@ -126,6 +126,7 @@ export async function crearPrivada(p) {
   await escribirJson('usuario', `${DOCS}/${doc.id}.json`, { v: 1, tipo: 'partida-privada', id: doc.id, autor: direccion, creada: doc.creada, sobre })
   await escribirMeta({ id: doc.id, anfitrion: direccion, clave: b64url(clave), version: 1, rol: 'anfitrion', creada: doc.creada })
   await registrarMiembro(doc.id, direccion)
+  claves.set(doc.id, { claveB64: b64url(clave), anfitrion: direccion, version: 1, rol: 'anfitrion' })
   const item = { ...doc, privada: true, anfitrion: direccion }
   privadas.push(item)
   return item
@@ -241,6 +242,55 @@ export async function invitarPublica(partida, destino) {
     ...env,
   })
   return true
+}
+
+// Al convertir una partida pública en privada, quienes ya estaban apuntados
+// o tenían una invitación pública pendiente reciben una invitación privada
+// nueva con la clave, y se retiran las invitaciones públicas antiguas.
+export async function convertirAccesoPublicoAPrivada(partidaId) {
+  const id = String(partidaId || '')
+  const mi = miDireccion()
+  if (!id || !mi) return { destinos: 0, errores: [] }
+  const destinos = new Set()
+  try {
+    for (const a of await cargarApuntes(id)) {
+      const d = String(a?.autor || '').toLowerCase()
+      if (d) destinos.add(d)
+    }
+  } catch (e) { /* sin apuntes */ }
+  const viejas = []
+  try {
+    const raiz = await listarEntradas('servidor', INVITACIONES)
+    for (const carpeta of raiz.carpetas || []) {
+      const rutaCarpeta = `${INVITACIONES}/${carpeta}`
+      let items = {}
+      try { items = await listar('servidor', rutaCarpeta) } catch (e) { continue }
+      for (const nombre of Object.keys(items || {})) {
+        if (!nombre.endsWith('.json')) continue
+        const ruta = `${rutaCarpeta}/${nombre}`
+        try {
+          const { documento } = await leerJson('servidor', ruta)
+          if (!documento || documento.tipo !== 'invitacion-publica' || String(documento.partida) !== id) continue
+          const para = String(documento.para || '').toLowerCase()
+          if (para) destinos.add(para)
+          viejas.push(ruta)
+        } catch (e) { /* invitación ilegible */ }
+      }
+    }
+  } catch (e) { /* sin carpeta de invitaciones */ }
+  destinos.delete(mi)
+  const errores = []
+  for (const d of destinos) {
+    try {
+      await invitarPrivada(id, d)
+    } catch (e) {
+      errores.push({ direccion: d, error: e.message || String(e) })
+    }
+  }
+  for (const ruta of viejas) {
+    try { await borrar('servidor', ruta) } catch (e) { /* nada */ }
+  }
+  return { destinos: destinos.size, errores }
 }
 
 export async function cargarInvitaciones() {
