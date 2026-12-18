@@ -1,5 +1,5 @@
 <template>
-  <article class="caja flex h-full w-full flex-col" aria-busy="true">
+  <article class="caja flex w-full flex-col" aria-busy="true">
     <span class="sr-only">Cargando…</span>
     <div class="flex items-start justify-between gap-2">
       <div class="esqueleto h-6 w-2/3"></div>
@@ -15,9 +15,6 @@
       <div class="esqueleto size-7 rounded-full"></div>
       <div class="esqueleto size-7 rounded-full"></div>
       <div class="esqueleto size-7 rounded-full"></div>
-    </div>
-    <div class="mt-auto pt-3">
-      <div class="esqueleto h-9 w-full"></div>
     </div>
   </article>
 </template>

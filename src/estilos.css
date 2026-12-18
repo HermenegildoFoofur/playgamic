@@ -224,9 +224,9 @@ details.caja + details.caja { margin-top: 1.15rem; }
   background-color: var(--tono-superficie);
   background-image: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--pf1) 76%, var(--tono-superficie)) 0%,
-    color-mix(in srgb, var(--pf3, var(--pf1)) 62%, var(--tono-superficie)) 50%,
-    color-mix(in srgb, var(--pf2) 58%, var(--tono-superficie)) 100%
+    color-mix(in srgb, var(--pf1) 78%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 60%, var(--tono-superficie)) 45%,
+    color-mix(in srgb, var(--pf2) 46%, var(--tono-superficie)) 100%
   );
   border-color: color-mix(in srgb, var(--pf1) 38%, var(--tono-borde));
 }
@@ -245,14 +245,21 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .tarjeta-partida::before {
   content: "";
   position: absolute;
-  inset: 0;
+  right: 0;
+  bottom: 0;
+  width: 150px;
+  height: 150px;
   z-index: -1;
-  background: url("./assets/detalle-tarjeta.svg") right -18px bottom -20px / 210px 210px no-repeat;
-  opacity: 0.68;
+  background-image: url("./assets/detalle-tarjeta.svg");
+  background-position: right bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 0.82;
   transform: rotate(-6deg);
+  transform-origin: 100% 100%;
   pointer-events: none;
 }
-:root[data-theme="dark"] .tarjeta-partida::before { opacity: 0.5; }
+:root[data-theme="dark"] .tarjeta-partida::before { opacity: 0.78; }
 
 .velo-boton {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.28) 46%, rgba(0, 0, 0, 0) 78%);
@@ -270,9 +277,9 @@ details.caja + details.caja { margin-top: 1.15rem; }
   background-color: var(--tono-superficie);
   background-image: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--pf1) 27%, var(--tono-superficie)) 0%,
-    color-mix(in srgb, var(--pf3, var(--pf1)) 22%, var(--tono-superficie)) 50%,
-    color-mix(in srgb, var(--pf2) 20%, var(--tono-superficie)) 100%
+    color-mix(in srgb, var(--pf1) 42%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 28%, var(--tono-superficie)) 45%,
+    color-mix(in srgb, var(--pf2) 14%, var(--tono-superficie)) 100%
   );
   border-color: color-mix(in srgb, var(--pf1) 20%, var(--tono-borde));
 }
@@ -290,19 +297,20 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .tarjeta-perfil::before {
   content: "";
   position: absolute;
-  right: -38px;
-  bottom: -50px;
-  width: 235px;
-  height: 235px;
+  right: 0;
+  bottom: 0;
+  width: 150px;
+  height: 150px;
   z-index: -1;
-  background-position: center;
+  background-position: right bottom;
   background-repeat: no-repeat;
   background-size: contain;
-  opacity: 0.45;
-  transform: rotate(-7deg);
+  opacity: 0.78;
+  transform: rotate(-6deg);
+  transform-origin: 100% 100%;
   pointer-events: none;
 }
-:root[data-theme="dark"] .tarjeta-perfil::before { opacity: 0.42; }
+:root[data-theme="dark"] .tarjeta-perfil::before { opacity: 0.78; }
 .dibujo-perfil-fichas::before { background-image: url("./assets/detalle-perfil-fichas.svg"); }
 .dibujo-perfil-cartas::before { background-image: url("./assets/detalle-perfil-cartas.svg"); }
 .dibujo-perfil-meeples::before { background-image: url("./assets/detalle-perfil-meeples.svg"); }
@@ -329,13 +337,14 @@ details.caja + details.caja { margin-top: 1.15rem; }
   background-image: conic-gradient(from 45deg at 22% 22%, #e11d48, #eab308, #22c55e, #0891b2, #a855f7, #e11d48);
 }
 .muestra-dibujo::before {
-  right: -26px;
-  bottom: -34px;
-  width: 150px;
-  height: 150px;
-  opacity: 0.85;
-  transform: rotate(-7deg);
-  background-position: center;
+  right: 0;
+  bottom: 0;
+  width: 54px;
+  height: 54px;
+  opacity: 0.95;
+  transform: none;
+  transform-origin: 100% 100%;
+  background-position: right bottom;
   background-repeat: no-repeat;
   background-size: contain;
 }
@@ -376,9 +385,9 @@ details.caja + details.caja { margin-top: 1.15rem; }
 :root[data-theme="dark"] .tarjeta-perfil {
   background-image: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--pf1) 20%, var(--tono-superficie)) 0%,
-    color-mix(in srgb, var(--pf3, var(--pf1)) 16%, var(--tono-superficie)) 50%,
-    color-mix(in srgb, var(--pf2) 14%, var(--tono-superficie)) 100%
+    color-mix(in srgb, var(--pf1) 34%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 22%, var(--tono-superficie)) 45%,
+    color-mix(in srgb, var(--pf2) 12%, var(--tono-superficie)) 100%
   );
   border-color: color-mix(in srgb, var(--pf1) 42%, var(--tono-borde));
 }
@@ -396,9 +405,9 @@ details.caja + details.caja { margin-top: 1.15rem; }
 :root[data-theme="dark"] .tarjeta-partida {
   background-image: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--pf1) 42%, var(--tono-superficie)) 0%,
-    color-mix(in srgb, var(--pf3, var(--pf1)) 36%, var(--tono-superficie)) 50%,
-    color-mix(in srgb, var(--pf2) 34%, var(--tono-superficie)) 100%
+    color-mix(in srgb, var(--pf1) 54%, var(--tono-superficie)) 0%,
+    color-mix(in srgb, var(--pf3, var(--pf1)) 40%, var(--tono-superficie)) 45%,
+    color-mix(in srgb, var(--pf2) 30%, var(--tono-superficie)) 100%
   );
 }
 :root[data-theme="dark"] .tarjeta-partida.fondo-perfil-fiesta {

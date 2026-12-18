@@ -367,7 +367,7 @@ onMounted(async () => {
         >
           <RouterLink
             to="/crear"
-            class="group relative flex h-full min-h-56 w-full items-end overflow-hidden rounded-caja border border-borde bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98]"
+            class="group relative flex h-full min-h-40 w-full items-end overflow-hidden rounded-caja border border-borde bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98]"
           >
             <img
               :src="imgCrear"
