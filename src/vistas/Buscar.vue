@@ -17,6 +17,36 @@ import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 import TarjetaEsqueleto from '../componentes/TarjetaEsqueleto.vue'
 
+const diaActivo = computed(() => {
+  const { desde, hasta } = estado.filtros
+  return desde && hasta && desde === hasta ? desde : ''
+})
+
+function claveDiaLocal(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const dia = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${dia}`
+}
+
+const diasRapidos = computed(() => {
+  const base = new Date()
+  base.setHours(12, 0, 0, 0)
+  return Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(base)
+    d.setDate(base.getDate() + i)
+    const diaSemana = d.toLocaleDateString('es-ES', { weekday: 'long' })
+    const etiqueta = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)
+    const titulo = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+    return { fecha: claveDiaLocal(d), etiqueta, titulo }
+  })
+})
+
+function elegirDia(fecha) {
+  estado.filtros.desde = fecha
+  estado.filtros.hasta = fecha
+}
+
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const cargandoInicio = ref(true)
 
@@ -484,6 +514,21 @@ onMounted(async () => {
         <div>
           <label class="etiqueta" for="f-min">A partir de cuántos jugadores</label>
           <input id="f-min" v-model.number="estado.filtros.minimo" class="campo" type="number" min="1" max="12" />
+        </div>
+        <div class="sm:col-span-2">
+          <span class="etiqueta">Fechas rápidas</span>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="d in diasRapidos"
+              :key="d.fecha"
+              type="button"
+              class="boton-dia"
+              :class="{ activo: diaActivo === d.fecha }"
+              :title="d.titulo"
+              :aria-pressed="diaActivo === d.fecha"
+              @click="elegirDia(d.fecha)"
+            >{{ d.etiqueta }}</button>
+          </div>
         </div>
         <div>
           <label class="etiqueta" for="f-desde">Desde</label>

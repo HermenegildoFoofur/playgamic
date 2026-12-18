@@ -650,3 +650,26 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .tarjeta-comunidad .text-tenue {
   color: color-mix(in srgb, var(--tono-texto) 84%, var(--tono-tenue));
 }
+
+/* Botones rápidos de día en la búsqueda. */
+.boton-dia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--tono-borde);
+  background-color: var(--tono-superficie-2);
+  color: var(--tono-texto);
+  padding: 0.3rem 0.75rem;
+  font-size: 0.775rem;
+  font-weight: 500;
+  line-height: 1.25;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.boton-dia:hover { border-color: var(--tono-acento); }
+.boton-dia.activo {
+  border-color: var(--tono-acento);
+  background-color: color-mix(in srgb, var(--tono-acento) 14%, transparent);
+  color: var(--tono-acento);
+  font-weight: 600;
+}
