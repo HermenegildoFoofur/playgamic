@@ -57,6 +57,7 @@ export function anunciarInvitacion(inv) {
   const clave = `inv:${inv.ruta}`
   if (avisos.invitaciones.some((x) => x.clave === clave)) return
   const nombre = jugadorDe(inv.de)?.nombre || String(inv.de || '').split('@')[0] || '?'
+  const ruta = inv.publica && inv.partida ? `/partida/${inv.partida}` : '/'
   const item = {
     tipo: 'invitacion',
     clave,
@@ -65,11 +66,17 @@ export function anunciarInvitacion(inv) {
     texto: inv.privada ? t('avisos.invitacionPrivada') : t('avisos.invitacionPublica'),
     enviado: inv.creada || new Date().toISOString(),
     noLeidos: 1,
-    ruta: '/',
+    ruta,
   }
   avisos.invitaciones.push(item)
   recalcular()
-  notificarNavegador(clave, t('avisos.tituloInvitacion'), `${nombre}: ${item.titulo}`, '/')
+  notificarNavegador(clave, t('avisos.tituloInvitacion'), `${nombre}: ${item.titulo}`, ruta)
+}
+
+export function quitarAvisoInvitacion(ruta) {
+  const i = avisos.invitaciones.findIndex((x) => x.ruta === ruta)
+  if (i >= 0) avisos.invitaciones.splice(i, 1)
+  recalcular()
 }
 
 export function marcarAvisoVisto(a) {
@@ -415,8 +422,10 @@ export async function revisarAvisos() {
           anunciarInvitacion({
             ruta: rutaInv,
             de,
+            partida: documento.partida,
             titulo: documento.titulo || t('una partida'),
             privada: documento.tipo === 'invitacion',
+            publica: documento.tipo === 'invitacion-publica',
             creada: documento.creada || '',
           })
         } catch (e) { /* invitación ilegible */ }

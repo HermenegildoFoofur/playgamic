@@ -14,6 +14,8 @@ export default { idioma: 'en', mensajes: {
   'Invitado ✓': 'Invited ✓',
   'partida.invitacionEnviada': 'Invitation sent to {nombre}.',
   'Invitado': 'Invited',
+  'Aceptar invitación': 'Accept invitation',
+  'No se ha podido descartar la invitación.': 'Could not dismiss the invitation.',
   'una partida': 'a game',
   'avisos.tituloInvitacion': 'You have been invited to a game',
   'avisos.invitacionPrivada': 'invited you to a private game.',

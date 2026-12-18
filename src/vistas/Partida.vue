@@ -10,6 +10,7 @@ import {
 } from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { siguiendo, cargarSiguiendo } from '../siguiendo.js'
+import { invitaciones, cargarInvitaciones, aceptarInvitacion, descartarInvitacion } from '../privadas.js'
 import { invitarPublica } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
@@ -51,6 +52,37 @@ const plazasObligatorias = computed(() => {
 const plazasOpcionales = computed(() => Math.max(0, (plazasLibres.value || 0) - plazasObligatorias.value))
 const expulsado = computed(() => estaExpulsado(p.value, miDireccion.value))
 const invitadosAbierto = ref(false)
+const procesandoInvitacion = ref(false)
+const miInvitacion = computed(() => invitaciones.find((inv) => inv.publica && p.value && String(inv.partida) === String(p.value.id)))
+
+async function aceptarInvitacionPagina() {
+  const inv = miInvitacion.value
+  if (!inv || procesandoInvitacion.value) return
+  procesandoInvitacion.value = true
+  error.value = ''
+  try {
+    await aceptarInvitacion(inv)
+    await cargarApuntesDe()
+  } catch (e) {
+    error.value = e.message || t('No se ha podido aceptar la invitación.')
+  } finally {
+    procesandoInvitacion.value = false
+  }
+}
+
+async function descartarInvitacionPagina() {
+  const inv = miInvitacion.value
+  if (!inv || procesandoInvitacion.value) return
+  procesandoInvitacion.value = true
+  error.value = ''
+  try {
+    await descartarInvitacion(inv)
+  } catch (e) {
+    error.value = e.message || t('No se ha podido descartar la invitación.')
+  } finally {
+    procesandoInvitacion.value = false
+  }
+}
 const invitandoA = ref('')
 const invitadosHechos = ref([])
 const participo = computed(() => Boolean(miDireccion.value && participantes.value.includes(miDireccion.value)))
@@ -152,6 +184,7 @@ async function echar(direccion) {
 
 onMounted(async () => {
   cargarSiguiendo().catch(() => {})
+  if (conectado.value) { try { await cargarInvitaciones() } catch (e) { /* sin invitaciones */ } }
   await cargarPartidas()
   if (!p.value) partidaSuelta.value = await leerPartidaPublica(ruta.params.id)
   await cargarApuntesDe()
@@ -276,6 +309,20 @@ onMounted(async () => {
         <RouterLink to="/conectar" class="boton-principal inline-block">{{ $t('Conectar remoteStorage para apuntarte') }}</RouterLink>
       </p>
       <p v-else-if="esAnfitrion" class="mt-4 text-sm text-tenue">{{ $t('Organizas tú esta partida.') }}</p>
+      <div v-else-if="miInvitacion" class="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="boton-principal"
+          :disabled="procesandoInvitacion"
+          @click="aceptarInvitacionPagina"
+        >{{ procesandoInvitacion ? $t('Aceptando…') : $t('Aceptar invitación') }}</button>
+        <button
+          type="button"
+          class="boton-suave"
+          :disabled="procesandoInvitacion"
+          @click="descartarInvitacionPagina"
+        >{{ $t('Descartar') }}</button>
+      </div>
       <button
         v-else
         class="mt-4 w-full sm:w-auto"

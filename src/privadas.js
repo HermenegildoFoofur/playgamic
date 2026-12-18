@@ -5,7 +5,7 @@ import {
   asegurarIdentidad, cifrarJson, descifrarJson, cifrarParaConFirma, descifrarSobre, b64url, deB64url, huella,
 } from './claves.js'
 import { normalizar, claveUsuario, cargarApuntes, apuntarse } from './partidas.js'
-import { anunciarInvitacion } from './avisos.js'
+import { anunciarInvitacion, quitarAvisoInvitacion } from './avisos.js'
 import { t } from './i18n.js'
 
 // Partidas privadas:
@@ -307,6 +307,7 @@ export async function aceptarInvitacion(inv) {
   try { await borrar('servidor', inv.ruta) } catch (e) { /* nada */ }
   const i = invitaciones.findIndex((x) => x.ruta === inv.ruta)
   if (i >= 0) invitaciones.splice(i, 1)
+  quitarAvisoInvitacion(inv.ruta)
   if (!inv.publica) await cargarPrivadas()
 }
 
@@ -314,6 +315,7 @@ export async function descartarInvitacion(inv) {
   try { await borrar('servidor', inv.ruta) } catch (e) { /* nada */ }
   const i = invitaciones.findIndex((x) => x.ruta === inv.ruta)
   if (i >= 0) invitaciones.splice(i, 1)
+  quitarAvisoInvitacion(inv.ruta)
 }
 
 // El anfitrión echa a alguien: rota la clave y reparte la nueva a los que quedan
