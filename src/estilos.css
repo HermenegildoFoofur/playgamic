@@ -691,7 +691,6 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .slide-x::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .slide-marco {
   --slide-ancho: min(17.5rem, calc(100vw - 4.75rem));
-  --slide-margen: max(2.375rem, calc(50% - 8.75rem));
   --slide-carril: 2.3rem;
   position: relative;
 }
@@ -716,7 +715,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .slide-centrado::before,
 .slide-centrado::after {
   content: "";
-  flex: 0 0 calc(var(--slide-margen) - 1rem);
+  flex: 0 0 2.3rem;
 }
 .tarjeta-slide {
   width: var(--slide-ancho);
