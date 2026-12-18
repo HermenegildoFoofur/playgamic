@@ -216,6 +216,12 @@ onMounted(() => {
         <template v-if="menuAbierto">
           <div class="fixed inset-0 z-20" aria-hidden="true" @click="menuAbierto = false"></div>
           <div class="absolute right-4 top-full z-50 mt-1 w-52 rounded-caja border border-borde bg-superficie p-2 shadow-lg">
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+              @click="cambiarTema(); menuAbierto = false"
+            ><i :class="tema === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" class="w-4 text-center" aria-hidden="true"></i> {{ tema === 'dark' ? 'Tema claro' : 'Tema oscuro' }}</button>
+            <div class="my-1 border-t border-borde"></div>
             <template v-if="listo">
               <button
                 type="button"
@@ -247,26 +253,22 @@ onMounted(() => {
                 active-class="boton-activo"
                 @click="menuAbierto = false"
               ><i class="fa-solid fa-gear w-4 text-center" aria-hidden="true"></i> Ajustes</RouterLink>
-              <RouterLink
-                to="/acerca"
-                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
-                active-class="boton-activo"
-                @click="menuAbierto = false"
-              ><i class="fa-solid fa-circle-info w-4 text-center" aria-hidden="true"></i> Acerca de</RouterLink>
-              <div class="my-1 border-t border-borde"></div>
             </template>
-            <button
-              v-if="puedeInstalar"
-              type="button"
-              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
-              @click="instalarApp"
-            ><i class="fa-solid fa-mobile-screen-button w-4 text-center" aria-hidden="true"></i> Instalar app</button>
-            <button
-              type="button"
-              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
-              @click="cambiarTema(); menuAbierto = false"
-            
-            ><i :class="tema === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" aria-hidden="true"></i> {{ tema === 'dark' ? 'Tema claro' : 'Tema oscuro' }}</button>
+            <template v-if="puedeInstalar">
+              <div class="my-1 border-t border-borde"></div>
+              <button
+                type="button"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+                @click="instalarApp"
+              ><i class="fa-solid fa-mobile-screen-button w-4 text-center" aria-hidden="true"></i> Instalar app</button>
+            </template>
+            <div class="my-1 border-t border-borde"></div>
+            <RouterLink
+              to="/acerca"
+              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+              active-class="boton-activo"
+              @click="menuAbierto = false"
+            ><i class="fa-solid fa-circle-info w-4 text-center" aria-hidden="true"></i> Acerca de</RouterLink>
           </div>
         </template>
       </div>
@@ -313,7 +315,7 @@ onMounted(() => {
 
     <footer class="pie mt-8 border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.29.36 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.29.37 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
