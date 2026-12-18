@@ -668,11 +668,15 @@ details.caja + details.caja { margin-top: 1.15rem; }
   line-height: 1.25;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
-.boton-dia:hover { border-color: var(--tono-acento); }
+.boton-dia:hover {
+  border-color: var(--tono-borde);
+  background-color: color-mix(in srgb, var(--tono-superficie-2) 80%, var(--tono-texto) 6%);
+}
 .boton-dia:focus,
 .boton-dia:focus-visible {
   outline: none;
   box-shadow: none;
+  border-color: var(--tono-borde);
 }
 .boton-dia.activo {
   border-color: var(--tono-acento);
