@@ -9,14 +9,14 @@ import { registrarUsuario, migrarIndicePropio } from './partidas.js'
 import { asegurarIdentidad } from './claves.js'
 import { cargarPrivadas, cargarInvitaciones } from './privadas.js'
 import { cargarSiguiendo } from './siguiendo.js'
-import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones } from './avisos.js'
+import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, marcarAvisoVisto } from './avisos.js'
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.58'
+const version = '0.29.59'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -43,7 +43,7 @@ const router = useRouter()
 const avisosAbiertos = ref(false)
 const soportaNotificaciones = computed(() => typeof Notification !== 'undefined')
 const puedeNotificar = computed(() => soportaNotificaciones.value && avisos.permiso !== 'granted' && avisos.permiso !== 'denied' && avisos.permiso !== 'no')
-const listaAvisos = computed(() => [...avisos.dm, ...avisos.chats].sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
+const listaAvisos = computed(() => [...avisos.dm, ...avisos.chats, ...avisos.invitaciones].sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
 
 function irABuscar() {
   if (route.path === '/') {
@@ -61,6 +61,7 @@ function alternarAvisos() {
 
 function abrirAviso(a) {
   avisosAbiertos.value = false
+  if (a) marcarAvisoVisto(a)
   if (a?.ruta) router.push(a.ruta)
 }
 
@@ -240,7 +241,7 @@ onMounted(() => {
                 >
                   <span class="flex items-center justify-between gap-2 text-sm font-semibold text-texto">
                     <span class="min-w-0 truncate">
-                      {{ a.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: a.nombre }) : $t('{nombre} en {titulo}', { nombre: a.nombre, titulo: a.titulo }) }}
+                      {{ a.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: a.nombre }) : (a.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: a.nombre }) : $t('{nombre} en {titulo}', { nombre: a.nombre, titulo: a.titulo })) }}
                     </span>
                     <span v-if="a.noLeidos" class="pastilla-mal shrink-0">{{ a.noLeidos }}</span>
                   </span>

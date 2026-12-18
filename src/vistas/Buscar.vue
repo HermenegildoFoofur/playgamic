@@ -548,8 +548,8 @@ onMounted(async () => {
             <div class="flex flex-wrap items-start justify-between gap-1.5">
               <h3 class="min-w-0 font-titulo text-lg font-bold text-texto break-words">{{ inv.titulo }}</h3>
               <span class="flex shrink-0 flex-wrap gap-1">
-                <span class="pastilla pastilla-bien">{{ $t('Privada') }}</span>
-                <span class="pastilla">{{ $t('Invitación') }}</span>
+                <span v-if="inv.privada" class="pastilla pastilla-bien">{{ $t('Privada') }}</span>
+                <span class="pastilla">{{ $t('Invitado') }}</span>
               </span>
             </div>
             <p class="mt-1 text-sm text-texto">

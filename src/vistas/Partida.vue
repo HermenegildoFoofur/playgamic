@@ -10,7 +10,7 @@ import {
 } from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { siguiendo, cargarSiguiendo } from '../siguiendo.js'
-import { enviarMensaje } from '../mensajes.js'
+import { invitarPublica } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
@@ -65,18 +65,13 @@ async function abrirInvitados() {
   } catch (e) { /* sin seguidos */ }
 }
 
-function urlPartidaPublica() {
-  const base = `${location.origin}${import.meta.env.BASE_URL}`.replace(/\/+$/, '')
-  return `${base}/partida/${p.value.id}`
-}
-
 async function invitarSeguido(direccion) {
   if (!p.value || invitandoA.value) return
   invitandoA.value = direccion
   aviso.value = ''
   error.value = ''
   try {
-    await enviarMensaje(direccion, t('partida.mensajeInvitacion', { titulo: p.value.titulo, url: urlPartidaPublica() }))
+    await invitarPublica(p.value, direccion)
     if (!invitadosHechos.value.includes(direccion)) invitadosHechos.value.push(direccion)
     const nombre = jugadorDe(direccion)?.nombre || direccion.split('@')[0]
     aviso.value = t('partida.invitacionEnviada', { nombre })

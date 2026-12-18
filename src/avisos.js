@@ -13,6 +13,7 @@ import { t } from './i18n.js'
 export const avisos = reactive({
   dm: [],
   chats: [],
+  invitaciones: [],
   total: 0,
   permiso: (typeof Notification !== 'undefined' ? Notification.permission : 'no'),
   revisando: false,
@@ -35,7 +36,7 @@ function guardarMapa(nombre, valor) {
 const hace24h = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
 
 function recalcular() {
-  const total = [...avisos.dm, ...avisos.chats].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
+  const total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
   avisos.total = total
   actualizarBadgeApp(total)
 }
@@ -49,6 +50,36 @@ function actualizarBadgeApp(total) {
       if (r && typeof r.catch === 'function') r.catch(() => {})
     }
   } catch (e) { /* nada */ }
+}
+
+export function anunciarInvitacion(inv) {
+  if (!inv || !inv.ruta) return
+  const clave = `inv:${inv.ruta}`
+  if (avisos.invitaciones.some((x) => x.clave === clave)) return
+  const nombre = jugadorDe(inv.de)?.nombre || String(inv.de || '').split('@')[0] || '?'
+  const item = {
+    tipo: 'invitacion',
+    clave,
+    titulo: inv.titulo || t('una partida'),
+    nombre,
+    texto: inv.privada ? t('avisos.invitacionPrivada') : t('avisos.invitacionPublica'),
+    enviado: inv.creada || new Date().toISOString(),
+    noLeidos: 1,
+    ruta: '/',
+  }
+  avisos.invitaciones.push(item)
+  recalcular()
+  notificarNavegador(clave, t('avisos.tituloInvitacion'), `${nombre}: ${item.titulo}`, '/')
+}
+
+export function marcarAvisoVisto(a) {
+  if (!a) return
+  if (Number(a.noLeidos) > 0) a.noLeidos = 0
+  if (a.tipo === 'invitacion') {
+    const i = avisos.invitaciones.findIndex((x) => x.clave === a.clave)
+    if (i >= 0) avisos.invitaciones.splice(i, 1)
+  }
+  recalcular()
 }
 
 export function registrarContactoDM(otro) {
@@ -369,6 +400,29 @@ export async function revisarAvisos() {
         }
       } catch (e) { /* chat no disponible */ }
     }
+    // Invitaciones pendientes dirigidas a mí.
+    try {
+      const carpetaInv = `public/playgamic/invitaciones/${claveUsuario(mi)}`
+      const itemsInv = await listar('servidor', carpetaInv)
+      for (const nombre of Object.keys(itemsInv || {})) {
+        if (!nombre.endsWith('.json')) continue
+        const rutaInv = `${carpetaInv}/${nombre}`
+        try {
+          const { documento } = await leerJson('servidor', rutaInv)
+          if (!documento || !['invitacion', 'invitacion-publica'].includes(documento.tipo)) continue
+          const de = String(documento.de || '').toLowerCase()
+          if (de) { try { await cargarJugador(de) } catch (e) { /* nada */ } }
+          anunciarInvitacion({
+            ruta: rutaInv,
+            de,
+            titulo: documento.titulo || t('una partida'),
+            privada: documento.tipo === 'invitacion',
+            creada: documento.creada || '',
+          })
+        } catch (e) { /* invitación ilegible */ }
+      }
+    } catch (e) { /* sin invitaciones */ }
+
     avisos.dm = dm.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.chats = listaChats.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.ultimaRevision = new Date().toISOString()

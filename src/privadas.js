@@ -4,7 +4,8 @@ import { leerPublicoJson, listarPublico } from './publico.js'
 import {
   asegurarIdentidad, cifrarJson, descifrarJson, cifrarParaConFirma, descifrarSobre, b64url, deB64url, huella,
 } from './claves.js'
-import { normalizar, claveUsuario, cargarApuntes } from './partidas.js'
+import { normalizar, claveUsuario, cargarApuntes, apuntarse } from './partidas.js'
+import { anunciarInvitacion } from './avisos.js'
 import { t } from './i18n.js'
 
 // Partidas privadas:
@@ -214,6 +215,32 @@ export async function invitarPrivada(partidaId, destino) {
   return true
 }
 
+// Invitación a una partida pública: queda en el almacén del servidor para que
+// le aparezca a la persona invitada en «Mis partidas» y le avise.
+export async function invitarPublica(partida, destino) {
+  const mi = miDireccion()
+  const d = String(destino || '').trim().toLowerCase()
+  if (!mi) throw new Error(t('Conecta tu almacén de usuario.'))
+  if (!partida || !partida.id) throw new Error(t('La partida no tiene identificador.'))
+  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(d)) throw new Error(t('escribeDireccionUsuarioServidor'))
+  if (d === mi) throw new Error(t('No hace falta que te invites a ti.'))
+  const archivo = `${partida.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`
+  await escribirJson('servidor', `${INVITACIONES}/${claveUsuario(d)}/${archivo}`, {
+    v: 1,
+    tipo: 'invitacion-publica',
+    partida: partida.id,
+    anfitrion: String(partida.autor || '').toLowerCase(),
+    de: mi,
+    para: d,
+    titulo: partida.titulo || 'Partida',
+    fecha: partida.fecha || '',
+    hora: partida.hora || '',
+    lugar: partida.lugar || '',
+    creada: new Date().toISOString(),
+  })
+  return true
+}
+
 export async function cargarInvitaciones() {
   if (!rs.almacenes.usuario?.token) return
   const mi = miDireccion()
@@ -229,16 +256,34 @@ export async function cargarInvitaciones() {
       if (!nombre.endsWith('.json')) continue
       try {
         const { documento } = await leerJson('servidor', `${carpeta}/${nombre}`)
-        if (!documento || documento.tipo !== 'invitacion' || !documento.sobre) continue
+        if (!documento) continue
+        if (documento.tipo === 'invitacion-publica') {
+          if (claves.has(documento.partida)) continue
+          const item = {
+            archivo: nombre, ruta: `${carpeta}/${nombre}`, partida: documento.partida,
+            anfitrion: String(documento.anfitrion || '').toLowerCase(),
+            de: String(documento.de || '').toLowerCase(),
+            titulo: documento.titulo || 'Partida', fecha: documento.fecha || '',
+            hora: documento.hora || '', lugar: documento.lugar || '',
+            creada: documento.creada || '', publica: true, privada: false,
+          }
+          lista.push(item)
+          anunciarInvitacion(item)
+          continue
+        }
+        if (documento.tipo !== 'invitacion' || !documento.sobre) continue
         if (claves.has(documento.partida)) continue
         const clave = await descifrarSobre(documento)
         const doc = await descifrarPartida(documento.anfitrion, documento.partida, clave)
-        lista.push({
+        const item = {
           archivo: nombre, ruta: `${carpeta}/${nombre}`, partida: documento.partida,
           anfitrion: String(documento.anfitrion || '').toLowerCase(), de: String(documento.de || '').toLowerCase(),
           titulo: doc.titulo, fecha: doc.fecha, hora: doc.hora, lugar: doc.lugar,
           creada: documento.creada || '', claveB64: b64url(clave), version: doc.version,
-        })
+          privada: true, publica: false,
+        }
+        lista.push(item)
+        anunciarInvitacion(item)
       } catch (e) { /* invitación inválida, caducada o de otra persona */ }
     }
     invitaciones.splice(0, invitaciones.length, ...lista)
@@ -250,12 +295,19 @@ export async function cargarInvitaciones() {
 }
 
 export async function aceptarInvitacion(inv) {
-  await escribirMeta({ id: inv.partida, anfitrion: inv.anfitrion, clave: inv.claveB64, version: inv.version || 1, rol: 'miembro', creada: new Date().toISOString() })
-  await registrarMiembro(inv.partida, inv.anfitrion)
+  const mi = miDireccion()
+  if (inv.publica) {
+    if (mi) {
+      try { await apuntarse(inv.partida, mi) } catch (e) { /* ya apuntado o sin plaza */ }
+    }
+  } else {
+    await escribirMeta({ id: inv.partida, anfitrion: inv.anfitrion, clave: inv.claveB64, version: inv.version || 1, rol: 'miembro', creada: new Date().toISOString() })
+    await registrarMiembro(inv.partida, inv.anfitrion)
+  }
   try { await borrar('servidor', inv.ruta) } catch (e) { /* nada */ }
   const i = invitaciones.findIndex((x) => x.ruta === inv.ruta)
   if (i >= 0) invitaciones.splice(i, 1)
-  await cargarPrivadas()
+  if (!inv.publica) await cargarPrivadas()
 }
 
 export async function descartarInvitacion(inv) {
