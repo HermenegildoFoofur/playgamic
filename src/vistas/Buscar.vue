@@ -398,6 +398,7 @@ const catalogoBusqueda = computed(() => {
 
 const resultados = computed(() => {
   const { texto, radio, desde, hasta, minimo } = estado.filtros
+  const hoy = claveFechaLocal(new Date())
   const q = normalizarTexto(consultaJuego.value)
   const cats = categoriasFiltro.value
   const games = juegosFiltro.value
@@ -414,6 +415,7 @@ const resultados = computed(() => {
       if (games.length && !games.every((sel) => (p.juegos || []).some((j) => j.id === sel.id))) return false
       if (cats.length && !cats.every((c) => (p.categorias || []).includes(c))) return false
       if (texto.trim()) return false
+      if (p.fecha && p.fecha < hoy) return false
       if (desde && p.fecha < desde) return false
       if (hasta && p.fecha > hasta) return false
       if (minimo && p.maximo < minimo) return false

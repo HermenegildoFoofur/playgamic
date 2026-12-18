@@ -6,7 +6,7 @@ import { idioma, t } from './i18n.js'
 export const estado = reactive({
   // Dónde está quien busca. Se puede cambiar desde Ajustes.
   ubicacion: { nombre: 'Valencia', lat: 39.4699, lng: -0.3763 },
-  filtros: { texto: '', radio: 10, desde: claveFechaLocal(new Date()), hasta: claveFechaLocal(new Date()), minimo: 1 },
+  filtros: { texto: '', radio: 10, desde: '', hasta: '', minimo: 1 },
   usuario: { nick: '' },
 })
 
