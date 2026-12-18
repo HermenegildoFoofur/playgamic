@@ -34,6 +34,8 @@ export default { idioma: 'en', mensajes: {
   'Desplazar sugerencias a la derecha': 'Scroll suggestions right',
   'Pide al creador que te dé permiso para ver la partida.': 'Ask the creator for permission to view the game.',
   'Conectando…': 'Connecting…',
+  'Conectando con tu almacén… un momento.': 'Connecting to your storage… one moment.',
+  'Buscando el servidor de tu almacén… puede tardar unos segundos.': 'Looking for your storage server… this may take a few seconds.',
   'El permiso se pidió en otro navegador o ha caducado. Vuelve a pulsar Conectar aquí.': 'Permission was requested in another browser or has expired. Press Connect again here.',
   'Aceptar invitación': 'Accept invitation',
   'No se ha podido descartar la invitación.': 'Could not dismiss the invitation.',

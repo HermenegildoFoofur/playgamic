@@ -102,7 +102,8 @@ function entrar() {
       class="caja"
       :class="rs.retorno.ok ? 'border-exito/50' : 'border-peligro/50'"
     >
-      <p class="text-sm" :class="rs.retorno.ok ? 'text-exito' : 'text-peligro'">
+      <p v-if="rs.canjeando" class="text-sm text-tenue" role="status">{{ $t('Conectando con tu almacén… un momento.') }}</p>
+      <p class="text-sm" :class="rs.retorno.ok ? 'text-exito' : 'text-peligro'" role="status">
         <strong>{{ rs.retorno.ok ? $t('Hecho:') : $t('Atención:') }}</strong> {{ rs.retorno.mensaje }}
       </p>
     </div>
@@ -159,6 +160,9 @@ function entrar() {
                 @click="usarServidorPorDefecto"
               >{{ $t('Usar el servidor por defecto') }}</button>
             </div>
+            <p v-if="generando.servidor" class="ayuda mt-2" role="status" aria-live="polite">
+              {{ $t('Buscando el servidor de tu almacén… puede tardar unos segundos.') }}
+            </p>
 
           </template>
         </div>
@@ -223,6 +227,9 @@ function entrar() {
               >
                 {{ generando.usuario ? $t('Conectando…') : $t('Conectar') }}
               </button>
+              <p v-if="generando.usuario" class="ayuda mt-2" role="status" aria-live="polite">
+                {{ $t('Buscando el servidor de tu almacén… puede tardar unos segundos.') }}
+              </p>
             </template>
           </template>
         </div>

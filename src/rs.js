@@ -18,6 +18,7 @@ export const rs = reactive({
   pendiente: null,
   retorno: null, // { ambito, ok, mensaje } del último permiso canjeado
   usuarioSugerido: '', // cuenta que aceptó el permiso (rs_user), para proponerla en el paso siguiente
+  canjeando: false, // volviendo del permiso y canjeando el código
 })
 
 function baseApp() {
@@ -93,9 +94,10 @@ export async function descubrir(direccion) {
   }
   let r
   try {
-    r = await fetch(
+    r = await fetchConTiempo(
       `https://${host}/.well-known/webfinger?resource=${encodeURIComponent(`acct:${usuario}@${host}`)}`,
       { headers: { Accept: 'application/jrd+json' } },
+      12000,
     )
   } catch (e) {
     throw new Error(t('rsSinContacto', { host }))
@@ -184,6 +186,7 @@ export async function procesarRetorno() {
     return
   }
 
+  rs.canjeando = true
   try {
     const cuerpo = new URLSearchParams({
       grant_type: 'authorization_code',
@@ -238,6 +241,8 @@ export async function procesarRetorno() {
       ambito: pend.ambito, ok: false,
       mensaje: t('rsNoCanjearPermiso', { motivo: e.name === 'AbortError' ? t('sin conexión') : (e.message || t('error desconocido')) }),
     }
+  } finally {
+    rs.canjeando = false
   }
 }
 
