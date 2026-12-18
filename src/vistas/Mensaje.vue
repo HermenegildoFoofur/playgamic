@@ -7,6 +7,7 @@ import { cargarConversacion, enviarMensaje } from '../mensajes.js'
 import { asegurarIdentidad } from '../claves.js'
 import { registrarContactoDM, marcarDMLeido, revisarAvisos } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+import TextoEnlaces from '../componentes/TextoEnlaces.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -145,7 +146,7 @@ onBeforeUnmount(() => {
                   ruta.query.mensaje && ruta.query.mensaje === m.enviado ? 'mensaje-resaltado' : '',
                 ]"
               >
-                <p class="whitespace-pre-wrap break-words">{{ m.texto }}</p>
+                <p class="whitespace-pre-wrap break-words"><TextoEnlaces :texto="m.texto" /></p>
                 <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
               </div>
             </li>

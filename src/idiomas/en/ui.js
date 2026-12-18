@@ -17,6 +17,8 @@ export default { idioma: 'en', mensajes: {
   'Conectar': 'Connect',
   'Añadir a Google Calendar': 'Add to Google Calendar',
   'Accede a la partida en': 'Access the game at',
+  'Esta partida es privada.': 'This is a private game.',
+  'Pide al creador que te dé permiso para ver la partida.': 'Ask the creator for permission to view the game.',
   'Conectando…': 'Connecting…',
   'El permiso se pidió en otro navegador o ha caducado. Vuelve a pulsar Conectar aquí.': 'Permission was requested in another browser or has expired. Press Connect again here.',
   'Aceptar invitación': 'Accept invitation',

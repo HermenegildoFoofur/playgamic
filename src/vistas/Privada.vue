@@ -25,6 +25,7 @@ const router = useRouter()
 const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
 const usuario = computed(() => String(ruta.params.usuario || '').trim().toLowerCase())
 const id = computed(() => String(ruta.params.id || ''))
+const anfitrionRuta = computed(() => (usuario.value && host.value ? `${usuario.value}@${host.value}` : ''))
 const cargando = ref(true)
 const error = ref('')
 const p = ref(null)
@@ -151,6 +152,7 @@ async function cargar() {
   p.value = null
   apuntes.value = []
   const claveUrl = new URLSearchParams(location.hash.replace(/^#/, '')).get('k') || ''
+  if (anfitrionRuta.value) cargarJugador(anfitrionRuta.value).catch(() => {})
 
   if (conectado.value) {
     await cargarPrivadas()
@@ -174,15 +176,9 @@ async function cargar() {
           p.value = privadas.find((x) => x.id === id.value) || doc
         } catch (e) { /* se queda con la copia de esta sesión */ }
       }
-    } catch (e) {
-      error.value = t('El enlace no abre la partida: la clave no es válida o la partida ya no existe.')
-    }
+    } catch (e) { /* enlace sin acceso válido: se explica que es privada */ }
   }
-  if (!p.value && !error.value) {
-    error.value = conectado.value
-      ? t('No tienes acceso a esta partida privada (o te han echado).')
-      : t('Esta partida es privada: abre el enlace completo, con su clave.')
-  }
+  if (!p.value) error.value = ''
   if (p.value) await cargarApuntesDe()
   cargando.value = false
 }
@@ -465,7 +461,13 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
   </section>
 
   <section v-else class="caja text-center">
-    <p class="text-sm text-tenue">{{ error || $t('Esa partida ya no está disponible.') }}</p>
+    <p class="text-sm font-semibold text-texto">{{ $t('Esta partida es privada.') }}</p>
+    <p class="mt-1 text-sm text-tenue">{{ $t('Pide al creador que te dé permiso para ver la partida.') }}</p>
+    <p v-if="anfitrionRuta" class="mt-2 text-sm">
+      <RouterLink :to="rutaPerfil(anfitrionRuta)" class="boton-enlace">
+        {{ jugadorDe(anfitrionRuta)?.nombre || anfitrionRuta }}
+      </RouterLink>
+    </p>
     <RouterLink to="/" class="boton-principal mt-3">{{ conectado ? $t('Ver las partidas') : $t('Ir a conectar') }}</RouterLink>
   </section>
 </template>

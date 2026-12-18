@@ -16,6 +16,7 @@ import { marcarChatLeido } from '../avisos.js'
 import { listarPublico, leerPublicoJson } from '../publico.js'
 import { SERVIDOR_POR_DEFECTO, listar, escribirJson } from '../rs.js'
 import { claveUsuario } from '../partidas.js'
+import TextoEnlaces from './TextoEnlaces.vue'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -510,7 +511,7 @@ onBeforeUnmount(() => {
                   m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto',
                   route.query.mensaje && route.query.mensaje === m.id ? 'mensaje-resaltado' : '',
                 ]"
-              >{{ m.texto }}</p>
+              ><TextoEnlaces :texto="m.texto" /></p>
             </div>
           </li>
         </ul>

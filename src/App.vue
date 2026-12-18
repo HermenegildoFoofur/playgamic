@@ -16,7 +16,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.70'
+const version = '0.29.72'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -136,7 +136,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen">
+  <div class="flex min-h-screen flex-col" style="min-height: 100dvh">
     <div
       v-if="pasoIdioma"
       class="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4"
@@ -374,7 +374,7 @@ onMounted(() => {
       </RouterLink>
     </div>
 
-    <main class="mx-auto max-w-3xl px-4 py-5">
+    <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-5">
       <RouterView />
     </main>
 
