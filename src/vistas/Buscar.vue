@@ -629,29 +629,6 @@ onMounted(async () => {
       <p v-if="errorInvitacion" class="text-sm text-peligro">{{ errorInvitacion }}</p>
     </section>
 
-    <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
-    <section v-if="cargandoInicio" class="pila" aria-busy="true">
-      <span class="sr-only">{{ $t('Cargando…') }}</span>
-      <div class="esqueleto h-7 w-48"></div>
-      <div class="rejilla grid gap-4 sm:grid-cols-2">
-        <TarjetaEsqueleto v-for="n in 2" :key="'sug' + n" />
-      </div>
-    </section>
-    <section v-else-if="sugeridas.length" class="pila">
-      <h2 class="text-lg font-bold">{{ $t('Sugeridas para ti') }}</h2>
-      <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
-        <TarjetaPartida
-          v-for="p in sugeridas"
-          :key="'sug-' + p.id"
-          :p="p"
-          :ruta="`/partida/${p.id}`"
-          :distancia="p.distancia"
-          :participantes="participantesFicha(p)"
-          :no-querido="p.noQuerido"
-        />
-      </div>
-    </section>
-
     <!-- Búsqueda de otras partidas -->
     <div data-caja-buscar class="caja buscador-card scroll-mt-20">
       <img :src="imgBuscar" alt="" aria-hidden="true" class="buscador-fondo" />
@@ -841,15 +818,23 @@ onMounted(async () => {
       </div>
     </div>
 
-    <p v-if="!cargandoInicio && partidasEstado.error" class="caja text-sm text-peligro">{{ partidasEstado.error }}</p>
-
-    <section v-else-if="cargandoInicio" class="pila" aria-busy="true">
-      <span class="sr-only">{{ $t('Cargando…') }}</span>
-      <div class="esqueleto h-4 w-36"></div>
-      <div class="rejilla grid gap-4 sm:grid-cols-2">
-        <TarjetaEsqueleto v-for="n in 2" :key="'otras' + n" />
+    <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
+    <section v-if="sugeridas.length" class="pila">
+      <h2 class="text-lg font-bold">{{ $t('Sugeridas para ti') }}</h2>
+      <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
+        <TarjetaPartida
+          v-for="p in sugeridas"
+          :key="'sug-' + p.id"
+          :p="p"
+          :ruta="`/partida/${p.id}`"
+          :distancia="p.distancia"
+          :participantes="participantesFicha(p)"
+          :no-querido="p.noQuerido"
+        />
       </div>
     </section>
+
+    <p v-if="!cargandoInicio && partidasEstado.error" class="caja text-sm text-peligro">{{ partidasEstado.error }}</p>
 
     <section v-else-if="resultados.length" class="pila">
       <p class="text-sm text-tenue">{{ $t('partidasResultados', { n: resultados.length }) }}</p>
@@ -868,7 +853,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <p v-else class="caja text-center text-sm text-tenue">
+    <p v-else-if="!cargandoInicio" class="caja text-center text-sm text-tenue">
       {{ $t('No hay más partidas con esos filtros. Prueba a subir la distancia o quitar fechas.') }}
     </p>
   </section>
