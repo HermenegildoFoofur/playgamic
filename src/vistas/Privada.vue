@@ -54,6 +54,36 @@ const sugerenciasSeguidos = computed(() => {
 })
 const mensaje = ref('')
 const errorAccion = ref('')
+const invitadosAbierto = ref(false)
+const invitandoSeguidoA = ref('')
+const invitadosHechos = ref([])
+const seguidosDisponibles = computed(() => siguiendo.filter((x) => x.direccion && x.direccion !== miDireccion.value && !participantes.value.includes(x.direccion)))
+
+async function abrirInvitados() {
+  invitadosAbierto.value = !invitadosAbierto.value
+  if (!invitadosAbierto.value) return
+  try {
+    await cargarSiguiendo()
+    await Promise.all(siguiendo.map((x) => cargarJugador(x.direccion).catch(() => {})))
+  } catch (e) { /* sin seguidos */ }
+}
+
+async function invitarSeguido(direccion) {
+  if (!p.value || invitandoSeguidoA.value) return
+  invitandoSeguidoA.value = direccion
+  errorAccion.value = ''
+  mensaje.value = ''
+  try {
+    await invitarPrivada(p.value.id, direccion)
+    if (!invitadosHechos.value.includes(direccion)) invitadosHechos.value.push(direccion)
+    const nombre = jugadorDe(direccion)?.nombre || direccion.split('@')[0]
+    mensaje.value = t('partida.invitacionEnviada', { nombre })
+  } catch (e) {
+    errorAccion.value = e.message || t('No se ha podido invitar.')
+  } finally {
+    invitandoSeguidoA.value = ''
+  }
+}
 
 const esAnfitrion = computed(() => Boolean(p.value && String(p.value.anfitrion || '').toLowerCase() === miDireccion.value))
 const participantes = computed(() => (p.value ? participantesDe(p.value, apuntes.value) : []))
@@ -280,6 +310,36 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
         >{{ $t('plaza libre') }}</span>
       </div>
 
+      <div v-if="conectado && !expulsado" class="mt-3">
+        <button type="button" class="boton-suave" :aria-expanded="invitadosAbierto" @click="abrirInvitados">
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+          {{ $t('Invitar a gente a la que sigo') }}
+        </button>
+        <div v-if="invitadosAbierto" class="mt-3 rounded-lg border border-borde bg-superficie-2 p-3">
+          <p class="text-xs text-tenue">{{ $t('Personas a las que sigues:') }}</p>
+          <p v-if="!seguidosDisponibles.length" class="mt-2 text-sm text-tenue">
+            {{ $t('No tienes personas seguidas disponibles para invitar.') }}
+          </p>
+          <ul v-else class="mt-2 pila">
+            <li
+              v-for="s in seguidosDisponibles"
+              :key="s.direccion"
+              class="flex flex-wrap items-center gap-2 border-t border-borde pt-2"
+            >
+              <AvatarUsuario :direccion="s.direccion" tamano="size-7" letra="text-xs" />
+              <span class="min-w-0 flex-1 text-sm text-texto break-words">
+                {{ jugadorDe(s.direccion)?.nombre || s.alias || s.direccion.split('@')[0] }}
+              </span>
+              <button
+                type="button"
+                class="boton-principal px-3 py-1 text-xs"
+                :disabled="invitandoSeguidoA === s.direccion || invitadosHechos.includes(s.direccion)"
+                @click="invitarSeguido(s.direccion)"
+              >{{ invitadosHechos.includes(s.direccion) ? $t('Invitado ✓') : (invitandoSeguidoA === s.direccion ? $t('Invitando…') : $t('Invitar')) }}</button>
+            </li>
+          </ul>
+        </div>
+      </div>
       <p v-if="!conectado" class="mt-4">
         <RouterLink to="/conectar" class="boton-principal inline-block">{{ $t('Conectar remoteStorage para apuntarte') }}</RouterLink>
       </p>

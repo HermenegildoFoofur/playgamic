@@ -13,6 +13,8 @@ export default {
     'buscar.categorias': 'Categorías',
     'crear.cambioAPrivada': 'Al guardar pasará a ser privada: saldrá del índice público y solo se abrirá con su enlace privado.',
     'crear.cambioAPublica': 'Al guardar pasará a ser pública: aparecerá en la búsqueda y se abrirá sin enlace privado.',
+    'partida.invitacionEnviada': 'Invitación enviada a {nombre}.',
+    'partida.mensajeInvitacion': 'Te invito a la partida {titulo}: {url}',
     'i18n.elegirTitulo': 'Elige tu idioma',
     'i18n.elegirTexto': 'Hemos elegido el idioma de tu navegador. ¿Qué idioma quieres usar?',
     'i18n.continuar': 'Continuar',
