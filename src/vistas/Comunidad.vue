@@ -106,7 +106,7 @@ onMounted(cargar)
 
 <template>
   <section class="pila-ancha">
-    <div class="caja">
+    <div class="caja tarjeta-perfil fondo-perfil-bosque dibujo-perfil-meeples tarjeta-comunidad">
       <h1 class="text-xl font-bold">Comunidad</h1>
       <p class="ayuda mt-1">Gente a la que sigues, quien te sigue y otras personas cerca de ti.</p>
     </div>

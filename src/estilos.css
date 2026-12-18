@@ -638,3 +638,15 @@ details.caja + details.caja { margin-top: 1.15rem; }
   position: relative;
   z-index: 1;
 }
+
+/* Cabecera de Comunidad con fondo de bosque y el detalle de meeples. */
+.tarjeta-comunidad::before {
+  width: 132px;
+  height: 132px;
+  opacity: 0.7;
+}
+:root[data-theme="dark"] .tarjeta-comunidad::before { opacity: 0.72; }
+.tarjeta-comunidad .ayuda,
+.tarjeta-comunidad .text-tenue {
+  color: color-mix(in srgb, var(--tono-texto) 84%, var(--tono-tenue));
+}
