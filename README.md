@@ -5,135 +5,127 @@
 Buscar y crear partidas de juegos de mesa cerca de ti, al estilo de Playtomic,
 pero sin base de datos central: el perfil de cada persona vive en su propio
 [remoteStorage](https://remotestorage.io/) y las partidas se publican en la
-carpeta pública de su almacén, donde las lee el índice que cada cual elija.
+carpeta pública de su almacén, donde las leen los índices que cada cual elija.
 
-Estado: **paso 6**: perfil público (nombre, ciudad, avatar), listas de juegos y
-partidas en la parte pública del almacén de cada persona; el indexador guarda solo
-el índice de usuarios y las referencias a las partidas. Lugares con OpenStreetMap,
-juegos desde BoardGameGeek (búsqueda, colección y listas "tengo" / "quiero jugar" /
-"no quiero jugar") y apuntes como documentos aparte.
+La app está publicada como PWA instalable (Vue 3 + Vite + Tailwind 4), se
+publica en GitHub Pages y funciona sin servidor de aplicación propio. Incluye
+perfil público con avatar y fondos, listas de juegos de BoardGameGeek,
+partidas públicas y privadas, invitaciones, amistades y seguimiento,
+mensajes directos, chat cifrado por partidas, notificaciones del navegador,
+selector de idioma (español e inglés, extensible) y borrado de cuenta.
 
 ## Dónde vive cada dato (sin duplicar)
 
-En el almacén de cada persona, bajo `public/playgamic/` (lectura sin token):
+Playgamic usa **dos almacenes de remoteStorage por persona**:
 
-- `jugador.json`: tarjeta pública (nombre, ciudad).
+1. **Tu almacén**: tus datos personales y las partidas que organizas.
+2. **Almacén del servidor (indexador)**: solo referencias y avisos para que la
+   app pueda buscar y conectaros. Por defecto es
+   `playgamic@remotestorage.eines.net`, pero puedes usar otro.
+
+### En tu almacén
+
+Parte pública (`public/playgamic/`, legible sin token):
+
+- `jugador.json`: tarjeta pública (`nombre`, `ciudad`, avatar y fondos, y
+  `clavePublica` de identidad).
 - `avatar.jpg`: foto de perfil.
-- `juegos.json`: listas "tengo", "quiero jugar" y "no quiero jugar", con su prioridad.
-- `partidas/<id>.json`: cada partida, escrita solo por quien la organiza.
+- `juegos.json`: listas «tengo», «quiero jugar» y «no quiero jugar», con su
+  prioridad.
+- `partidas/<id>.json`: cada partida pública, escrita solo por quien la
+  organiza.
+- `privadas/<id>.json`: sobre cifrado de cada partida privada que organizas
+  (incluye listas de expulsados).
+- `privadas/<id>/llaves/<version>/<huella>.json`: sobres cifrados de la clave
+  `Kp` para repartir/rotar el acceso a una partida privada.
+- `mensajes/<claveDestinatario>/<archivo>.json`: mensajes directos cifrados
+  escritos por ti.
+- `chats/<id>/llaves/<epoca>/<huella>.json`: sobres de claves de chat de las
+  partidas en las que participas (se leen con tu clave privada).
 
-En el almacén del servidor (`playgamic@remotestorage.eines.net`), con permiso:
+Parte privada (`playgamic/`, requiere token):
 
-- `playgamic/usuarios/<usuario>.json`: índice de usuarios.
-- `public/playgamic/indice/<id>.json`: referencia a la partida (autor, id y ruta pública).
-- `public/playgamic/apuntes/<idPartida>/<usuario>.json`: cada "me apunto", escrito por quien se apunta.
-- `playgamic/bgg.json`: token de la API de BGG.
+- `claves/identidad.json`: tus claves privada/pública de identidad (ECDH y
+  ECDSA P-256).
+- `partidas-privadas/<id>.json`: metadatos locales de cada partida privada con
+  acceso (clave `Kp`, anfitrión, versión, rol).
+- `chats/<id>.json`: claves de cada época de un chat; `chats/mios.json`: índice
+  de chats para avisos.
+- `siguiendo.json`: lista de personas a las que sigues.
+- `ubicaciones.json`: sitios guardados y último lugar desde el que buscas.
+- Se siguen leyendo las rutas antiguas `perfil.json`, `avatar.jpg` y
+  `juegos.json` si existen.
 
-Los nombres y avatares de los jugadores se resuelven leyendo su tarjeta pública al
-mostrar la partida; no se copian en cada partida. Cada avatar enlaza a su perfil
-público, `/jugador/<servidor>/<usuario>`, que muestra la tarjeta y las listas
-públicas de juegos de esa persona y se puede abrir sin conectar remoteStorage
-(lectura anónima de `public/playgamic/…`). Las partidas y los perfiles tienen
-botones para compartir: hoja del sistema, Telegram, WhatsApp o copiar enlace. En las fichas de partida se ven los avatares de quienes
-juegan (anfitrión y apuntes) y tantos huecos como plazas libres queden.
+Los archivos públicos de tu almacén deben poder leerse sin token; solo lo que
+decides publicar (perfil, juegos, partidas públicas, sobres cifrados) queda ahí.
 
-## Identidad, partidas privadas, invitaciones y mensajes
+### En el almacén del servidor (indexador)
 
-- **Claves de identidad**: cada persona tiene ECDH P-256 (envolver claves) y ECDSA P-256
-  (firmar). La privada vive en `playgamic/claves/identidad.json` de su almacén; la pública
-  se publica en `public/playgamic/jugador.json` (`clavePublica`).
-- **Partida privada**: documento cifrado AES-GCM con una clave aleatoria `Kp` en
-  `public/playgamic/privadas/<id>.json` del almacén de quien organiza (dentro va todo,
-  también `fueraPartida` y `fueraChat`). Cada persona con acceso guarda `Kp` en su parte
-  privada: `playgamic/partidas-privadas/<id>.json`. El enlace de compartir lleva la clave
-  en el fragmento: `/privada/<servidor>/<usuario>/<id>#k=<Kp>`.
-- **Invitaciones**: cualquiera con acceso puede invitar; se cifra `Kp` con la clave pública
-  de la persona y se deja en `public/playgamic/invitaciones/<claveInvitado>/` del indexador.
-  Los miembros se registran en `public/playgamic/miembros/<id>/` para recibir rotaciones.
-- **Echar a alguien**: el anfitrión rota `Kp` (versión nueva del documento) y reparte la
-  clave nueva con sobres cifrados en `public/playgamic/privadas/<id>/llaves/<versión>/`
-  de su almacén; el resto de miembros la recogen solos al abrir la app (`sincronizarLlaves`)
-  sin reenviarles nada. Quien no tiene sobre en la versión nueva pierde el acceso.
-- **Chat de partida**: registro en `public/playgamic/chats/<id>/mensajes/<epoca>/` del
-  indexador (AES-GCM + firma del autor). La época 0 se deriva del id; al echar del chat, el
-  anfitrión crea una época con clave aleatoria y reparte la bolsa completa en
-  `public/playgamic/chats/<id>/llaves/<epoca>/` de su almacén: el expulsado conserva lo que
-  ya leía (lo anterior) pero no recibe la clave nueva. Un miembro nuevo pide claves
-  (`solicitudes/`) y cualquier miembro con ellas le deja una `bienvenidas/` cifrada; lee el
-  historial entero. El chat solo aparece con sesión iniciada, también en partidas públicas.
-- **Mensajes 1 a 1**: ECDH entre las claves de identidad de los dos → AES-GCM; cada mensaje
-  cifrado va en la parte pública del almacén de quien escribe, en
-  `public/playgamic/mensajes/<claveDestinatario>/`. “Seguir” guarda tu lista en
-  `playgamic/siguiendo.json` (privado).
+Aquí solo viven referencias y avisos: usuarios indexados, referencias a
+partidas, apuntes, invitaciones cifradas, membresías, avisos de mensajes y
+seguimientos. El detalle completo de rutas, cómo montar tu propio servidor
+remoteStorage, cómo funciona por dentro y la credencial de BGG está en
+**[docs/ALMACEN_SERVIDOR.md](docs/ALMACEN_SERVIDOR.md)**.
 
-## Tu propio indexador y la credencial de BGG
+## Privacidad y criptografía
 
-La app apunta por defecto a `playgamic@remotestorage.eines.net` como almacén del
-servidor (indexador), pero cada persona puede poner otro en «Conectar o cambiar
-almacenes». El indexador es una cuenta de remoteStorage (por ejemplo en RemoteMongo)
-a la que la app pide permiso `playgamic:rw`; en su parte privada guarda solo:
-
-- `playgamic/usuarios/<usuario>.json` — alta de cada persona.
-- `public/playgamic/indice/<id>.json` — referencia a cada partida (autor, id y ruta pública).
-- `public/playgamic/apuntes/<idPartida>/<usuario>.json` — un documento por cada «me apunto».
-
-Índice y apuntes van en la parte pública del indexador para que una partida
-compartida (`/partida/<id>`) se pueda abrir sin cuenta, igual que el perfil
-público; la app sigue leyendo también las rutas privadas antiguas si existen.
-
-Los datos de cada jugador (perfil, avatar, juegos y partidas) viven en su propio
-almacén, bajo `public/playgamic/`, que debe poder leerse sin token.
-
-La API XML2 de BGG exige un token de aplicación registrada y no admite llamadas
-anónimas. El token no está en el repositorio: para que la búsqueda y la importación
-de BGG funcionen en tu despliegue, guarda el tuyo en el almacén del servidor como
-`playgamic/bgg.json` con este contenido:
-
-```json
-{ "v": 1, "token": "TU_TOKEN_DE_BGG" }
-```
-
-(también sirve el token en texto plano o en un JSON con las claves `access_token`,
-`api_key`, `key`…; se puede crear desde el panel de RemoteMongo). La app lo lee de
-ahí y llama a BGG directamente desde el navegador (BGG manda cabeceras CORS). Si no
-hay credencial, la búsqueda de juegos solo mira las listas locales de la persona.
-
-Quien tenga permiso de lectura en ese almacén puede leer el token; si se filtra, se
-regenera en BGG y se sustituye el documento en el almacén.
+- **Identidad**: par ECDH P-256 para envolver claves y par ECDSA P-256/SHA-256
+  para firmar. La privada vive en `playgamic/claves/identidad.json`; la pública
+  se publica en `public/playgamic/jugador.json`.
+- **Partidas privadas**: AES-256-GCM con clave aleatoria `Kp` y datos
+  autenticados; `Kp` viaja a cada invitado en un sobre ECDH cifrado y firmado
+  con ECDSA. Al expulsar a alguien se rota la clave.
+- **Chats de partida**: mensajes AES-256-GCM por época y firmados con ECDSA;
+  las claves de época se reparten con sobres ECDH firmados.
+- **Mensajes 1 a 1**: clave derivada por ECDH P-256 entre ambas personas y
+  cifrado AES-256-GCM autenticado.
+- **Conexión**: autorización OAuth con Authorization Code + PKCE (S256), scope
+  `playgamic:rw`. La contraseña se escribe en el servidor, nunca en Playgamic;
+  el token se guarda en `localStorage` por almacén.
 
 ## Conexión con remoteStorage
 
 Al entrar sin almacenes configurados, la app pide dos direcciones:
 
-1. **Almacén del usuario** (`usuario@servidor`): ahí vivirá el perfil.
-1. **Almacén del servidor** primero (el indexador: usuarios, referencias a partidas y apuntes). Se puede escribir otra dirección o pulsar «Usar el servidor por defecto» (`playgamic@remotestorage.eines.net`).
-2. **Tu almacén** después: como ya sabemos el servidor por el paso anterior, basta con tu usuario (`tu-usuario`) y la app completa `tu-usuario@<servidor>`; si tu almacén está en otro servidor se escribe la dirección completa. La cuenta por defecto del almacén del servidor (`playgamic@…`) no se acepta como almacén personal. Si el servidor devuelve `rs_user` al volver del permiso (la cuenta que lo aceptó en un almacén compartido), la app la propone como tu usuario en el paso siguiente.
+1. **Almacén del servidor** (indexador): puedes escribir otra dirección o
+   pulsar «Usar el servidor por defecto» (`playgamic@remotestorage.eines.net`).
+2. **Tu almacén**: si está en el mismo servidor basta tu usuario
+   (`tu-usuario`) y la app completa `tu-usuario@<servidor>`; si está en otro
+   servidor se escribe la dirección completa. La cuenta por defecto del
+   almacén del servidor (`playgamic@…`) no se acepta como almacén personal. Si
+   el servidor devuelve `rs_user` al volver del permiso, la app lo propone
+   como tu usuario en el paso siguiente.
 
-Para cada uno se descubre el servidor con WebFinger (`/.well-known/webfinger`),
-se pide permiso con *authorization code* + PKCE (S256) para la carpeta
-`playgamic` y la app muestra el enlace que hay que abrir en el mismo navegador
-para concederlo. La contraseña se escribe en la página del servidor, nunca aquí.
-El token se guarda en `localStorage` por almacén y se puede retirar en Ajustes o
-en el panel del servidor.
+Para cada almacén se descubre el servidor con WebFinger
+(`/.well-known/webfinger`), se pide permiso con Authorization Code + PKCE para
+la carpeta `playgamic` y se abre en el mismo navegador el enlace de la página
+del servidor para concederlo. La app no usa servidor ni base de datos propios.
 
 ## Idiomas
 
-La interfaz usa `vue-i18n`. Los textos originales están en español y las traducciones viven en `src/idiomas/`:
+La interfaz usa `vue-i18n`. Las claves de partida están en español y las
+traducciones viven en `src/idiomas/`:
 
-- `src/idiomas/es/` y `src/idiomas/en/` contienen los fragmentos de cada zona de la app.
-- Cada archivo exporta `{ idioma, mensajes }`; si hay varios del mismo idioma se mezclan solos.
-- Para **añadir un idioma nuevo** basta con crear `src/idiomas/<código>.js` (por ejemplo `fr.js`) con `export default { idioma: 'fr', nombre: 'Français', mensajes: { 'Buscar Partida': 'Chercher une partie' } }`. Aparecerá automáticamente en el selector de Ajustes; lo que falte se muestra en español.
-- El idioma elegido se guarda en `localStorage` (`playgamic:idioma`) y el español es el idioma de reserva.
+- `src/idiomas/es/` y `src/idiomas/en/` contienen los fragmentos por zona de la
+  app. Cada archivo exporta `{ idioma, mensajes }`; los del mismo idioma se
+  mezclan solos.
+- La primera vez se detecta el idioma del navegador y se pregunta cuál usar;
+  se guarda en `localStorage` (`playgamic:idioma`) y se puede cambiar en
+  **Ajustes**. El español es el idioma de reserva.
+- Para **añadir un idioma nuevo** basta crear `src/idiomas/<código>.js` (por
+  ejemplo `fr.js`) con
+  `export default { idioma: 'fr', nombre: 'Français', mensajes: { ... } }`.
+  Aparecerá automáticamente en el selector; lo que falte se muestra en español.
 
 ## Cómo se compila y publica
 
-- Vue 3 + Vite (Vue empaquetado en el build, nada de CDN) y Tailwind 4.
+- Vue 3 + Vite (empaquetado en el build, nada de CDN) y Tailwind 4.
 - El repositorio se publica en GitHub Pages con GitHub Actions
   (`.github/workflows/deploy.yml`): cada push a `main` instala dependencias,
   compila con `npm run build` y despliega `dist/`.
-- Por defecto se sirve en `/<nombre-del-repo>/`. Si se publica en un dominio
-  propio (por ejemplo con un `CNAME`), define la variable del repositorio
-  `BASE_PATH=/` en *Settings → Secrets and variables → Actions → Variables*.
+- Por defecto se sirve en `/<nombre-del-repo>/`. Para publicar en un dominio
+  propio con `CNAME`, define la variable de repositorio `BASE_PATH=/` en
+  *Settings → Secrets and variables → Actions → Variables*.
 
 ## En local
 
@@ -147,13 +139,18 @@ npm run preview  # sirve dist/
 ## Estructura
 
 ```
-index.html            punto de entrada (tema antes de pintar, iconos, manifiesto)
-src/main.js           arranque de Vue
-src/router.js         vistas con rutas limpias; el build genera 404.html para recargar en Pages
-src/estado.js         estado y partidas de ejemplo
-src/estilos.css       Tailwind 4 y paleta de la casa (claro/oscuro)
-src/vistas/           Buscar, Partida, Crear, Perfil, Ajustes
-public/               iconos y manifiesto
+index.html               punto de entrada (tema antes de pintar, iconos, manifiesto)
+src/main.js              arranque de Vue, i18n y router
+src/router.js            rutas limpias; el build genera 404.html para Pages
+src/estado.js            estado de filtros/ubicación y utilidades de fechas
+src/i18n.js              carga de idiomas y cambio de idioma
+src/idiomas/             textos es/en (y nuevos idiomas por archivo)
+src/componentes/         tarjetas, chat, botones de compartir, selector de idioma…
+src/vistas/              Buscar, Partida, Privada, Crear, Perfil, Jugador, Comunidad,
+                         Mensaje, Ajustes, Conectar y Acerca de
+src/assets/              ilustraciones SVG de fondos, avatares y cabecera
+public/                  iconos, manifiesto y service worker de la PWA
+docs/ALMACEN_SERVIDOR.md guía del almacén indexador y cómo montar el tuyo
 ```
 
 ## Licencia

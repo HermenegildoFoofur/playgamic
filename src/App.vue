@@ -16,7 +16,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.54'
+const version = '0.29.55'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -289,7 +289,7 @@ onMounted(() => {
                 type="button"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="irABuscar(); menuAbierto = false"
-              ><i class="fa-solid fa-magnifying-glass w-4 text-center" aria-hidden="true"></i> {{ $t('Buscar Partida') }}</button>
+              ><i class="fa-solid fa-magnifying-glass w-4 text-center" aria-hidden="true"></i> {{ $t('Partidas') }}</button>
               <RouterLink
                 to="/crear"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
@@ -352,7 +352,7 @@ onMounted(() => {
         />
         <span class="velo-boton absolute inset-0"></span>
         <span class="relative z-10 p-2.5 font-titulo text-base font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
-          {{ $t('Buscar Partida') }}
+          {{ $t('Partidas') }}
         </span>
       </button>
       <RouterLink

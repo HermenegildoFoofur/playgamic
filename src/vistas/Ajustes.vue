@@ -71,9 +71,10 @@ async function borrar(tambienAlmacen) {
   <section class="pila-ancha">
     <div class="caja tarjeta-perfil fondo-perfil-lavanda tarjeta-ajustes">
       <h1 class="text-xl font-bold">{{ $t('Ajustes') }}</h1>
-      <div class="mt-3 max-w-xs">
-        <SelectorIdioma />
-      </div>
+    </div>
+
+    <div class="caja">
+      <SelectorIdioma />
     </div>
 
     <div class="caja">
