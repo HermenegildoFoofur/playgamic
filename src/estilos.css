@@ -581,6 +581,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
 
 /* Botones de compartir solo con emoji. */
 .boton-emoji {
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;

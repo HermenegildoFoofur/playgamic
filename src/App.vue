@@ -279,7 +279,7 @@ onMounted(() => {
     <div v-if="listo && route.path !== '/'" class="mx-auto grid max-w-3xl grid-cols-2 gap-3 px-4 pt-3 sm:gap-4">
       <button
         type="button"
-        class="group relative flex h-28 items-end overflow-hidden rounded-caja border text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
+        class="group relative flex h-28 cursor-pointer items-end overflow-hidden rounded-caja border text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
         :class="route.path === '/' ? 'border-acento bg-superficie' : 'border-borde bg-superficie'"
         @click="irABuscar"
       >
@@ -295,7 +295,7 @@ onMounted(() => {
       </button>
       <RouterLink
         to="/crear"
-        class="group relative flex h-28 items-end overflow-hidden rounded-caja border bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
+        class="group relative flex h-28 cursor-pointer items-end overflow-hidden rounded-caja border bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
         :class="route.path === '/crear' ? 'border-acento' : 'border-borde'"
       >
         <img
@@ -316,7 +316,7 @@ onMounted(() => {
 
     <footer class="pie border-t border-borde">
       <div class="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-5 text-xs text-tenue">
-        <span>Playgamic v0.29.50 Beta · software libre (AGPL-3.0)</span>
+        <span>Playgamic v0.29.51 Beta · software libre (AGPL-3.0)</span>
         <span aria-hidden="true">·</span>
         <a
           class="boton-enlace"
