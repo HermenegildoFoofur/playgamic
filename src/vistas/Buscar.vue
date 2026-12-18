@@ -3,7 +3,7 @@ import imgCrear from '../assets/crear-partida.svg'
 import imgBuscar from '../assets/fondo-buscar-partida.svg'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { estado, distanciaKm, formatearFecha, fechaConEtiqueta } from '../estado.js'
 import { leerJuegos } from '../publico.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
@@ -21,6 +21,7 @@ import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 import TarjetaEsqueleto from '../componentes/TarjetaEsqueleto.vue'
 
 const { t, locale } = useI18n()
+const router = useRouter()
 
 function claveDiaLocal(d) {
   const y = d.getFullYear()
@@ -471,6 +472,16 @@ function participantesFicha(p) {
   return participantesDe(p, apuntesPorPartida[p.id] || [])
 }
 
+function rutaInvitacion(inv) {
+  if (inv.privada && inv.claveB64) return `${rutaPrivada(inv.partida, inv.anfitrion)}#k=${encodeURIComponent(inv.claveB64)}`
+  return `/partida/${inv.partida}`
+}
+
+function abrirInvitacion(inv) {
+  if (!inv?.partida) return
+  router.push(rutaInvitacion(inv))
+}
+
 async function aceptarInvitacionDe(inv) {
   if (aceptando.value) return
   aceptando.value = inv.ruta
@@ -544,7 +555,13 @@ onMounted(async () => {
           :key="inv.ruta"
           class="tarjeta-slide flex shrink-0"
         >
-          <article class="caja tarjeta-partida flex h-full w-full flex-col border-acento/50">
+          <article
+            class="caja tarjeta-partida flex h-full w-full cursor-pointer flex-col border-acento/50"
+            role="link"
+            tabindex="0"
+            @click="abrirInvitacion(inv)"
+            @keyup.enter="abrirInvitacion(inv)"
+          >
             <div class="flex flex-wrap items-start justify-between gap-1.5">
               <h3 class="min-w-0 font-titulo text-lg font-bold text-texto break-words">{{ inv.titulo }}</h3>
               <span class="flex shrink-0 flex-wrap gap-1">
@@ -558,19 +575,19 @@ onMounted(async () => {
             <p class="text-sm text-tenue break-words">{{ inv.lugar }}</p>
             <p class="mt-2 text-xs text-tenue break-words">
               {{ $t('te invita') }}
-              <RouterLink :to="rutaPerfil(inv.de)" class="boton-enlace">{{ jugadorDe(inv.de)?.nombre || inv.de }}</RouterLink>
+              <RouterLink :to="rutaPerfil(inv.de)" class="boton-enlace" @click.stop>{{ jugadorDe(inv.de)?.nombre || inv.de }}</RouterLink>
             </p>
             <div class="mt-auto flex gap-2 pt-3">
               <button
                 type="button"
                 class="boton-principal flex-1 px-3 py-2 text-sm"
                 :disabled="aceptando === inv.ruta"
-                @click="aceptarInvitacionDe(inv)"
+                @click.stop="aceptarInvitacionDe(inv)"
               >{{ aceptando === inv.ruta ? $t('Aceptando…') : $t('Aceptar') }}</button>
               <button
                 type="button"
                 class="boton-suave flex-1 px-3 py-2 text-sm"
-                @click="descartarInvitacion(inv)"
+                @click.stop="descartarInvitacion(inv)"
               >{{ $t('Descartar') }}</button>
             </div>
           </article>
