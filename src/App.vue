@@ -16,7 +16,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.74'
+const version = '0.29.75'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -340,7 +340,7 @@ onMounted(() => {
     </header>
 
     <!-- Botones grandes de las dos acciones principales (no fijos: se van con la página) -->
-    <div v-if="listo && route.path !== '/'" class="mx-auto grid max-w-3xl grid-cols-2 gap-3 px-4 pt-3 sm:gap-4">
+    <div v-if="listo && route.path !== '/'" class="mx-auto grid w-full max-w-3xl grid-cols-2 gap-3 px-4 pt-3 sm:gap-4">
       <button
         type="button"
         class="group relative flex h-28 cursor-pointer items-end overflow-hidden rounded-caja border text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
