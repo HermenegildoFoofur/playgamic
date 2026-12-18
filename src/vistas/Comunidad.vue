@@ -1,11 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs, listar, leerJson } from '../rs.js'
-import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSeguidores } from '../siguiendo.js'
+import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSeguidores, leerSiguiendo } from '../siguiendo.js'
 import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.js'
-import { leerPublicoJson } from '../publico.js'
+import { leerPublicoJson, leerJuegos, RUTA_JUEGOS } from '../publico.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 
 const { t } = useI18n()
@@ -16,6 +16,11 @@ const seguidores = ref([])
 const cercanos = ref([])
 const miCiudad = ref('')
 const trabajando = ref('')
+const sugeridos = ref([])
+const cargandoSugeridos = ref(false)
+const slideRef = ref(null)
+const puedeIzq = ref(false)
+const puedeDer = ref(false)
 
 const amigos = computed(() => seguidores.value.filter((s) => sigo(s.direccion)))
 const amigosSet = computed(() => new Set(amigos.value.map((x) => x.direccion)))
@@ -70,6 +75,102 @@ async function cargarCercanos() {
   cercanos.value = lista
 }
 
+function actualizarFlechas() {
+  const el = slideRef.value
+  if (!el) {
+    puedeIzq.value = false
+    puedeDer.value = false
+    return
+  }
+  puedeIzq.value = el.scrollLeft > 2
+  puedeDer.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+}
+
+function moverSlide(dir) {
+  const el = slideRef.value
+  if (!el) return
+  const primera = el.querySelector(':scope > div')
+  const ancho = (primera && primera.getBoundingClientRect().width) || 280
+  el.scrollBy({ left: dir * (ancho + 16), behavior: 'smooth' })
+}
+
+function indiceJuegos(lista) {
+  const mapa = new Map()
+  const items = Array.isArray(lista) ? lista : []
+  items.forEach((j, i) => {
+    const id = Number(j?.id)
+    if (Number.isFinite(id) && id > 0 && !mapa.has(id)) mapa.set(id, i)
+  })
+  return mapa
+}
+
+async function cargarSugeridos() {
+  cargandoSugeridos.value = true
+  try {
+    const excluidos = new Set([
+      mi.value,
+      ...siguiendo.map((x) => x.direccion),
+      ...seguidores.value.map((x) => x.direccion),
+    ])
+    const misAmigos = new Set(amigos.value.map((x) => x.direccion))
+    const yoFollowing = new Set(siguiendo.map((x) => x.direccion))
+    let juegosMios = []
+    try { juegosMios = (await leerJuegos())?.quieroJugar || [] } catch (e) { /* sin lista */ }
+    const misQuiero = indiceJuegos(juegosMios)
+    const candidatos = cercanos.value.filter((c) => !excluidos.has(c.direccion))
+    const lista = []
+    await Promise.all(candidatos.map(async (c) => {
+      const d = c.direccion
+      try {
+        const [docJuegos, sig, seg] = await Promise.all([
+          leerPublicoJson(d, RUTA_JUEGOS),
+          leerSiguiendo(d),
+          leerSeguidores(d),
+        ])
+        const suQuiero = indiceJuegos(docJuegos?.quieroJugar)
+        const comunes = []
+        for (const [id, iYo] of misQuiero.entries()) {
+          if (!suQuiero.has(id)) continue
+          const item = juegosMios.find((j) => Number(j.id) === id)
+          comunes.push({ id, nombre: item?.nombre || `#${id}`, yo: iYo, tu: suQuiero.get(id) })
+        }
+        comunes.sort((a, b) => (a.yo + a.tu) - (b.yo + b.tu))
+        const puestosAltos = comunes.filter((g) => g.yo < 5 && g.tu < 5).length
+        const suSig = new Set(sig.map((x) => x.direccion))
+        const suSeg = new Set(seg.map((x) => x.direccion))
+        const amigosComunes = [...suSeg].filter((x) => suSig.has(x) && misAmigos.has(x) && x !== mi.value)
+        const siguiendoComun = [...suSig].filter((x) => yoFollowing.has(x) && x !== mi.value)
+        if (!comunes.length && !amigosComunes.length && !siguiendoComun.length) return
+        const bonus = comunes.reduce((n, g) => n + Math.max(0, 10 - g.yo) + Math.max(0, 10 - g.tu), 0)
+        const puntuacion = comunes.length * 20 + bonus + amigosComunes.length * 12 + siguiendoComun.length * 5
+        lista.push({
+          direccion: d,
+          nombre: c.nombre || jugadorDe(d)?.nombre || d.split('@')[0],
+          ciudad: c.ciudad || '',
+          comunes: comunes.slice(0, 5),
+          totalComunes: comunes.length,
+          puestosAltos,
+          amigosComunes: amigosComunes.slice(0, 4),
+          totalAmigosComunes: amigosComunes.length,
+          siguiendoComun: siguiendoComun.slice(0, 4),
+          totalSiguiendoComun: siguiendoComun.length,
+          puntuacion,
+        })
+      } catch (e) { /* candidato ilegible */ }
+    }))
+    lista.sort((a, b) => b.puntuacion - a.puntuacion || a.nombre.localeCompare(b.nombre))
+    sugeridos.value = lista.slice(0, 12)
+  } finally {
+    cargandoSugeridos.value = false
+    await nextTick()
+    actualizarFlechas()
+  }
+}
+
+function nombreDe(direccion) {
+  return jugadorDe(direccion)?.nombre || String(direccion || '').split('@')[0]
+}
+
 async function cargar() {
   cargando.value = true
   error.value = ''
@@ -84,6 +185,7 @@ async function cargar() {
     ])]
     await Promise.all(direcciones.map((d) => cargarJugador(d).catch(() => {})))
     await cargarCercanos()
+    cargarSugeridos()
   } catch (e) {
     error.value = e.message || t('No se ha podido cargar la comunidad.')
   } finally {
@@ -96,6 +198,11 @@ async function seguirA(direccion, alias = '') {
   error.value = ''
   try {
     await alternarSeguir(direccion, alias)
+    if (sigo(direccion)) {
+      sugeridos.value = sugeridos.value.filter((x) => x.direccion !== direccion)
+      await nextTick()
+      actualizarFlechas()
+    }
   } catch (e) {
     error.value = e.message || t('No se ha podido guardar.')
   } finally {
@@ -103,7 +210,19 @@ async function seguirA(direccion, alias = '') {
   }
 }
 
-onMounted(cargar)
+watch(sugeridos, async () => {
+  await nextTick()
+  actualizarFlechas()
+})
+
+onMounted(() => {
+  cargar()
+  window.addEventListener('resize', actualizarFlechas)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', actualizarFlechas)
+})
 </script>
 
 <template>
@@ -240,6 +359,70 @@ onMounted(cargar)
             </div>
           </li>
         </ul>
+      </div>
+
+      <div class="caja">
+        <h2 class="text-lg font-bold">{{ $t('Sugeridos para ti') }}</h2>
+        <p class="ayuda mt-1">{{ $t('Gente con la que compartes juegos por jugar, amistades o personas a las que seguís en común.') }}</p>
+        <p v-if="cargandoSugeridos" class="mt-2 text-sm text-tenue">{{ $t('Buscando personas sugeridas…') }}</p>
+        <p v-else-if="!sugeridos.length" class="mt-2 text-sm text-tenue">{{ $t('No hay sugerencias por ahora.') }}</p>
+        <div v-else class="slide-marco -mx-4 mt-3">
+          <div ref="slideRef" class="slide-x slide-centrado flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2" @scroll="actualizarFlechas">
+            <div v-for="s in sugeridos" :key="s.direccion" class="tarjeta-slide flex shrink-0">
+              <article class="caja tarjeta-partida flex h-full w-full flex-col">
+                <div class="flex items-start gap-3">
+                  <RouterLink :to="rutaPerfil(s.direccion)" class="shrink-0">
+                    <AvatarUsuario :direccion="s.direccion" tamano="size-11" letra="text-sm" :enlace="false" />
+                  </RouterLink>
+                  <div class="min-w-0 flex-1">
+                    <RouterLink :to="rutaPerfil(s.direccion)" class="font-titulo text-lg font-bold text-texto break-words hover:text-acento">{{ s.nombre }}</RouterLink>
+                    <p v-if="s.ciudad" class="text-xs text-tenue break-words">{{ s.ciudad }}</p>
+                  </div>
+                </div>
+                <ul class="mt-3 pila text-sm text-texto">
+                  <li v-if="s.totalComunes" class="flex gap-2">
+                    <i class="fa-solid fa-dice mt-1 shrink-0 text-xs text-acento" aria-hidden="true"></i>
+                    <span class="min-w-0 break-words">
+                      {{ s.totalComunes === 1 ? $t('comunidad.sugJuegosUno', { lista: s.comunes.map((g) => g.nombre).join(', ') }) : $t('comunidad.sugJuegosVarios', { n: s.totalComunes, lista: s.comunes.map((g) => g.nombre).join(', ') }) }}
+                      <span v-if="s.puestosAltos" class="block text-xs text-tenue">{{ $t('comunidad.sugJuegosTop', { n: s.puestosAltos }) }}</span>
+                    </span>
+                  </li>
+                  <li v-if="s.totalAmigosComunes" class="flex gap-2">
+                    <i class="fa-solid fa-user-group mt-1 shrink-0 text-xs text-acento" aria-hidden="true"></i>
+                    <span class="min-w-0 break-words">{{ s.totalAmigosComunes === 1 ? $t('comunidad.sugAmigoUno', { lista: s.amigosComunes.map(nombreDe).join(', ') }) : $t('comunidad.sugAmigosVarios', { n: s.totalAmigosComunes, lista: s.amigosComunes.map(nombreDe).join(', ') }) }}</span>
+                  </li>
+                  <li v-if="s.totalSiguiendoComun" class="flex gap-2">
+                    <i class="fa-solid fa-user-plus mt-1 shrink-0 text-xs text-acento" aria-hidden="true"></i>
+                    <span class="min-w-0 break-words">{{ s.totalSiguiendoComun === 1 ? $t('comunidad.sugSiguiendoUno', { lista: s.siguiendoComun.map(nombreDe).join(', ') }) : $t('comunidad.sugSiguiendoVarios', { n: s.totalSiguiendoComun, lista: s.siguiendoComun.map(nombreDe).join(', ') }) }}</span>
+                  </li>
+                </ul>
+                <div class="mt-auto flex gap-2 pt-3">
+                  <button
+                    type="button"
+                    class="boton-principal flex-1 px-3 py-2 text-xs"
+                    :disabled="trabajando === s.direccion"
+                    @click="seguirA(s.direccion, s.nombre)"
+                  >{{ $t('Seguir') }}</button>
+                  <RouterLink :to="rutaMensaje(s.direccion)" class="boton-suave inline-flex items-center gap-1.5 px-3 py-2 text-xs"><i class="fa-solid fa-comments" aria-hidden="true"></i> {{ $t('Chat') }}</RouterLink>
+                </div>
+              </article>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="flecha-slide flecha-izq"
+            :aria-label="$t('Desplazar sugerencias a la izquierda')"
+            :disabled="!puedeIzq"
+            @click="moverSlide(-1)"
+          ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+          <button
+            type="button"
+            class="flecha-slide flecha-der"
+            :aria-label="$t('Desplazar sugerencias a la derecha')"
+            :disabled="!puedeDer"
+            @click="moverSlide(1)"
+          ><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
       </div>
     </template>
   </section>
