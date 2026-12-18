@@ -387,8 +387,11 @@ onMounted(async () => {
     <section v-if="cargandoInicio && listo" class="pila" aria-busy="true">
       <span class="sr-only">Cargando…</span>
       <div class="esqueleto h-7 w-40"></div>
-      <div class="slide-x -mx-1 flex gap-4 overflow-hidden px-1 pb-2">
-        <div class="flex w-[17.5rem] max-w-[85vw] shrink-0"><TarjetaEsqueleto /></div>
+      <div class="slide-marco -mx-4">
+        <div class="slide-x flex gap-4 overflow-hidden pb-2">
+          <div class="tarjeta-slide ml-[2.3rem] flex shrink-0"><TarjetaEsqueleto /></div>
+          <div class="tarjeta-slide flex shrink-0"><TarjetaEsqueleto /></div>
+        </div>
       </div>
     </section>
     <section v-else-if="haySlide" class="pila">
