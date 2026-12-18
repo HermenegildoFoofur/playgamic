@@ -17,11 +17,6 @@ import { leerPerfilUbicaciones, registrarUbicacion } from '../ubicaciones.js'
 import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 import TarjetaEsqueleto from '../componentes/TarjetaEsqueleto.vue'
 
-const diaActivo = computed(() => {
-  const { desde, hasta } = estado.filtros
-  return desde && hasta && desde === hasta ? desde : ''
-})
-
 function claveDiaLocal(d) {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -32,7 +27,7 @@ function claveDiaLocal(d) {
 const diasRapidos = computed(() => {
   const base = new Date()
   base.setHours(12, 0, 0, 0)
-  return Array.from({ length: 5 }, (_, i) => {
+  return Array.from({ length: 4 }, (_, i) => {
     const d = new Date(base)
     d.setDate(base.getDate() + i)
     const diaSemana = d.toLocaleDateString('es-ES', { weekday: 'long' })
@@ -42,9 +37,31 @@ const diasRapidos = computed(() => {
   })
 })
 
-function elegirDia(fecha) {
-  estado.filtros.desde = fecha
-  estado.filtros.hasta = fecha
+function diaDentroRango(fecha) {
+  const { desde, hasta } = estado.filtros
+  if (!desde && !hasta) return false
+  if (desde && fecha < desde) return false
+  if (hasta && fecha > hasta) return false
+  return true
+}
+
+function esDiaActivo(fecha) {
+  return diaDentroRango(fecha)
+}
+
+function alternarDia(fecha) {
+  const actuales = diasRapidos.value.filter((d) => diaDentroRango(d.fecha)).map((d) => d.fecha)
+  const siguiente = actuales.includes(fecha)
+    ? actuales.filter((f) => f !== fecha)
+    : [...actuales, fecha]
+  if (!siguiente.length) {
+    estado.filtros.desde = ''
+    estado.filtros.hasta = ''
+    return
+  }
+  siguiente.sort()
+  estado.filtros.desde = siguiente[0]
+  estado.filtros.hasta = siguiente[siguiente.length - 1]
 }
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
@@ -523,10 +540,10 @@ onMounted(async () => {
               :key="d.fecha"
               type="button"
               class="boton-dia"
-              :class="{ activo: diaActivo === d.fecha }"
+              :class="{ activo: esDiaActivo(d.fecha) }"
               :title="d.titulo"
-              :aria-pressed="diaActivo === d.fecha"
-              @click="elegirDia(d.fecha)"
+              :aria-pressed="esDiaActivo(d.fecha)"
+              @click="alternarDia(d.fecha)"
             >{{ d.etiqueta }}</button>
           </div>
         </div>
