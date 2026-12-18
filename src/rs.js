@@ -192,11 +192,11 @@ export async function procesarRetorno() {
       client_id: pend.clientId,
       redirect_uri: pend.redirectUri,
     })
-    const r = await fetch(pend.tokenEndpoint, {
+    const r = await fetchConTiempo(pend.tokenEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: cuerpo,
-    })
+    }, 15000)
     const j = await r.json().catch(() => ({}))
     if (!r.ok || !j.access_token) {
       throw new Error(j.error_description || j.error || t('rsServidorRespondio', { estado: r.status }))
@@ -236,8 +236,18 @@ export async function procesarRetorno() {
   } catch (e) {
     rs.retorno = {
       ambito: pend.ambito, ok: false,
-      mensaje: t('rsNoCanjearPermiso', { motivo: e.message || t('error desconocido') }),
+      mensaje: t('rsNoCanjearPermiso', { motivo: e.name === 'AbortError' ? t('sin conexión') : (e.message || t('error desconocido')) }),
     }
+  }
+}
+
+async function fetchConTiempo(url, opciones = {}, ms = 20000) {
+  const ctl = new AbortController()
+  const alarma = setTimeout(() => ctl.abort(), ms)
+  try {
+    return await fetch(url, { ...opciones, signal: ctl.signal })
+  } finally {
+    clearTimeout(alarma)
   }
 }
 
@@ -252,7 +262,7 @@ async function pedir(ambito, metodo, ruta, { cuerpo, tipo, ifMatch, ifNoneMatch,
   if (aceptar) cabeceras.Accept = aceptar
   if (ifMatch) cabeceras['If-Match'] = ifMatch
   if (ifNoneMatch) cabeceras['If-None-Match'] = ifNoneMatch
-  return fetch(`${a.href}/${limpia}`, { method: metodo, headers: cabeceras, body: cuerpo })
+  return fetchConTiempo(`${a.href}/${limpia}`, { method: metodo, headers: cabeceras, body: cuerpo })
 }
 
 // GET a la carpeta que la app tiene concedida: comprueba credencial y servidor.

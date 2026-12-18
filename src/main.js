@@ -1,18 +1,21 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router.js'
-import { cargar, procesarRetorno } from './rs.js'
+import { cargar, procesarRetorno, configurado } from './rs.js'
 import { i18n } from './i18n.js'
 import './estilos.css'
 import '@fortawesome/fontawesome-free/css/all.min.css'
 
 cargar()
 
-// Si volvemos del permiso (?code=&state=) se canjea antes de montar: así la
-// primera vista ya sabe si el almacén quedó conectado.
+// La app se monta siempre, aunque el servidor tarde o falle al canjear el
+// permiso: nunca se queda una pestaña en blanco esperando la respuesta.
+createApp(App).use(i18n).use(router).mount('#app')
+
+// Si volvemos del permiso (?code=&state=) se canjea en cuanto arranca.
 procesarRetorno().finally(() => {
-  createApp(App).use(i18n).use(router).mount('#app')
-})
+  if (configurado() && router.currentRoute.value.name === 'conectar') router.replace('/')
+}).catch(() => {})
 
 // PWA: se registra solo en compilación (en desarrollo molesta el caché).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
