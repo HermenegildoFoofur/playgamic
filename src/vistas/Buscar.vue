@@ -1,7 +1,7 @@
 <script setup>
 import imgCrear from '../assets/crear-partida.svg'
 import imgBuscar from '../assets/fondo-buscar-partida.svg'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { estado, distanciaKm, formatearFecha } from '../estado.js'
 import { leerJuegos } from '../publico.js'
@@ -62,6 +62,29 @@ function alternarDia(fecha) {
   siguiente.sort()
   estado.filtros.desde = siguiente[0]
   estado.filtros.hasta = siguiente[siguiente.length - 1]
+}
+
+const slideRef = ref(null)
+const puedeIzq = ref(false)
+const puedeDer = ref(false)
+
+function actualizarFlechas() {
+  const el = slideRef.value
+  if (!el) {
+    puedeIzq.value = false
+    puedeDer.value = false
+    return
+  }
+  puedeIzq.value = el.scrollLeft > 2
+  puedeDer.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+}
+
+function moverSlide(dir) {
+  const el = slideRef.value
+  if (!el) return
+  const primera = el.querySelector(':scope > div')
+  const ancho = (primera && primera.getBoundingClientRect().width) || 280
+  el.scrollBy({ left: dir * (ancho + 16), behavior: 'smooth' })
 }
 
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
@@ -193,6 +216,20 @@ const misPartidas = computed(() => {
 })
 
 const haySlide = computed(() => listo.value)
+
+watch(
+  () => [misPartidas.length, invitaciones.length, cargandoInicio.value],
+  async () => {
+    await nextTick()
+    actualizarFlechas()
+  },
+)
+
+onMounted(async () => {
+  await nextTick()
+  actualizarFlechas()
+  window.addEventListener('resize', actualizarFlechas)
+})
 
 const idsMias = computed(() => new Set([
   ...misPartidas.value.map((x) => x.id),
@@ -356,7 +393,8 @@ onMounted(async () => {
     </section>
     <section v-else-if="haySlide" class="pila">
       <h2 class="text-lg font-bold">Mis partidas</h2>
-      <div class="slide-x -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">
+      <div class="relative">
+        <div ref="slideRef" class="slide-x -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2" @scroll="actualizarFlechas">
         <div
           v-for="item in misPartidas"
           :key="item.key"
@@ -426,6 +464,21 @@ onMounted(async () => {
             </span>
           </RouterLink>
         </div>
+        </div>
+        <button
+          type="button"
+          class="flecha-slide left-1"
+          aria-label="Desplazar partidas a la izquierda"
+          :disabled="!puedeIzq"
+          @click="moverSlide(-1)"
+        ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button
+          type="button"
+          class="flecha-slide right-1"
+          aria-label="Desplazar partidas a la derecha"
+          :disabled="!puedeDer"
+          @click="moverSlide(1)"
+        ><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
       </div>
       <p v-if="errorInvitacion" class="text-sm text-peligro">{{ errorInvitacion }}</p>
     </section>

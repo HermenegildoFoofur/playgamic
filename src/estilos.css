@@ -685,3 +685,27 @@ details.caja + details.caja { margin-top: 1.15rem; }
   font-weight: 700;
 }
 .boton-dia.activo:hover { background-color: var(--tono-acento); }
+
+/* Slide horizontal sin barra visible y flechas laterales siempre presentes. */
+.slide-x { scrollbar-width: none; -ms-overflow-style: none; }
+.slide-x::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.flecha-slide {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 1px solid var(--tono-borde);
+  background-color: color-mix(in srgb, var(--tono-superficie) 92%, transparent);
+  color: var(--tono-texto);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.flecha-slide:hover:not(:disabled) { border-color: var(--tono-acento); color: var(--tono-acento); }
+.flecha-slide:disabled { opacity: 0.35; cursor: default; }
+.flecha-slide:focus-visible { outline: 2px solid var(--tono-acento); outline-offset: 2px; }
