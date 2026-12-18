@@ -393,19 +393,12 @@ onMounted(async () => {
     </section>
     <section v-else-if="haySlide" class="pila">
       <h2 class="text-lg font-bold">Mis partidas</h2>
-      <div class="slide-marco flex items-center gap-2 px-0.5 sm:px-1">
-        <button
-          type="button"
-          class="flecha-slide"
-          aria-label="Desplazar partidas a la izquierda"
-          :disabled="!puedeIzq"
-          @click="moverSlide(-1)"
-        ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-        <div ref="slideRef" class="slide-x flex min-w-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2" @scroll="actualizarFlechas">
+      <div class="slide-marco -mx-4">
+        <div ref="slideRef" class="slide-x slide-centrado flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2" @scroll="actualizarFlechas">
         <div
           v-for="item in misPartidas"
           :key="item.key"
-          class="flex w-[17.5rem] max-w-[85vw] shrink-0 snap-start"
+          class="tarjeta-slide flex shrink-0"
         >
           <TarjetaPartida
             :p="item.p"
@@ -420,7 +413,7 @@ onMounted(async () => {
         <div
           v-for="inv in invitaciones"
           :key="inv.ruta"
-          class="flex w-[17.5rem] max-w-[85vw] shrink-0 snap-start"
+          class="tarjeta-slide flex shrink-0"
         >
           <article class="caja tarjeta-partida flex h-full w-full flex-col border-acento/50">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
@@ -454,7 +447,7 @@ onMounted(async () => {
           </article>
         </div>
         <div
-          class="flex w-[17.5rem] max-w-[85vw] shrink-0 snap-start"
+          class="tarjeta-slide flex shrink-0"
         >
           <RouterLink
             to="/crear"
@@ -474,7 +467,14 @@ onMounted(async () => {
         </div>
         <button
           type="button"
-          class="flecha-slide"
+          class="flecha-slide flecha-izq"
+          aria-label="Desplazar partidas a la izquierda"
+          :disabled="!puedeIzq"
+          @click="moverSlide(-1)"
+        ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button
+          type="button"
+          class="flecha-slide flecha-der"
           aria-label="Desplazar partidas a la derecha"
           :disabled="!puedeDer"
           @click="moverSlide(1)"

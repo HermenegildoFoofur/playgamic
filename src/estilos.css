@@ -689,9 +689,25 @@ details.caja + details.caja { margin-top: 1.15rem; }
 /* Slide horizontal sin barra visible y flechas laterales siempre presentes. */
 .slide-x { scrollbar-width: none; -ms-overflow-style: none; }
 .slide-x::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.slide-marco { position: relative; }
-.flecha-slide {
+.slide-marco {
+  --slide-ancho: min(17.5rem, calc(100vw - 4.75rem));
+  --slide-margen: max(2.375rem, calc(50% - 8.75rem));
   position: relative;
+}
+.slide-centrado::before,
+.slide-centrado::after {
+  content: "";
+  flex: 0 0 calc(var(--slide-margen) - 1rem);
+}
+.tarjeta-slide {
+  width: var(--slide-ancho);
+  max-width: var(--slide-ancho);
+  scroll-snap-align: center;
+}
+.flecha-slide {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 20;
   display: inline-flex;
   align-items: center;
@@ -713,5 +729,7 @@ details.caja + details.caja { margin-top: 1.15rem; }
   transition: border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 .flecha-slide:hover:not(:disabled) { border-color: var(--tono-acento); color: var(--tono-acento); }
+.flecha-izq { left: 0.15rem; }
+.flecha-der { right: 0.15rem; }
 .flecha-slide:disabled { opacity: 0.35; cursor: default; }
 .flecha-slide:focus-visible { outline: 2px solid var(--tono-acento); outline-offset: 2px; }
