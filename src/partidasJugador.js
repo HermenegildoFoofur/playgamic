@@ -1,6 +1,7 @@
-import { partidas, normalizar, cargarPartidasDeJugador } from './partidas.js'
+import { partidas, normalizar, cargarPartidasDeJugador, cargarApuntes, participantesDe } from './partidas.js'
 import { privadas, cargarPrivadas, rutaPrivada } from './privadas.js'
 import { configurado, rs } from './rs.js'
+import { cargarJugador } from './jugadores.js'
 
 function fechaLocal(d) {
   const y = d.getFullYear()
@@ -65,4 +66,20 @@ export function rutaPartidasDeJugador(direccion) {
   const host = resto.join('@')
   if (!usuario || !host) return '/'
   return `/jugador/${encodeURIComponent(host)}/${encodeURIComponent(usuario)}/partidas`
+}
+
+// Personas apuntadas (y avatares cargados) para las tarjetas de partidas.
+export async function cargarParticipantesDePartidas(lista) {
+  const mapa = {}
+  await Promise.all((lista || []).map(async (p) => {
+    try {
+      const apuntes = await cargarApuntes(p.id)
+      const direcciones = participantesDe(p, apuntes)
+      mapa[p.id] = direcciones
+      await Promise.all(direcciones.map((d) => cargarJugador(d).catch(() => {})))
+    } catch (e) {
+      mapa[p.id] = participantesDe(p, [])
+    }
+  }))
+  return mapa
 }

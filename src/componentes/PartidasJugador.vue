@@ -1,8 +1,8 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import TarjetaPartida from './TarjetaPartida.vue'
-import { cargarPartidasDeUsuario, rutaPartidaDeJugador, rutaPartidasDeJugador } from '../partidasJugador.js'
+import { cargarPartidasDeUsuario, cargarParticipantesDePartidas, rutaPartidaDeJugador, rutaPartidasDeJugador } from '../partidasJugador.js'
 
 const props = defineProps({
   direccion: { type: String, default: '' },
@@ -10,6 +10,7 @@ const props = defineProps({
 
 const cargando = ref(true)
 const lista = ref([])
+const apuntesPorPartida = reactive({})
 const slideRef = ref(null)
 const puedeIzq = ref(false)
 const puedeDer = ref(false)
@@ -22,7 +23,12 @@ async function cargar() {
   cargando.value = true
   try {
     const res = await cargarPartidasDeUsuario(props.direccion)
-    if (id === cargaId) lista.value = res
+    const partes = await cargarParticipantesDePartidas(res)
+    if (id === cargaId) {
+      lista.value = res
+      for (const k of Object.keys(apuntesPorPartida)) delete apuntesPorPartida[k]
+      Object.assign(apuntesPorPartida, partes)
+    }
   } catch (e) {
     if (id === cargaId) lista.value = []
   } finally {
@@ -88,6 +94,7 @@ onBeforeUnmount(() => {
             :p="p"
             :ruta="rutaPartidaDeJugador(p)"
             :privada="Boolean(p.privada)"
+            :participantes="apuntesPorPartida[p.id] || []"
           />
         </div>
         <div class="tarjeta-slide flex shrink-0">

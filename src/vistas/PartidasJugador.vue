@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import TarjetaPartida from '../componentes/TarjetaPartida.vue'
 import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
-import { cargarPartidasDeUsuario, rutaPartidaDeJugador } from '../partidasJugador.js'
+import { cargarPartidasDeUsuario, cargarParticipantesDePartidas, rutaPartidaDeJugador } from '../partidasJugador.js'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -13,6 +13,7 @@ const nombre = computed(() => jugadorDe(direccion.value)?.nombre || direccion.va
 const rutaPerfilJugador = computed(() => rutaPerfil(direccion.value))
 const cargando = ref(true)
 const todas = ref([])
+const apuntesPorPartida = reactive({})
 const texto = ref('')
 
 function normalizarTexto(s) {
@@ -40,7 +41,11 @@ async function cargar() {
   cargando.value = true
   try {
     await cargarJugador(direccion.value).catch(() => {})
-    todas.value = await cargarPartidasDeUsuario(direccion.value)
+    const res = await cargarPartidasDeUsuario(direccion.value)
+    const partes = await cargarParticipantesDePartidas(res)
+    todas.value = res
+    for (const k of Object.keys(apuntesPorPartida)) delete apuntesPorPartida[k]
+    Object.assign(apuntesPorPartida, partes)
   } catch (e) {
     todas.value = []
   } finally {
@@ -83,6 +88,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
         :p="p"
         :ruta="rutaPartidaDeJugador(p)"
         :privada="Boolean(p.privada)"
+        :participantes="apuntesPorPartida[p.id] || []"
       />
     </div>
   </section>
