@@ -16,7 +16,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.92'
+const version = '0.29.93'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -292,7 +292,7 @@ onMounted(() => {
               class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
               @click="cambiarTema(); menuAbierto = false"
             ><i :class="tema === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" class="w-4 text-center" aria-hidden="true"></i> {{ tema === 'dark' ? $t('Tema claro') : $t('Tema oscuro') }}</button>
-            <div class="my-1 border-t border-borde"></div>
+            <div v-if="listo" class="my-1 border-t border-borde"></div>
             <template v-if="listo">
               <button
                 type="button"
