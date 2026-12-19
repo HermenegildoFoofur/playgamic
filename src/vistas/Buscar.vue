@@ -335,10 +335,18 @@ const misPartidas = computed(() => {
       items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: t('Voy a jugar'), privada: false })
     }
   }
-  return items.sort((a, b) => `${a.p.fecha}T${a.p.hora || ''}`.localeCompare(`${b.p.fecha}T${b.p.hora || ''}`))
+  const hoy = claveDiaLocal(new Date())
+  return items
+    .filter((x) => !x.p.fecha || x.p.fecha >= hoy)
+    .sort((a, b) => `${a.p.fecha}T${a.p.hora || ''}`.localeCompare(`${b.p.fecha}T${b.p.hora || ''}`))
 })
 
 const haySlide = computed(() => listo.value)
+
+const invitacionesVisibles = computed(() => {
+  const hoy = claveDiaLocal(new Date())
+  return invitaciones.filter((inv) => !inv.fecha || inv.fecha >= hoy)
+})
 
 watch(
   () => [misPartidas.length, invitaciones.length, cargandoInicio.value],
@@ -567,7 +575,7 @@ onMounted(async () => {
           />
         </div>
         <div
-          v-for="inv in invitaciones"
+          v-for="inv in invitacionesVisibles"
           :key="inv.ruta"
           class="tarjeta-slide flex shrink-0"
         >

@@ -80,7 +80,16 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <span class="text-sm text-tenue">{{ $t('Compartir') }}</span>
+        <a
+      v-if="enGoogleCalendar"
+      class="boton-emoji"
+      :href="enGoogleCalendar"
+      target="_blank"
+      rel="noopener noreferrer"
+      :aria-label="$t('Añadir a Google Calendar')"
+      :title="$t('Añadir a Google Calendar')"
+    ><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i></a>
+<span class="text-sm text-tenue">{{ $t('Compartir') }}</span>
     <button
       v-if="puedeCompartir"
       type="button"
@@ -96,15 +105,6 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
       :title="$t('Copiar enlace')"
       @click="copiar"
     ><i class="fa-solid fa-link" aria-hidden="true"></i></button>
-    <a
-      v-if="enGoogleCalendar"
-      class="boton-emoji"
-      :href="enGoogleCalendar"
-      target="_blank"
-      rel="noopener noreferrer"
-      :aria-label="$t('Añadir a Google Calendar')"
-      :title="$t('Añadir a Google Calendar')"
-    ><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i></a>
     <a
       class="boton-emoji boton-telegram"
       :href="enTelegram"

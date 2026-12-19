@@ -119,6 +119,48 @@ export async function cargarPartidas() {
   }
 }
 
+// Partidas públicas organizadas por un jugador (se puede leer sin cuenta).
+export async function cargarPartidasDeJugador(direccion) {
+  const d = String(direccion || '').trim().toLowerCase()
+  if (!d) return []
+  const conToken = Boolean(rs.almacenes.servidor?.token)
+  const refs = new Map()
+  for (const carpeta of [INDICE, INDICE_VIEJO]) {
+    let items = {}
+    try {
+      items = conToken ? await listar('servidor', carpeta) : await listarPublico(almacenIndice(), carpeta)
+    } catch (e) { continue }
+    for (const nombre of Object.keys(items || {})) {
+      if (!nombre.endsWith('.json')) continue
+      try {
+        let doc = null
+        if (conToken) {
+          const r = await leerJson('servidor', `${carpeta}/${nombre}`)
+          doc = r?.documento
+        } else {
+          doc = await leerPublicoJson(almacenIndice(), `${carpeta}/${nombre}`)
+        }
+        if (doc && doc.id && String(doc.autor || '').toLowerCase() === d && !refs.has(doc.id)) {
+          refs.set(doc.id, doc)
+        }
+      } catch (e) { /* referencia ilegible */ }
+    }
+  }
+  const docs = []
+  await Promise.all([...refs.values()].map(async (ref) => {
+    let doc = null
+    try {
+      doc = await leerPublicoJson(d, ref.ruta || `${CARPETA}/${ref.id}.json`)
+    } catch (e) { doc = null }
+    if (!doc || !doc.id) {
+      const enMemoria = partidas.find((x) => x.id === ref.id)
+      if (enMemoria && String(enMemoria.autor || '').toLowerCase() === d) doc = enMemoria
+    }
+    if (doc && doc.id) docs.push({ ...normalizar(doc), autor: String(doc.autor || d).toLowerCase() })
+  }))
+  return docs
+}
+
 export async function guardarPartida(p) {
   const doc = normalizar(p)
   if (!doc.id) throw new Error(t('La partida no tiene identificador.'))

@@ -7,6 +7,7 @@ import { rs } from '../rs.js'
 import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSiguiendo, leerSeguidores } from '../siguiendo.js'
 import { configurado } from '../rs.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+import PartidasJugador from '../componentes/PartidasJugador.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
@@ -264,6 +265,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal">{{ x.nombre }}</span>
         </div>
       </article>
+
+      <PartidasJugador :direccion="direccion" />
     </template>
 
     <section v-else class="caja text-center">

@@ -12,6 +12,7 @@ import Mensaje from './vistas/Mensaje.vue'
 import Comunidad from './vistas/Comunidad.vue'
 import Acerca from './vistas/Acerca.vue'
 import Notificaciones from './vistas/Notificaciones.vue'
+import PartidasJugador from './vistas/PartidasJugador.vue'
 
 // Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
 // la misma app para que recargar o entrar por un enlace directo no rompa.
@@ -26,6 +27,7 @@ const router = createRouter({
     { path: '/ajustes', name: 'ajustes', component: Ajustes },
     { path: '/conectar', name: 'conectar', component: Conectar },
     { path: '/jugador/:host/:usuario', name: 'jugador', component: Jugador },
+    { path: '/jugador/:host/:usuario/partidas', name: 'jugador-partidas', component: PartidasJugador },
     { path: '/privada/:host/:usuario/:id', name: 'privada', component: Privada },
     { path: '/mensaje/:host/:usuario', name: 'mensaje', component: Mensaje },
     { path: '/comunidad', name: 'comunidad', component: Comunidad },
@@ -41,7 +43,7 @@ const router = createRouter({
 // Sin los dos almacenes conectados no se entra en la app: primero el asistente.
 // El perfil público (lectura anónima de public/playgamic/…) sí se abre sin conectar.
 router.beforeEach((to) => {
-  if (!configurado() && !['conectar', 'jugador', 'partida', 'privada', 'acerca'].includes(to.name)) return { name: 'conectar' }
+  if (!configurado() && !['conectar', 'jugador', 'jugador-partidas', 'partida', 'privada', 'acerca'].includes(to.name)) return { name: 'conectar' }
   return true
 })
 

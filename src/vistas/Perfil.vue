@@ -16,6 +16,7 @@ import {
 } from '../avatares.js'
 import { registrarUsuario } from '../partidas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
+import PartidasJugador from '../componentes/PartidasJugador.vue'
 import { buscarLugares } from '../lugares.js'
 import {
   leerPerfilUbicaciones, guardarPerfilUbicaciones, nuevoIdUbicacion, claveLugar,
@@ -943,5 +944,10 @@ onBeforeUnmount(() => {
       <p v-if="sitiosError" class="mt-2 text-sm text-peligro">{{ sitiosError }}</p>
       <p v-if="sitiosAviso" class="mt-2 text-sm text-exito">{{ sitiosAviso }}</p>
     </div>
+
+    <PartidasJugador
+      v-if="conectado"
+      :direccion="String(rs.almacenes.usuario?.direccion || '').toLowerCase()"
+    />
   </section>
 </template>
