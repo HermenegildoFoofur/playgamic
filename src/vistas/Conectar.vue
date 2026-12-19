@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  rs, NOMBRES, SERVIDOR_POR_DEFECTO, prepararPermiso, configurado, desconectar,
+  rs, NOMBRES, SERVIDOR_BASE, SERVIDOR_POR_DEFECTO, prepararPermiso, configurado, desconectar,
 } from '../rs.js'
 
 const { t } = useI18n()
@@ -47,7 +47,7 @@ async function conectarFacil() {
   errorFacil.value = ''
   generandoFacil.value = true
   try {
-    const pendiente = await prepararPermiso(SERVIDOR_POR_DEFECTO, 'completo')
+    const pendiente = await prepararPermiso(SERVIDOR_BASE, 'completo')
     if (pendiente?.authorize) window.location.assign(pendiente.authorize)
   } catch (e) {
     errorFacil.value = e.message || t('No se ha podido preparar el permiso.')

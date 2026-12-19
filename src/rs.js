@@ -11,7 +11,8 @@ const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
 export const SCOPE = 'playgamic:rw'
 export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw`
-export const SERVIDOR_POR_DEFECTO = 'playgamic@remotestorage.eines.net'
+export const SERVIDOR_BASE = 'remotestorage.eines.net'
+export const SERVIDOR_POR_DEFECTO = `playgamic@${SERVIDOR_BASE}`
 export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servidor' }
 
 export const rs = reactive({
@@ -129,16 +130,38 @@ export async function descubrir(direccion) {
 
 export async function prepararPermiso(direccion, ambito) {
   const completo = ambito === 'completo'
-  const s = await descubrir(direccion)
+  const soloServidor = completo && String(direccion || '').trim().toLowerCase()
+    .replace(/^https?:\/\//, '').replace(/\/+$/, '') === SERVIDOR_BASE
+  let s
+  let tokenEndpoint
+  if (soloServidor) {
+    s = {
+      direccion: SERVIDOR_BASE,
+      host: SERVIDOR_BASE,
+      href: `https://${SERVIDOR_BASE}/storage`,
+      auth: `https://${SERVIDOR_BASE}/oauth`,
+    }
+    tokenEndpoint = `https://${SERVIDOR_BASE}/oauth/token`
+  } else {
+    s = await descubrir(direccion)
+    tokenEndpoint = s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token')
+  }
   const scope = completo ? SCOPE_COMBINADO : SCOPE
   let servidor = null
   if (completo) {
-    const srv = s.direccion === SERVIDOR_POR_DEFECTO.toLowerCase() ? s : await descubrir(SERVIDOR_POR_DEFECTO)
+    const srv = soloServidor
+      ? {
+          direccion: SERVIDOR_POR_DEFECTO,
+          href: `https://${SERVIDOR_BASE}/storage/playgamic`,
+          auth: `https://${SERVIDOR_BASE}/oauth/playgamic`,
+          tokenEndpoint: `https://${SERVIDOR_BASE}/oauth/token`,
+        }
+      : (s.direccion === SERVIDOR_POR_DEFECTO.toLowerCase() ? s : await descubrir(SERVIDOR_POR_DEFECTO))
     servidor = {
       direccion: srv.direccion,
       href: srv.href,
       auth: srv.auth,
-      tokenEndpoint: srv.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
+      tokenEndpoint: srv.tokenEndpoint || srv.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
     }
   }
   const verifier = azar(32)
@@ -160,7 +183,7 @@ export async function prepararPermiso(direccion, ambito) {
     hostUsuario: s.host,
     href: s.href,
     auth: s.auth,
-    tokenEndpoint: s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
+    tokenEndpoint,
     verifier,
     state,
     scope,
@@ -230,7 +253,15 @@ export async function procesarRetorno() {
       }
       const usuarioFinal = `${rsUser}@${host}`
       let sUser = null
-      try { sUser = await descubrir(usuarioFinal) } catch (e) { sUser = null }
+      if (pend.direccion === SERVIDOR_BASE) {
+        sUser = {
+          direccion: usuarioFinal,
+          href: `https://${host}/storage/${encodeURIComponent(rsUser)}`,
+          auth: `https://${host}/oauth/${encodeURIComponent(rsUser)}`,
+        }
+      } else {
+        try { sUser = await descubrir(usuarioFinal) } catch (e) { sUser = null }
+      }
       if (!sUser) throw new Error(t('No se ha podido preparar el permiso.'))
       const ahora = new Date().toISOString()
       rs.almacenes.usuario = {
