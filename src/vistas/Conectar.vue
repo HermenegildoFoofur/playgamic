@@ -160,19 +160,6 @@ function entrar() {
           <template #acerca><RouterLink to="/acerca" class="underline underline-offset-2 hover:text-acento">{{ $t('Acerca de') }}</RouterLink></template>
         </i18n-t>
       </p>
-      <p class="mt-1 text-sm">
-        <i18n-t keypath="acceso.intro">
-          <template #importante><strong>{{ $t('El almacén del servidor es el más importante') }}</strong></template>
-        </i18n-t>
-      </p>
-      <p class="ayuda mt-1">
-        <i18n-t keypath="acceso.permisoCarpeta">
-          <template #carpeta><span class="mono">playgamic</span></template>
-        </i18n-t>
-      </p>
-      <p v-if="modo === 'avanzado' && !conectadoServidor && !conectadoUsuario" class="ayuda mt-1">
-        {{ $t('Estos dos almacenes son servidores remoteStorage. Puedes usar cualquier servidor compatible con remoteStorage para el indexador y para tus datos personales.') }}
-      </p>
     </div>
     <!-- 1. Almacén del servidor -->
     <section class="caja">
