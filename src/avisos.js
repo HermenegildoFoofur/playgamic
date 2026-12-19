@@ -3,7 +3,7 @@ import { rs, listar, leerJson, borrar } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { claveUsuario, leerPartidaPublica } from './partidas.js'
 import { cargarConversacion } from './mensajes.js'
-import { cargarJugador, jugadorDe, rutaMensaje } from './jugadores.js'
+import { cargarJugador, jugadorDe, rutaMensaje, rutaPerfil } from './jugadores.js'
 import {
   misClavesChat, cargarMensajesChat, sincronizarClavesChat, pedirClavesChat,
   recogerBienvenidaChat, leerChatsMios, registrarChatMio,
@@ -340,7 +340,7 @@ export function refrescarPermisoNotificaciones() {
 export async function pedirPermisoNotificaciones() {
   if (typeof Notification === 'undefined') {
     avisos.permiso = 'no'
-    return
+    return avisos.permiso
   }
   try {
     const p = await new Promise((resolve) => {
@@ -355,6 +355,7 @@ export async function pedirPermisoNotificaciones() {
   } catch (e) {
     avisos.permiso = (typeof Notification !== 'undefined' ? Notification.permission : 'no')
   }
+  return avisos.permiso
 }
 
 export function irARuta(ruta) {
@@ -404,7 +405,7 @@ async function mostrarNotificacion(titulo, cuerpo, ruta, clave) {
 }
 
 function notificarNavegador(clave, titulo, cuerpo, ruta) {
-  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+  if (typeof Notification === 'undefined') return
   const notificados = leerMapa('notificados')
   if (notificados[clave]) return
   notificados[clave] = Date.now()
@@ -413,7 +414,19 @@ function notificarNavegador(clave, titulo, cuerpo, ruta) {
     claves.sort((a, b) => notificados[a] - notificados[b]).slice(0, claves.length - 100).forEach((k) => delete notificados[k])
   }
   guardarMapa('notificados', notificados)
-  mostrarNotificacion(titulo, cuerpo, ruta, clave).catch(() => {})
+
+  const mostrar = () => mostrarNotificacion(titulo, cuerpo, ruta, clave).catch(() => {})
+  if (Notification.permission === 'granted') {
+    mostrar()
+    return
+  }
+  // Si aún no ha decidido si activar las notificaciones (por ejemplo en Android),
+  // al llegar una notificación nueva se le pide el permiso del sistema.
+  if (Notification.permission === 'default') {
+    pedirPermisoNotificaciones().then((permiso) => {
+      if (permiso === 'granted' || Notification.permission === 'granted') mostrar()
+    }).catch(() => {})
+  }
 }
 
 // Descubre remitentes de mensajes directos aunque no exista el puntero del
@@ -486,16 +499,17 @@ async function revisarEventos(mi) {
       const actor = String(ev.actor || documento.de || '').toLowerCase()
       if (actor) { try { await cargarJugador(actor) } catch (e) { /* nada */ } }
       const nombreActor = jugadorDe(actor)?.nombre || actor.split('@')[0] || '?'
-      const titulo = String(ev.titulo || t('Partida'))
+      const titulo = ev.tipo === 'seguidor' ? t('Nuevo seguidor') : String(ev.titulo || t('Partida'))
       let texto = ''
       if (ev.tipo === 'apunte') texto = t('evento.apunte', { nombre: nombreActor, titulo })
       else if (ev.tipo === 'desapunte') texto = t('evento.desapunte', { nombre: nombreActor, titulo })
       else if (ev.tipo === 'partida-nueva') texto = t('evento.partidaNueva', { nombre: nombreActor, titulo })
+      else if (ev.tipo === 'seguidor') texto = t('evento.seguidor', { nombre: nombreActor })
       if (!texto) { await borrar('servidor', rutaArchivo).catch(() => {}); continue }
       const id = String(documento.id || nombre.replace(/\.json$/, ''))
       const clave = `evento:${id}`
-      let ruta = `/partida/${ev.partidaId}`
-      if (ev.privada) {
+      let ruta = ev.tipo === 'seguidor' ? rutaPerfil(actor) : `/partida/${ev.partidaId}`
+      if (ev.tipo !== 'seguidor' && ev.privada) {
         const anfitrion = String(ev.anfitrion || '').toLowerCase()
         const [u, ...resto] = anfitrion.split('@')
         const h = resto.join('@')

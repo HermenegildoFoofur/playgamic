@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { rs, leerJson, escribirJson, borrar } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { claveUsuario } from './partidas.js'
+import { notificarNuevoSeguidor } from './eventos.js'
 
 // Lista de personas a las que sigo (mis contactos / amigos). Vive en mi parte
 // privada: playgamic/siguiendo.json. Es simplemente una lista mía; no hace falta
@@ -115,7 +116,9 @@ export async function alternarSeguir(direccion, alias = '') {
     siguiendo.push(nuevo)
   }
   await escribirJson('usuario', RUTA, { v: 1, siguiendo: [...siguiendo], actualizado: new Date().toISOString() })
-  if (nuevo) await guardarSeguimientoPublico(nuevo.direccion, nuevo.alias, nuevo.desde)
-  else await borrarSeguimientoPublico(d)
+  if (nuevo) {
+    await guardarSeguimientoPublico(nuevo.direccion, nuevo.alias, nuevo.desde)
+    notificarNuevoSeguidor(nuevo.direccion, miDireccion()).catch(() => {})
+  } else await borrarSeguimientoPublico(d)
   return sigo(d)
 }

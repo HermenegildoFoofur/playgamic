@@ -55,6 +55,16 @@ export async function notificarCambioParticipacion({
   }))
 }
 
+
+export async function notificarNuevoSeguidor(destino, actor = '') {
+  const d = normalizar(destino)
+  const a = normalizar(actor || rs.almacenes.usuario?.direccion || '')
+  if (!d || !a || d === a) return
+  try {
+    await enviarEvento(d, { tipo: 'seguidor', actor: a, titulo: '' })
+  } catch (e) { /* destinatario sin clave pública o sin red */ }
+}
+
 export async function notificarPartidaNueva(doc) {
   const autor = normalizar(doc?.autor)
   if (!autor || !doc?.id) return
