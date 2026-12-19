@@ -365,13 +365,13 @@ export async function aceptarInvitacion(inv) {
   const mi = miDireccion()
   if (inv.publica) {
     if (mi) {
-      try { await apuntarse(inv.partida, mi) } catch (e) { /* ya apuntado o sin plaza */ }
+      try { await apuntarse(inv.partida, mi, { titulo: inv.titulo, privada: false, anfitrion: inv.anfitrion, fecha: inv.fecha, hora: inv.hora, lugar: inv.lugar }) } catch (e) { /* ya apuntado o sin plaza */ }
     }
   } else {
     await escribirMeta({ id: inv.partida, anfitrion: inv.anfitrion, clave: inv.claveB64, version: inv.version || 1, rol: 'miembro', creada: new Date().toISOString() })
     await registrarMiembro(inv.partida, inv.anfitrion)
     if (mi) {
-      try { await apuntarse(inv.partida, mi) } catch (e) { /* ya apuntado o sin plaza */ }
+      try { await apuntarse(inv.partida, mi, { titulo: inv.titulo, privada: true, anfitrion: inv.anfitrion, fecha: inv.fecha, hora: inv.hora, lugar: inv.lugar }) } catch (e) { /* ya apuntado o sin plaza */ }
     }
   }
   try { await borrar('servidor', inv.ruta) } catch (e) { /* nada */ }

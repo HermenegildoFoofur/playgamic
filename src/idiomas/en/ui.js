@@ -78,5 +78,9 @@ export default { idioma: 'en', mensajes: {
   'Buscar en sus partidas': 'Search their games',
   'Título, juego o lugar…': 'Title, game or place…',
   'No hay partidas que coincidan con la búsqueda.': 'No games match the search.',
+  'evento.apunte': '{nombre} joined the game {titulo}.',
+  'evento.desapunte': '{nombre} left the game {titulo}.',
+  'evento.partidaNueva': '{nombre} created the game {titulo}.',
+  'avisos.tituloEvento': 'New activity on Playgamic',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

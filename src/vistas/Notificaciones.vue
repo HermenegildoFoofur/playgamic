@@ -105,11 +105,11 @@ function fechaHora(iso) {
         <button type="button" class="min-w-0 flex-1 text-left" @click="abrir(n)">
           <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="text-sm font-semibold text-texto break-words">
-              {{ n.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: n.nombre }) : (n.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: n.nombre }) : $t('{nombre} en {titulo}', { nombre: n.nombre, titulo: n.titulo })) }}
+              {{ n.tipo === 'evento' ? n.texto : (n.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: n.nombre }) : (n.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: n.nombre }) : $t('{nombre} en {titulo}', { nombre: n.nombre, titulo: n.titulo }))) }}
             </span>
             <span v-if="!n.leido" class="pastilla-mal px-2 py-0.5 text-[0.65rem]">{{ $t('Nueva') }}</span>
           </span>
-          <span v-if="n.texto" class="mt-0.5 block whitespace-pre-wrap text-xs text-tenue break-words">{{ n.texto }}</span>
+          <span v-if="n.tipo === 'evento' ? n.titulo : n.texto" class="mt-0.5 block whitespace-pre-wrap text-xs text-tenue break-words">{{ n.tipo === 'evento' ? n.titulo : n.texto }}</span>
           <span v-if="n.enviado" class="mt-1 block text-[0.7rem] text-tenue">{{ fechaHora(n.enviado) }}</span>
         </button>
         <button

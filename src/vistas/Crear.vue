@@ -399,7 +399,7 @@ async function crear() {
       const item = await crearPrivada(partida)
       router.push(rutaPrivada(item.id, item.anfitrion))
     } else {
-      await guardarPartida(partida)
+      await guardarPartida(partida, { nueva: true })
       router.push(`/partida/${id}`)
     }
   } catch (e) {

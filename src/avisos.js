@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { rs, listar, leerJson } from './rs.js'
+import { rs, listar, leerJson, borrar } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { claveUsuario, leerPartidaPublica } from './partidas.js'
 import { cargarConversacion } from './mensajes.js'
@@ -8,12 +8,14 @@ import {
   misClavesChat, cargarMensajesChat, sincronizarClavesChat, pedirClavesChat,
   recogerBienvenidaChat, leerChatsMios, registrarChatMio,
 } from './chats.js'
+import { descifrarSobre } from './claves.js'
 import { t } from './i18n.js'
 
 export const avisos = reactive({
   dm: [],
   chats: [],
   invitaciones: [],
+  eventos: [],
   historial: [],
   total: 0,
   permiso: (typeof Notification !== 'undefined' ? Notification.permission : 'no'),
@@ -57,6 +59,16 @@ export function cargarHistorialAvisos() {
     if (Array.isArray(crudo)) lista = crudo.filter((x) => x && typeof x === 'object' && x.id && x.clave)
   } catch (e) { lista = [] }
   avisos.historial = lista.slice(0, HISTORIAL_MAX)
+  // Los avisos de eventos pendientes se reconstruyen del historial local:
+  // el archivo cifrado del servidor ya se consumió al recibirlo.
+  let restaurado = false
+  for (const h of avisos.historial) {
+    if (h.tipo !== 'evento' || h.leido) continue
+    if (avisos.eventos.some((x) => x.clave === h.clave)) continue
+    avisos.eventos.push({ ...h, noLeidos: Number(h.noLeidos) || 1 })
+    restaurado = true
+  }
+  if (restaurado) recalcular()
 }
 
 function registrarHistorial(a) {
@@ -140,6 +152,8 @@ function silenciarActivo(a) {
     vistos[a.clave] = Date.now()
     guardarMapa('vistos', vistos)
     avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== a.clave)
+  } else if (a.tipo === 'evento') {
+    avisos.eventos = avisos.eventos.filter((x) => x.clave !== a.clave)
   }
 }
 
@@ -147,7 +161,7 @@ export function borrarNotificacion(id) {
   cargarHistorialAvisos()
   const claveId = String(id || '')
   if (!claveId) return
-  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
     .filter((a) => idNotificacion(a) === claveId)
   registrarDescartadas([claveId])
   avisos.historial = avisos.historial.filter((x) => x.id !== claveId)
@@ -166,7 +180,7 @@ export function borrarNotificaciones(ids = null) {
   registrarDescartadas(elegidos)
   avisos.historial = avisos.historial.filter((x) => !set.has(x.id))
   guardarHistorial()
-  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
     .filter((a) => set.has(idNotificacion(a)))
   for (const a of activos) silenciarActivo(a)
   recalcular()
@@ -174,7 +188,7 @@ export function borrarNotificaciones(ids = null) {
 
 
 function recalcular() {
-  const total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
+  const total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
   avisos.total = total
   actualizarBadgeApp(total)
 }
@@ -237,7 +251,7 @@ export function marcarAvisoVisto(a) {
   if (!a) return
   cargarHistorialAvisos()
   const id = idNotificacion(a)
-  const activo = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+  const activo = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
     .find((x) => idNotificacion(x) === id)
   if (activo) {
     if (activo.tipo === 'dm') {
@@ -251,10 +265,12 @@ export function marcarAvisoVisto(a) {
       vistos[activo.clave] = Date.now()
       guardarMapa('vistos', vistos)
       avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== activo.clave)
+    } else if (activo.tipo === 'evento') {
+      avisos.eventos = avisos.eventos.filter((x) => x.clave !== activo.clave)
     }
     activo.noLeidos = 0
   }
-  if (a.tipo === 'dm' || a.tipo === 'chat' || a.tipo === 'invitacion') a.noLeidos = 0
+  if (a.tipo === 'dm' || a.tipo === 'chat' || a.tipo === 'invitacion' || a.tipo === 'evento') a.noLeidos = 0
   marcarHistorialLeidoPorId(id)
   recalcular()
 }
@@ -266,7 +282,7 @@ export function marcarRutaVista(ruta) {
   for (const h of avisos.historial) {
     if (h.ruta === r && !h.leido) marcarHistorialLeidoPorId(h.id)
   }
-  const items = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+  const items = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
   for (const a of items) {
     if (a.ruta && a.ruta === r) marcarAvisoVisto(a)
   }
@@ -455,6 +471,57 @@ async function descubrirChatsLegacy(mi, chats) {
   }
 }
 
+async function revisarEventos(mi) {
+  const carpeta = `public/playgamic/eventos/${claveUsuario(mi)}`
+  let items = {}
+  try { items = await listar('servidor', carpeta) } catch (e) { return }
+  for (const nombre of Object.keys(items || {})) {
+    if (!nombre.endsWith('.json')) continue
+    const rutaArchivo = `${carpeta}/${nombre}`
+    try {
+      const { documento } = await leerJson('servidor', rutaArchivo)
+      if (!documento || !documento.sobre) continue
+      const claro = await descifrarSobre(documento)
+      const ev = JSON.parse(new TextDecoder().decode(claro))
+      const actor = String(ev.actor || documento.de || '').toLowerCase()
+      if (actor) { try { await cargarJugador(actor) } catch (e) { /* nada */ } }
+      const nombreActor = jugadorDe(actor)?.nombre || actor.split('@')[0] || '?'
+      const titulo = String(ev.titulo || t('Partida'))
+      let texto = ''
+      if (ev.tipo === 'apunte') texto = t('evento.apunte', { nombre: nombreActor, titulo })
+      else if (ev.tipo === 'desapunte') texto = t('evento.desapunte', { nombre: nombreActor, titulo })
+      else if (ev.tipo === 'partida-nueva') texto = t('evento.partidaNueva', { nombre: nombreActor, titulo })
+      if (!texto) { await borrar('servidor', rutaArchivo).catch(() => {}); continue }
+      const id = String(documento.id || nombre.replace(/\.json$/, ''))
+      const clave = `evento:${id}`
+      let ruta = `/partida/${ev.partidaId}`
+      if (ev.privada) {
+        const anfitrion = String(ev.anfitrion || '').toLowerCase()
+        const [u, ...resto] = anfitrion.split('@')
+        const h = resto.join('@')
+        if (u && h) ruta = `/privada/${encodeURIComponent(h)}/${encodeURIComponent(u)}/${encodeURIComponent(ev.partidaId)}`
+      }
+      const item = {
+        tipo: 'evento',
+        clave,
+        nombre: nombreActor,
+        titulo,
+        texto,
+        enviado: ev.creada || documento.creada || new Date().toISOString(),
+        ruta,
+        noLeidos: 1,
+      }
+      if (!avisos.eventos.some((x) => x.clave === clave)) {
+        avisos.eventos.push(item)
+        registrarHistorial(item)
+        recalcular()
+        notificarNavegador(clave, t('avisos.tituloEvento'), texto, ruta)
+      }
+      try { await borrar('servidor', rutaArchivo) } catch (e) { /* nada */ }
+    } catch (e) { /* evento ilegible o de otra persona */ }
+  }
+}
+
 export async function revisarAvisos() {
   if (avisos.revisando) return
   const mi = miDireccion()
@@ -634,6 +701,7 @@ export async function revisarAvisos() {
       }
     } catch (e) { /* sin invitaciones */ }
 
+    await revisarEventos(mi)
     avisos.dm = dm.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.chats = listaChats.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.ultimaRevision = new Date().toISOString()

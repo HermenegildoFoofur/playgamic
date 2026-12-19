@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { rs, listar, leerJson, escribirJson, borrar, SERVIDOR_POR_DEFECTO } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { t } from './i18n.js'
+import { notificarCambioParticipacion, notificarPartidaNueva } from './eventos.js'
 
 // Modelo sin duplicar:
 // - La partida vive en la parte pública del almacén de quien la organiza:
@@ -161,7 +162,7 @@ export async function cargarPartidasDeJugador(direccion) {
   return docs
 }
 
-export async function guardarPartida(p) {
+export async function guardarPartida(p, opciones = {}) {
   const doc = normalizar(p)
   if (!doc.id) throw new Error(t('La partida no tiene identificador.'))
   const direccion = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
@@ -182,6 +183,7 @@ export async function guardarPartida(p) {
   const i = partidas.findIndex((x) => x.id === doc.id)
   if (i >= 0) partidas.splice(i, 1, doc)
   else partidas.push(doc)
+  if (opciones.nueva) notificarPartidaNueva(doc).catch(() => {})
   return doc
 }
 
@@ -265,20 +267,52 @@ export async function cargarApuntes(partidaId) {
   return [...porAutor.values()]
 }
 
-export async function apuntarse(partidaId, direccion) {
+export async function apuntarse(partidaId, direccion, contexto = {}) {
   const d = String(direccion || '').toLowerCase()
+  let antes = []
+  try { antes = await cargarApuntes(partidaId) } catch (e) { antes = [] }
+  const yaEstaba = antes.some((a) => String(a.autor || '').toLowerCase() === d)
   await escribirJson('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`, {
     v: 1,
     partida: partidaId,
     autor: d,
     creado: new Date().toISOString(),
   })
+  if (!yaEstaba) {
+    const p = contexto.partida || {}
+    const anfitrion = String(contexto.anfitrion || p.anfitrion || p.autor || '').toLowerCase()
+    const autor = String(p.autor || anfitrion).toLowerCase()
+    const destinos = new Set([...antes.map((a) => String(a.autor || '').toLowerCase()), anfitrion, autor].filter(Boolean))
+    destinos.delete(d)
+    notificarCambioParticipacion({
+      tipo: 'apunte', destinos: [...destinos], actor: d, partidaId,
+      titulo: contexto.titulo || p.titulo || t('Partida'),
+      privada: Boolean(contexto.privada ?? p.privada), anfitrion,
+      fecha: contexto.fecha || p.fecha || '', hora: contexto.hora || p.hora || '', lugar: contexto.lugar || p.lugar || '',
+    }).catch(() => {})
+  }
 }
 
-export async function desapuntarse(partidaId, direccion) {
+export async function desapuntarse(partidaId, direccion, contexto = {}) {
   const d = String(direccion || '').toLowerCase()
+  let antes = []
+  try { antes = await cargarApuntes(partidaId) } catch (e) { antes = [] }
+  const estaba = antes.some((a) => String(a.autor || '').toLowerCase() === d)
   try { await borrar('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* nada */ }
   try { await borrar('servidor', `${APUNTES_VIEJO}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* ruta antigua */ }
+  if (estaba) {
+    const p = contexto.partida || {}
+    const anfitrion = String(contexto.anfitrion || p.anfitrion || p.autor || '').toLowerCase()
+    const autor = String(p.autor || anfitrion).toLowerCase()
+    const destinos = new Set([...antes.map((a) => String(a.autor || '').toLowerCase()), anfitrion, autor].filter(Boolean))
+    destinos.delete(d)
+    notificarCambioParticipacion({
+      tipo: 'desapunte', destinos: [...destinos], actor: d, partidaId,
+      titulo: contexto.titulo || p.titulo || t('Partida'),
+      privada: Boolean(contexto.privada ?? p.privada), anfitrion,
+      fecha: contexto.fecha || p.fecha || '', hora: contexto.hora || p.hora || '', lugar: contexto.lugar || p.lugar || '',
+    }).catch(() => {})
+  }
 }
 
 // Copia a la parte pública del indexador las referencias y apuntes antiguos

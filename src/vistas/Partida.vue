@@ -138,8 +138,9 @@ async function alternarApunte() {
   guardando.value = true
   error.value = ''
   try {
-    if (estoyApuntado.value) await desapuntarse(p.value.id, miDireccion.value)
-    else await apuntarse(p.value.id, miDireccion.value)
+    const ctx = { partida: p.value, privada: false }
+    if (estoyApuntado.value) await desapuntarse(p.value.id, miDireccion.value, ctx)
+    else await apuntarse(p.value.id, miDireccion.value, ctx)
     await cargarApuntesDe()
   } catch (e) {
     error.value = t('error.guardar', { error: e.message || t('error desconocido') })

@@ -34,6 +34,10 @@ export default {
     'i18n.idiomaGuardado': 'Idioma guardado',
     'i18n.cambiarEnAjustes': 'Puedes cambiarlo cuando quieras en Ajustes.',
     'i18n.entendido': 'Entendido',
+    'evento.apunte': '{nombre} se ha apuntado a {titulo}.',
+    'evento.desapunte': '{nombre} se ha desapuntado de {titulo}.',
+    'evento.partidaNueva': '{nombre} ha creado la partida {titulo}.',
+    'avisos.tituloEvento': 'Nueva actividad en Playgamic',
     'pie.version': 'Playgamic v{version} Beta · software libre (AGPL-3.0)',
   },
 }
