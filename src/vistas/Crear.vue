@@ -17,7 +17,7 @@ import {
 
 const router = useRouter()
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const editandoId = computed(() => String(route.params.id || ''))
 const esEdicion = computed(() => Boolean(editandoId.value))
 const partidaOriginal = ref(null)
@@ -38,6 +38,26 @@ const formInicial = () => ({
   fondoDibujo: DIBUJO_PARTIDA_DEFECTO,
 })
 const form = reactive(formInicial())
+
+function claveDiaLocal(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const dia = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${dia}`
+}
+
+const diasRapidos = computed(() => {
+  const base = new Date()
+  base.setHours(12, 0, 0, 0)
+  return Array.from({ length: 4 }, (_, i) => {
+    const d = new Date(base)
+    d.setDate(base.getDate() + i)
+    const diaSemana = d.toLocaleDateString('es-ES', { weekday: 'long' })
+    const etiqueta = i === 0 ? t('Hoy') : i === 1 ? t('Mañana') : t(diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1))
+    const titulo = d.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
+    return { fecha: claveDiaLocal(d), etiqueta, titulo }
+  })
+})
 
 // Lugar buscado en OpenStreetMap.
 const lugar = reactive({ texto: '', resultados: [], buscando: false, buscado: false, error: '', elegido: null })
@@ -601,6 +621,22 @@ onMounted(async () => {
         <div>
           <label class="etiqueta" for="c-hora">{{ $t('Hora') }}</label>
           <input id="c-hora" v-model="form.hora" class="campo" type="time" required />
+        </div>
+      </div>
+
+      <div>
+        <span class="etiqueta">{{ $t('Fechas rápidas') }}</span>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="d in diasRapidos"
+            :key="d.fecha"
+            type="button"
+            class="boton-dia"
+            :class="{ activo: form.fecha === d.fecha }"
+            :title="d.titulo"
+            :aria-pressed="form.fecha === d.fecha"
+            @click="form.fecha = d.fecha"
+          >{{ d.etiqueta }}</button>
         </div>
       </div>
 
