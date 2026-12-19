@@ -2,6 +2,7 @@ export default {
   idioma: 'en',
   mensajes: {
     // Conectar.vue
+    'Playgamic no guarda tus datos': 'Playgamic does not store your data',
     'Conecta tus almacenes': 'Connect your stores',
     'El almacén del servidor es el más importante': 'The server store is the most important one',
     'Hecho:': 'Done:',
@@ -82,7 +83,8 @@ export default {
     'la clave compartida se deriva con ECDH P-256 entre ambas personas y cada mensaje se cifra con AES-256-GCM autenticado.': 'the shared key is derived with ECDH P-256 between both people and each message is encrypted with authenticated AES-256-GCM.',
 
     // Claves semánticas
-    'acceso.intro': 'Playgamic uses {rs}, an open standard for storing your data on your own server (you can read its {spec}). It has no database of its own. {importante}: it is the meeting point where sessions and invitations from all players come together, and without it you cannot connect with others. Then you connect your personal store (where your profile and data will live). In both cases you grant permission on the server page: no password is entered here.',
+    'acceso.filosofia': 'At Playgamic we believe privacy comes first, so we think data should remain under users\' control. That is why we use {rs} technology to store data. If you want to learn more about our philosophy, go to {acerca}.',
+    'acceso.intro': 'Playgamic has no database of its own. {importante}: it is the meeting point where sessions and invitations from all players come together, and without it you cannot connect with others. Then you connect your personal store (where your profile and data will live). In both cases you grant permission on the server page: no password is entered here.',
     'acceso.permisoCarpeta': 'Permission is requested for the {carpeta} folder (read and write). You can revoke it whenever you like from your server\'s dashboard.',
     'acceso.servidorExplica': '{fuerte} it is the connection to all the other players: the index and notes for the sessions everyone shares. If you do not have one, use the default one: {servidor}.',
     'acceso.abrirEnlaceServidor': 'Open this link in {navegador} to grant permission to the server store. Once you approve it, you will come back here automatically.',

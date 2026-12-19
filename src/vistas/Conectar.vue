@@ -137,11 +137,15 @@ function entrar() {
 
     <template v-if="mostrarAvanzado">
     <div class="caja">
-      <h1 class="text-xl font-bold">{{ $t('Conecta tus almacenes') }}</h1>
+      <h1 class="text-xl font-bold">{{ $t('Playgamic no guarda tus datos') }}</h1>
+      <p class="mt-1 text-sm">
+        <i18n-t keypath="acceso.filosofia">
+          <template #rs><a href="https://remotestorage.io/" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-acento">remoteStorage</a></template>
+          <template #acerca><RouterLink to="/acerca" class="underline underline-offset-2 hover:text-acento">{{ $t('Acerca de') }}</RouterLink></template>
+        </i18n-t>
+      </p>
       <p class="mt-1 text-sm">
         <i18n-t keypath="acceso.intro">
-          <template #rs><a href="https://remotestorage.io/" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-acento">remoteStorage</a></template>
-          <template #spec><a href="https://datatracker.ietf.org/doc/html/draft-dejong-remotestorage-22" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-acento">{{ $t('especificación') }}</a></template>
           <template #importante><strong>{{ $t('El almacén del servidor es el más importante') }}</strong></template>
         </i18n-t>
       </p>
@@ -150,9 +154,7 @@ function entrar() {
           <template #carpeta><span class="mono">playgamic</span></template>
         </i18n-t>
       </p>
-    </div>
-    <div v-if="modo === 'avanzado' && !conectadoServidor && !conectadoUsuario" class="caja">
-      <p class="text-sm text-texto">
+      <p v-if="modo === 'avanzado' && !conectadoServidor && !conectadoUsuario" class="ayuda mt-1">
         {{ $t('Estos dos almacenes son servidores remoteStorage. Puedes usar cualquier servidor compatible con remoteStorage para el indexador y para tus datos personales.') }}
       </p>
     </div>

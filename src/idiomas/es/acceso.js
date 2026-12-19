@@ -1,7 +1,8 @@
 export default {
   idioma: 'es',
   mensajes: {
-    'acceso.intro': 'Playgamic usa {rs}, un estándar abierto para guardar tus datos en tu propio servidor (puedes consultar su {spec}). No tiene base de datos propia. {importante}: es el punto de encuentro donde se juntan las partidas e invitaciones de todos los jugadores, y sin él no puedes conectar con los demás. Luego se conecta tu almacén personal (donde vivirán tu perfil y tus datos). En los dos casos el permiso lo das tú en la página del servidor: aquí no se escribe ninguna contraseña.',
+    'acceso.filosofia': 'En Playgamic entendemos que la privacidad es lo primero y por eso creemos que los datos deben estar bajo el control de los usuarios. Por eso usamos la tecnología {rs} para guardar los datos. Si quieres saber más sobre nuestra filosofía ve a {acerca}.',
+    'acceso.intro': 'Playgamic no tiene base de datos propia. {importante}: es el punto de encuentro donde se juntan las partidas e invitaciones de todos los jugadores, y sin él no puedes conectar con los demás. Luego se conecta tu almacén personal (donde vivirán tu perfil y tus datos). En los dos casos el permiso lo das tú en la página del servidor: aquí no se escribe ninguna contraseña.',
     'acceso.permisoCarpeta': 'Se pide permiso para la carpeta {carpeta} (leer y escribir). Puedes retirarlo cuando quieras desde el panel de tu servidor.',
     'acceso.servidorExplica': '{fuerte} es la conexión con todo el resto de jugadores: el índice y los apuntes de las partidas que todos comparten. Si no tienes uno, usa el de por defecto: {servidor}.',
     'acceso.abrirEnlaceServidor': 'Abre este enlace en {navegador} para dar el permiso al almacén del servidor. Al aprobarlo volverás aquí solo.',
