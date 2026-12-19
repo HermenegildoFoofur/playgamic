@@ -99,5 +99,8 @@ export default { idioma: 'en', mensajes: {
   'Volver al servidor de Playgamic': 'Back to the Playgamic server',
   'Entrar y conectar': 'Sign in and connect',
   'Estos dos almacenes son servidores remoteStorage. Puedes usar cualquier servidor compatible con remoteStorage para el indexador y para tus datos personales.': 'These two stores are remoteStorage servers. You can use any remoteStorage-compatible server for the indexer and for your personal data.',
+  'Entrar al servidor de Playgamic': 'Sign in to the Playgamic server',
+  'Te llevaremos a la página del servidor para entrar o crear tu cuenta y autorizar a Playgamic una sola vez.': 'We will take you to the server page to sign in or create your account and authorise Playgamic only once.',
+  'No se ha podido saber qué cuenta ha autorizado el permiso.': 'Could not determine which account authorised the permission.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

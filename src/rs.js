@@ -133,7 +133,7 @@ export async function prepararPermiso(direccion, ambito) {
   const scope = completo ? SCOPE_COMBINADO : SCOPE
   let servidor = null
   if (completo) {
-    const srv = await descubrir(SERVIDOR_POR_DEFECTO)
+    const srv = s.direccion === SERVIDOR_POR_DEFECTO.toLowerCase() ? s : await descubrir(SERVIDOR_POR_DEFECTO)
     servidor = {
       direccion: srv.direccion,
       href: srv.href,
@@ -225,13 +225,13 @@ export async function procesarRetorno() {
     }
     if (pend.ambito === 'completo' && pend.servidor) {
       const host = pend.hostUsuario || String(pend.direccion || '').split('@')[1] || ''
-      const usuarioFinal = /^[a-z0-9._+-]+$/.test(rsUser) && rsUser !== 'playgamic' && host
-        ? `${rsUser}@${host}`
-        : pend.direccion
-      let sUser = null
-      if (usuarioFinal !== pend.direccion) {
-        try { sUser = await descubrir(usuarioFinal) } catch (e) { sUser = null }
+      if (!/^[a-z0-9._+-]+$/.test(rsUser) || rsUser === 'playgamic' || !host) {
+        throw new Error(t('No se ha podido saber qué cuenta ha autorizado el permiso.'))
       }
+      const usuarioFinal = `${rsUser}@${host}`
+      let sUser = null
+      try { sUser = await descubrir(usuarioFinal) } catch (e) { sUser = null }
+      if (!sUser) throw new Error(t('No se ha podido preparar el permiso.'))
       const ahora = new Date().toISOString()
       rs.almacenes.usuario = {
         direccion: usuarioFinal,

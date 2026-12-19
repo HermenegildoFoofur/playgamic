@@ -16,11 +16,8 @@ const direccion = reactive({
 const errores = reactive({ usuario: '', servidor: '' })
 const generando = reactive({ usuario: false, servidor: false })
 const modo = ref('facil')
-const usuarioFacil = ref('')
 const errorFacil = ref('')
-const registroUrl = ref('')
 const generandoFacil = ref(false)
-const HOST_POR_DEFECTO = String(SERVIDOR_POR_DEFECTO).split('@')[1] || 'remotestorage.eines.net'
 
 
 const conectadoUsuario = computed(() => Boolean(rs.almacenes.usuario?.token))
@@ -48,27 +45,12 @@ const esServidorPorDefecto = computed(
 
 async function conectarFacil() {
   errorFacil.value = ''
-  const u = usuarioFacil.value.trim().toLowerCase()
-  if (!/^[a-z0-9._+-]+$/.test(u)) {
-    errorFacil.value = t('Escribe un nombre de usuario válido (letras, números, . _ + -).')
-    return
-  }
-  if (u === 'playgamic') {
-    errorFacil.value = t('Ese nombre está reservado para el almacén del servidor. Elige otro.')
-    return
-  }
   generandoFacil.value = true
-  registroUrl.value = ''
   try {
-    const pendiente = await prepararPermiso(`${u}@${HOST_POR_DEFECTO}`, 'completo')
+    const pendiente = await prepararPermiso(SERVIDOR_POR_DEFECTO, 'completo')
     if (pendiente?.authorize) window.location.assign(pendiente.authorize)
   } catch (e) {
-    if (e?.codigo === 'no-existe') {
-      errorFacil.value = t('Esa cuenta todavía no existe. Crea tu cuenta en el servidor y luego vuelve aquí para conectar.')
-      registroUrl.value = `https://${HOST_POR_DEFECTO}/alta?usuario=${encodeURIComponent(u)}`
-    } else {
-      errorFacil.value = e.message || t('No se ha podido preparar el permiso.')
-    }
+    errorFacil.value = e.message || t('No se ha podido preparar el permiso.')
   } finally {
     generandoFacil.value = false
   }
@@ -119,19 +101,6 @@ function entrar() {
 
 <template>
   <section class="pila-ancha">
-    <div class="caja">
-      <h1 class="text-xl font-bold">{{ $t('Conecta tus almacenes') }}</h1>
-      <p class="mt-1 text-sm">
-        <i18n-t keypath="acceso.intro">
-          <template #importante><strong>{{ $t('El almacén del servidor es el más importante') }}</strong></template>
-        </i18n-t>
-      </p>
-      <p class="ayuda mt-1">
-        <i18n-t keypath="acceso.permisoCarpeta">
-          <template #carpeta><span class="mono">playgamic</span></template>
-        </i18n-t>
-      </p>
-    </div>
 
     <div
       v-if="rs.retorno"
@@ -146,34 +115,15 @@ function entrar() {
 
     <div v-if="!conectadoServidor && !conectadoUsuario && modo === 'facil'" class="caja">
       <h2 class="text-lg font-bold">{{ $t('Entra con tu cuenta en el servidor de Playgamic') }}</h2>
-      <label class="etiqueta mt-3" for="dir-facil">{{ $t('Tu usuario en el servidor de Playgamic') }}</label>
-      <input
-        id="dir-facil"
-        v-model="usuarioFacil"
-        class="campo mono"
-        type="text"
-        :placeholder="$t('tu-usuario')"
-        autocomplete="username"
-        autocapitalize="off"
-        spellcheck="false"
-        @keyup.enter="conectarFacil"
-      />
-      <p v-if="errorFacil" class="mt-2 text-sm text-peligro">{{ errorFacil }}</p>
-      <a
-        v-if="registroUrl"
-        :href="registroUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="boton-suave mt-2 inline-flex w-full sm:w-auto"
-      >{{ $t('Crear cuenta en el servidor') }}</a>
       <button
         type="button"
         class="boton-principal mt-3 w-full sm:w-auto"
         :disabled="generandoFacil"
         @click="conectarFacil"
-      >{{ generandoFacil ? $t('Conectando…') : $t('Entrar y conectar') }}</button>
+      >{{ generandoFacil ? $t('Conectando…') : $t('Entrar al servidor de Playgamic') }}</button>
+      <p v-if="errorFacil" class="mt-2 text-sm text-peligro">{{ errorFacil }}</p>
       <p class="ayuda mt-2">
-        {{ $t('Te llevaremos a la página del servidor para crear tu cuenta o entrar y autorizar a Playgamic una sola vez.') }}
+        {{ $t('Te llevaremos a la página del servidor para entrar o crear tu cuenta y autorizar a Playgamic una sola vez.') }}
       </p>
     </div>
 
@@ -186,6 +136,19 @@ function entrar() {
     </div>
 
     <template v-if="mostrarAvanzado">
+    <div class="caja">
+      <h1 class="text-xl font-bold">{{ $t('Conecta tus almacenes') }}</h1>
+      <p class="mt-1 text-sm">
+        <i18n-t keypath="acceso.intro">
+          <template #importante><strong>{{ $t('El almacén del servidor es el más importante') }}</strong></template>
+        </i18n-t>
+      </p>
+      <p class="ayuda mt-1">
+        <i18n-t keypath="acceso.permisoCarpeta">
+          <template #carpeta><span class="mono">playgamic</span></template>
+        </i18n-t>
+      </p>
+    </div>
     <div v-if="modo === 'avanzado' && !conectadoServidor && !conectadoUsuario" class="caja">
       <p class="text-sm text-texto">
         {{ $t('Estos dos almacenes son servidores remoteStorage. Puedes usar cualquier servidor compatible con remoteStorage para el indexador y para tus datos personales.') }}
