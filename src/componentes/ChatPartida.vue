@@ -10,7 +10,7 @@ import {
   misClavesChat, cargarMensajesChat, enviarMensajeChat, sincronizarClavesChat, maximaEpocaMia,
   registrarMiembroChat, leerMiembrosChat, nuevaEpocaChat, repartirClavesChat, pedirClavesChat,
   atenderSolicitudesChat, recogerBienvenidaChat, claveBase,
-  registrarChatMio, olvidarChatMio,
+  registrarChatMio, olvidarChatMio, enviarMensajeSistemaChat,
 } from '../chats.js'
 import { marcarChatLeido } from '../avisos.js'
 import { listarPublico, leerPublicoJson } from '../publico.js'
@@ -266,9 +266,9 @@ async function echarDelChat(direccion) {
     await props.actualizarFueraChat(nuevaLista)
     const quedan = [...unionMiembros()].filter((d) => !prohibidos.has(d) && d !== mi.value)
     await nuevaEpocaChat(id.value, quedan)
+    await enviarMensajeSistemaChat(id.value, 'expulsion', direccion)
     await clavesAlDia()
     await recargarMensajes()
-    aviso.value = t('chat.expulsadoAviso', { nombre })
   } catch (e) {
     error.value = e.message || t('No se ha podido echar del chat.')
   } finally {
@@ -291,9 +291,9 @@ async function readmitir(direccion) {
     const destinos = [...new Set([...unionMiembros(), d])]
       .filter((x) => x && x !== mi.value && !prohibidos.has(x))
     await nuevaEpocaChat(id.value, destinos)
+    await enviarMensajeSistemaChat(id.value, 'readmitido', direccion)
     await clavesAlDia()
     await recargarMensajes()
-    aviso.value = t('chat.readmitidoAviso', { nombre })
   } catch (e) {
     error.value = e.message || t('No se ha podido volver a admitir.')
   } finally {
@@ -375,6 +375,15 @@ async function leerEscribiendo() {
   } catch (e) {
     escribiendo.value = []
   }
+}
+
+function textoSistema(s) {
+  if (!s) return ''
+  const nombre = jugadorDe(s.sujeto)?.nombre || String(s.sujeto || '').split('@')[0]
+  if (s.evento === 'expulsion') return t('chat.sistemaExpulsion', { nombre })
+  if (s.evento === 'readmitido') return t('chat.sistemaReadmitido', { nombre })
+  if (s.evento === 'entrada') return t('chat.sistemaEntrada', { nombre })
+  return ''
 }
 
 function hora(iso) {
@@ -496,28 +505,37 @@ onBeforeUnmount(() => {
       <div ref="lista" class="chat-mensajes mt-3" @scroll="alDesplazar">
         <p v-if="!mensajes.length" class="text-sm text-tenue">{{ $t('Todavía no hay mensajes.') }}</p>
         <ul v-else class="pila">
-          <li
-            v-for="m in mensajes"
-            :key="m.id"
-            :id="`msg-${m.id}`"
-            class="flex gap-2"
-            :class="m.autor === mi ? 'flex-row-reverse' : ''"
-          >
-            <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
-            <div class="max-w-[80%]">
-              <p class="text-[0.65rem] text-tenue">
-                {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}
-                <span v-if="m.epoca > 0" class="pastilla ml-1">{{ $t('clave nueva') }}</span>
+          <template v-for="m in mensajes" :key="m.id">
+            <li
+              v-if="m.sistema"
+              :id="`msg-${m.id}`"
+              class="flex justify-center"
+            >
+              <p class="rounded-full bg-superficie-2 px-3 py-1 text-center text-xs text-tenue break-words">
+                {{ textoSistema(m.sistema) }}
               </p>
-              <p
-                class="mt-0.5 whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
-                :class="[
-                  m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto',
-                  route.query.mensaje && route.query.mensaje === m.id ? 'mensaje-resaltado' : '',
-                ]"
-              ><TextoEnlaces :texto="m.texto" /></p>
-            </div>
-          </li>
+            </li>
+            <li
+              v-else
+              :id="`msg-${m.id}`"
+              class="flex gap-2"
+              :class="m.autor === mi ? 'flex-row-reverse' : ''"
+            >
+              <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
+              <div class="max-w-[80%]">
+                <p class="text-[0.65rem] text-tenue">
+                  {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}
+                </p>
+                <p
+                  class="mt-0.5 whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
+                  :class="[
+                    m.autor === mi ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto',
+                    route.query.mensaje && route.query.mensaje === m.id ? 'mensaje-resaltado' : '',
+                  ]"
+                ><TextoEnlaces :texto="m.texto" /></p>
+              </div>
+            </li>
+          </template>
         </ul>
         <p v-if="escribiendo.length" class="mt-2 text-xs italic text-tenue" aria-live="polite">{{ textoEscribiendo }}</p>
       </div>

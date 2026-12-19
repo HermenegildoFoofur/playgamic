@@ -89,6 +89,27 @@ export async function enviarMensajeChat(partidaId, texto, epoca, claveBytes) {
   return { ...contenido, id: archivo }
 }
 
+// Mensaje de sistema cifrado con la clave base (época 0), visible para quien
+// tiene acceso al chat aunque haya rotado claves.
+export async function enviarMensajeSistemaChat(partidaId, evento, sujeto = '') {
+  const id = await asegurarIdentidad()
+  const autor = id.direccion
+  const epoca = 0
+  const clave = await claveBase(partidaId)
+  const contenido = {
+    v: 1, sala: partidaId, epoca, autor, texto: '', enviado: new Date().toISOString(),
+    sistema: { evento: String(evento || ''), sujeto: String(sujeto || '').toLowerCase() },
+  }
+  const bloque = await cifrarBloque(clave, new TextEncoder().encode(JSON.stringify(contenido)), aadMensaje(partidaId, epoca, autor))
+  const firma = await firmar(`${partidaId}|${epoca}|${autor}|${contenido.enviado}|${bloque.iv}|${bloque.datos}`)
+  const archivo = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`
+  await escribirJson('servidor', `${RAIZ}/${partidaId}/mensajes/${epoca}/${archivo}`, {
+    v: 1, tipo: 'mensaje-chat', sala: partidaId, epoca, autor, enviado: contenido.enviado,
+    iv: bloque.iv, datos: bloque.datos, firma,
+  })
+  return archivo
+}
+
 export async function cargarMensajesChat(partidaId, claves) {
   const almacen = almacenIndice()
   const carpetas = await listarPublico(almacen, `${RAIZ}/${partidaId}/mensajes`)
@@ -110,6 +131,9 @@ export async function cargarMensajesChat(partidaId, claves) {
         const m = JSON.parse(new TextDecoder().decode(claro))
         salida.push({
           id: nombre, epoca: ep, autor, texto: String(m.texto || ''), enviado: String(m.enviado || env.enviado || ''),
+          sistema: m.sistema && typeof m.sistema === 'object'
+            ? { evento: String(m.sistema.evento || ''), sujeto: String(m.sistema.sujeto || '').toLowerCase() }
+            : null,
         })
       } catch (e) { /* no es de esta época o está manipulado */ }
     }
@@ -123,9 +147,18 @@ export async function cargarMensajesChat(partidaId, claves) {
 export async function registrarMiembroChat(partidaId) {
   const mi = miDireccion()
   if (!mi) return
-  await escribirJson('servidor', `${RAIZ}/${partidaId}/miembros/${claveUsuario(mi)}.json`, {
+  const ruta = `${RAIZ}/${partidaId}/miembros/${claveUsuario(mi)}.json`
+  let yaEstaba = false
+  try {
+    const leido = await leerJson('servidor', ruta)
+    yaEstaba = Boolean(leido?.documento)
+  } catch (e) { yaEstaba = false }
+  await escribirJson('servidor', ruta, {
     v: 1, sala: partidaId, autor: mi, desde: new Date().toISOString(),
   })
+  if (!yaEstaba) {
+    try { await enviarMensajeSistemaChat(partidaId, 'entrada', mi) } catch (e) { /* sin mensaje de sistema */ }
+  }
 }
 
 export async function leerMiembrosChat(partidaId) {

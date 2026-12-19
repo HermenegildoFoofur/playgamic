@@ -567,7 +567,7 @@ export async function revisarAvisos() {
           } catch (e) { /* sin llaves del anfitrión */ }
         }
         const mensajes = await cargarMensajesChat(partidaId, claves)
-        const ajenos = mensajes.filter((m) => String(m.autor || '').toLowerCase() !== mi)
+        const ajenos = mensajes.filter((m) => !m.sistema && String(m.autor || '').toLowerCase() !== mi)
         const desde = leidoChat[partidaId] || limite
         const noLeidos = ajenos.filter((m) => String(m.enviado || '') > desde)
         if (!noLeidos.length) continue

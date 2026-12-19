@@ -28,5 +28,8 @@ export default {
     'chat.ariaReadmitir': 'Re-admit {nombre} to the chat',
     'chat.expulsadoAviso': '{nombre} is no longer in the chat. New keys have been shared with the remaining members.',
     'chat.readmitidoAviso': '{nombre} is back in the chat. A new key has been shared.',
+    'chat.sistemaExpulsion': '{nombre} has been removed from the chat.',
+    'chat.sistemaEntrada': '{nombre} joined the chat.',
+    'chat.sistemaReadmitido': '{nombre} has been readmitted to the chat.',
   },
 }
