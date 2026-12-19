@@ -21,6 +21,7 @@ export default {
     'Generar otro enlace': 'Generate another link',
     'Generar enlace de permiso': 'Generate permission link',
     'Usar el servidor por defecto': 'Use the default server',
+    'Usar {servidor}': 'Use {servidor}',
     'este mismo navegador': 'this same browser',
     'Abrir permiso': 'Open permission',
     'Copiar enlace': 'Copy link',

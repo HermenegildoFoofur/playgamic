@@ -211,7 +211,7 @@ function entrar() {
                 class="boton-suave w-full sm:w-auto"
                 :disabled="generando.servidor"
                 @click="usarServidorPorDefecto"
-              >{{ $t('Usar el servidor por defecto') }}</button>
+              >{{ $t('Usar {servidor}', { servidor: SERVIDOR_POR_DEFECTO }) }}</button>
             </div>
             <p v-if="generando.servidor" class="ayuda mt-2" role="status" aria-live="polite">
               {{ $t('Buscando el servidor de tu almacén… puede tardar unos segundos.') }}
