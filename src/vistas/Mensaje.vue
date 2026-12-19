@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
@@ -23,6 +23,7 @@ const enviando = ref(false)
 const lista = ref(null)
 const alFinal = ref(true)
 let temporizador = null
+let mensajeEnfocado = ''
 
 async function cargar() {
   try {
@@ -65,9 +66,10 @@ async function siguienteCuadro() {
   const el = lista.value
   if (!el) return
   const buscado = String(ruta.query.mensaje || '')
-  if (buscado) {
+  if (buscado && mensajeEnfocado !== buscado) {
     const nodo = document.getElementById(`dm-${buscado}`)
     if (nodo) {
+      mensajeEnfocado = buscado
       nodo.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
@@ -88,6 +90,11 @@ function hora(iso) {
     return ''
   }
 }
+
+watch(() => ruta.query.mensaje, async (nuevo) => {
+  mensajeEnfocado = ''
+  if (nuevo) await siguienteCuadro()
+})
 
 onMounted(async () => {
   await asegurarIdentidad().catch(() => {})

@@ -93,6 +93,29 @@ function moverSlide(dir) {
   el.scrollBy({ left: dir * (ancho + 16), behavior: 'smooth' })
 }
 
+const slideSugRef = ref(null)
+const puedeIzqSug = ref(false)
+const puedeDerSug = ref(false)
+
+function actualizarFlechasSug() {
+  const el = slideSugRef.value
+  if (!el) {
+    puedeIzqSug.value = false
+    puedeDerSug.value = false
+    return
+  }
+  puedeIzqSug.value = el.scrollLeft > 2
+  puedeDerSug.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+}
+
+function moverSlideSug(dir) {
+  const el = slideSugRef.value
+  if (!el) return
+  const primera = el.querySelector(':scope > div')
+  const ancho = (primera && primera.getBoundingClientRect().width) || 280
+  el.scrollBy({ left: dir * (ancho + 16), behavior: 'smooth' })
+}
+
 const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const cargandoInicio = ref(true)
 
@@ -353,6 +376,7 @@ watch(
   async () => {
     await nextTick()
     actualizarFlechas()
+    actualizarFlechasSug()
   },
 )
 
@@ -360,6 +384,7 @@ onMounted(async () => {
   await nextTick()
   actualizarFlechas()
   window.addEventListener('resize', actualizarFlechas)
+  window.addEventListener('resize', actualizarFlechasSug)
 })
 
 const idsMias = computed(() => new Set([
@@ -388,6 +413,14 @@ const sugeridas = computed(() => {
       || `${a.fecha}T${a.hora || ''}`.localeCompare(`${b.fecha}T${b.hora || ''}`))
     .slice(0, 6)
 })
+
+watch(
+  () => sugeridas.value.length,
+  async () => {
+    await nextTick()
+    actualizarFlechasSug()
+  },
+)
 
 const idsFueraDeBusqueda = computed(() => new Set([
   ...idsMias.value,
@@ -653,6 +686,42 @@ onMounted(async () => {
       <p v-if="errorInvitacion" class="text-sm text-peligro">{{ errorInvitacion }}</p>
     </section>
 
+    <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
+    <section v-if="sugeridas.length" class="pila">
+      <h2 class="text-lg font-bold">{{ $t('Sugeridas para ti') }}</h2>
+      <div class="slide-marco -mx-4">
+        <div
+          ref="slideSugRef"
+          class="slide-x slide-centrado flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2"
+          @scroll="actualizarFlechasSug"
+        >
+          <div v-for="p in sugeridas" :key="'sug-' + p.id" class="tarjeta-slide flex shrink-0">
+            <TarjetaPartida
+              :p="p"
+              :ruta="`/partida/${p.id}`"
+              :distancia="p.distancia"
+              :participantes="participantesFicha(p)"
+              :no-querido="p.noQuerido"
+            />
+          </div>
+        </div>
+        <button
+          type="button"
+          class="flecha-slide flecha-izq"
+          :aria-label="$t('Desplazar sugerencias a la izquierda')"
+          :disabled="!puedeIzqSug"
+          @click="moverSlideSug(-1)"
+        ><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button
+          type="button"
+          class="flecha-slide flecha-der"
+          :aria-label="$t('Desplazar sugerencias a la derecha')"
+          :disabled="!puedeDerSug"
+          @click="moverSlideSug(1)"
+        ><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      </div>
+    </section>
+
     <!-- Búsqueda de otras partidas -->
     <div data-caja-buscar class="caja buscador-card scroll-mt-20">
       <img :src="imgBuscar" alt="" aria-hidden="true" class="buscador-fondo" />
@@ -852,22 +921,6 @@ onMounted(async () => {
         </div>
       </div>
     </div>
-
-    <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
-    <section v-if="sugeridas.length" class="pila">
-      <h2 class="text-lg font-bold">{{ $t('Sugeridas para ti') }}</h2>
-      <div class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
-        <TarjetaPartida
-          v-for="p in sugeridas"
-          :key="'sug-' + p.id"
-          :p="p"
-          :ruta="`/partida/${p.id}`"
-          :distancia="p.distancia"
-          :participantes="participantesFicha(p)"
-          :no-querido="p.noQuerido"
-        />
-      </div>
-    </section>
 
     <p v-if="!cargandoInicio && partidasEstado.error" class="caja text-sm text-peligro">{{ partidasEstado.error }}</p>
 

@@ -457,6 +457,7 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
       :participantes="participantes"
       :actualizar-fuera-chat="actualizarFueraChat"
       :refrescar="refrescarPartidaPrivada"
+      :privada="true"
     />
   </section>
 

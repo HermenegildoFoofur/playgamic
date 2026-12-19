@@ -575,7 +575,34 @@ export async function revisarAvisos() {
         const autor = String(ultimo.autor || '').toLowerCase()
         try { await cargarJugador(autor) } catch (e) { /* nada */ }
         const titulo = String(info?.titulo || 'Partida')
-        const rutaBase = String(info?.ruta || `/partida/${partidaId}`)
+        let rutaBase = String(info?.ruta || `/partida/${partidaId}`)
+        // La ruta guardada en el índice de chats puede estar obsoleta si la
+        // partida cambió de pública a privada o al contrario: se corrige.
+        try {
+          const publica = await leerPartidaPublica(partidaId)
+          if (publica) {
+            const correcta = `/partida/${partidaId}`
+            if (rutaBase !== correcta) {
+              rutaBase = correcta
+              registrarChatMio(partidaId, { titulo: publica.titulo || titulo, anfitrion: publica.autor || anfitrion, ruta: correcta }).catch(() => {})
+            }
+          } else if (rutaBase.startsWith('/partida/')) {
+            let correcta = ''
+            try {
+              const mod = await import('./privadas.js')
+              const priv = mod.privadas?.find((x) => String(x.id) === String(partidaId))
+              if (priv) correcta = mod.rutaPrivada(partidaId, priv.anfitrion || priv.autor || anfitrion)
+            } catch (e) { /* sin lista privada */ }
+            if (!correcta) {
+              const [u, h] = anfitrion.split('@')
+              if (u && h) correcta = `/privada/${h}/${u}/${partidaId}`
+            }
+            if (correcta && rutaBase !== correcta) {
+              rutaBase = correcta
+              registrarChatMio(partidaId, { titulo, anfitrion, ruta: correcta }).catch(() => {})
+            }
+          }
+        } catch (e) { /* se conserva la ruta guardada */ }
         const ruta = `${rutaBase}${rutaBase.includes('?') ? '&' : '?'}chat=1&mensaje=${encodeURIComponent(String(ultimo.id || ultimo.enviado || ''))}`
         const entrada = {
           tipo: 'chat',

@@ -31,6 +31,7 @@ const props = defineProps({
   actualizarFueraChat: { type: Function, default: null },
   // Vuelve a leer el documento de la partida (para ver vetos de otros).
   refrescar: { type: Function, default: null },
+  privada: { type: Boolean, default: false },
 })
 
 const id = computed(() => String(props.partida?.id || ''))
@@ -58,6 +59,7 @@ let temporizadorRapido = null
 let temporizadorEscribiendo = null
 let recargandoRapido = false
 let ultimoAviso = 0
+let mensajeEnfocado = ''
 let avisoEscribiendo = false
 let latidoEscribiendo = null
 const TTL_ESCRIBIENDO = 6500
@@ -71,7 +73,7 @@ const nombresMiembros = computed(() => {
 const puedeEscribir = computed(() => !estoyFueraChat.value && Boolean(mi.value) && !cargando.value)
 
 const rutaChat = computed(() => {
-  if (!props.partida?.privada) return `/partida/${id.value}`
+  if (!(props.privada || props.partida?.privada)) return `/partida/${id.value}`
   const [u, h] = anfitrion.value.split('@')
   if (u && h) return `/privada/${h}/${u}/${id.value}`
   return `/partida/${id.value}`
@@ -133,9 +135,10 @@ async function siguienteCuadro() {
   const el = lista.value
   if (!el) return
   const buscado = String(route.query.mensaje || '')
-  if (buscado) {
+  if (buscado && mensajeEnfocado !== buscado) {
     const nodo = document.getElementById(`msg-${buscado}`)
     if (nodo) {
+      mensajeEnfocado = buscado
       nodo.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
@@ -416,8 +419,9 @@ onMounted(async () => {
   }
 })
 
-watch(() => route.query.mensaje, async () => {
-  if (route.query.mensaje) {
+watch(() => route.query.mensaje, async (nuevo) => {
+  mensajeEnfocado = ''
+  if (nuevo) {
     raiz.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     await siguienteCuadro()
   }
