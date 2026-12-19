@@ -140,6 +140,8 @@ function entrar() {
       <h1 class="text-xl font-bold">{{ $t('Conecta tus almacenes') }}</h1>
       <p class="mt-1 text-sm">
         <i18n-t keypath="acceso.intro">
+          <template #rs><a href="https://remotestorage.io/" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-acento">remoteStorage</a></template>
+          <template #spec><a href="https://datatracker.ietf.org/doc/html/draft-dejong-remotestorage-22" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-acento">{{ $t('especificación') }}</a></template>
           <template #importante><strong>{{ $t('El almacén del servidor es el más importante') }}</strong></template>
         </i18n-t>
       </p>
