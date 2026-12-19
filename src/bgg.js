@@ -1,7 +1,6 @@
 import { reactive } from 'vue'
 import { rs, leerTexto, escribirJson, listar } from './rs.js'
 import { t } from './i18n.js'
-import { fetchConEstado } from './red.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
 // La credencial vive en el almacén del servidor (playgamic/bgg.json), no en el
@@ -125,7 +124,7 @@ async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
   }
   let res
   try {
-    res = await fetchConEstado(url, { headers: { Authorization: `Bearer ${bgg.token}` } })
+    res = await fetch(url, { headers: { Authorization: `Bearer ${bgg.token}` } })
   } catch (e) {
     throw new Error(t('No se ha podido contactar con BoardGameGeek (red o bloqueo del navegador).'))
   }

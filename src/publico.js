@@ -1,6 +1,5 @@
 import { leerJson, leerBinario, escribirJson, escribirBinario, borrar, descubrir } from './rs.js'
 import { esPresetValido, esFondoAvatarValido, esFondoPerfilValido, esFondoImagenValido } from './avatares.js'
-import { fetchConEstado } from './red.js'
 
 // Lo público de cada jugador vive en la carpeta public/ de SU almacén, que es
 // la que se puede leer sin token: tarjeta (nombre, ciudad), avatar y listas de
@@ -78,7 +77,7 @@ export async function leerPublicoJson(direccion, ruta) {
   try {
     const href = await hrefDe(direccion)
     const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
-    const r = await fetchConEstado(`${href}/${limpia}`)
+    const r = await fetch(`${href}/${limpia}`)
     if (!r.ok) return null
     return await r.json()
   } catch (e) {
@@ -90,7 +89,7 @@ export async function leerPublicoBlob(direccion, ruta) {
   try {
     const href = await hrefDe(direccion)
     const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
-    const r = await fetchConEstado(`${href}/${limpia}`)
+    const r = await fetch(`${href}/${limpia}`)
     if (!r.ok) return null
     return await r.blob()
   } catch (e) {
@@ -104,7 +103,7 @@ export async function listarPublico(direccion, carpeta) {
   try {
     const href = await hrefDe(direccion)
     const limpia = String(carpeta || '').replace(/^\/+/, '').replace(/\/+$/, '')
-    const r = await fetchConEstado(`${href}/${limpia}/`, { headers: { Accept: 'application/ld+json' } })
+    const r = await fetch(`${href}/${limpia}/`, { headers: { Accept: 'application/ld+json' } })
     if (!r.ok) return {}
     const cuerpo = await r.json()
     return { ...(cuerpo.items || {}), ...(cuerpo.folders || {}) }

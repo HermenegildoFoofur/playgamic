@@ -1,6 +1,5 @@
 import { reactive } from 'vue'
 import { t } from './i18n.js'
-import { fetchConEstado } from './red.js'
 
 // Cliente mínimo de remoteStorage para la app: descubrimiento por WebFinger,
 // permiso con authorization code + PKCE (S256), y lectura/escritura de documentos.
@@ -251,7 +250,7 @@ async function fetchConTiempo(url, opciones = {}, ms = 20000) {
   const ctl = new AbortController()
   const alarma = setTimeout(() => ctl.abort(), ms)
   try {
-    return await fetchConEstado(url, { ...opciones, signal: ctl.signal })
+    return await fetch(url, { ...opciones, signal: ctl.signal })
   } finally {
     clearTimeout(alarma)
   }
