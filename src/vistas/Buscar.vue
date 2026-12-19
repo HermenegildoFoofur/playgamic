@@ -687,7 +687,17 @@ onMounted(async () => {
     </section>
 
     <!-- Sugerencias: lo que quiero jugar y lo que está cerca -->
-    <section v-if="sugeridas.length" class="pila">
+    <section v-if="cargandoInicio" class="pila" aria-busy="true">
+      <span class="sr-only">{{ $t('Cargando…') }}</span>
+      <div class="esqueleto h-7 w-40"></div>
+      <div class="slide-marco -mx-4">
+        <div class="slide-x flex gap-4 overflow-hidden pb-2">
+          <div class="tarjeta-slide ml-[2.3rem] flex shrink-0"><TarjetaEsqueleto /></div>
+          <div class="tarjeta-slide flex shrink-0"><TarjetaEsqueleto /></div>
+        </div>
+      </div>
+    </section>
+    <section v-else-if="sugeridas.length" class="pila">
       <h2 class="text-lg font-bold">{{ $t('Sugeridas para ti') }}</h2>
       <div class="slide-marco -mx-4">
         <div
