@@ -1,6 +1,6 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   rs, NOMBRES, SERVIDOR_BASE, SERVIDOR_POR_DEFECTO, prepararPermiso, configurado, desconectar,
@@ -8,6 +8,7 @@ import {
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 
 const direccion = reactive({
   usuario: rs.almacenes.usuario?.direccion || rs.usuarioSugerido || '',
@@ -15,7 +16,7 @@ const direccion = reactive({
 })
 const errores = reactive({ usuario: '', servidor: '' })
 const generando = reactive({ usuario: false, servidor: false })
-const modo = ref('facil')
+const modo = ref(route.name === 'conectar-otro' ? 'avanzado' : 'facil')
 const errorFacil = ref('')
 const generandoFacil = ref(false)
 
@@ -42,6 +43,21 @@ const direccionUsuarioFinal = computed(() => {
 const esServidorPorDefecto = computed(
   () => direccion.servidor.trim().toLowerCase() === SERVIDOR_POR_DEFECTO.toLowerCase()
 )
+
+watch(() => route.name, (nombre) => {
+  if (nombre === 'conectar-otro') modo.value = 'avanzado'
+  else if (nombre === 'conectar') modo.value = 'facil'
+})
+
+function cambiarModo() {
+  if (modo.value === 'facil') {
+    modo.value = 'avanzado'
+    if (route.name !== 'conectar-otro') router.push('/conectar/otro-servidor')
+  } else {
+    modo.value = 'facil'
+    if (route.name !== 'conectar') router.replace('/conectar')
+  }
+}
 
 async function conectarFacil() {
   errorFacil.value = ''
@@ -131,7 +147,7 @@ function entrar() {
       <button
         type="button"
         class="boton-suave w-full sm:w-auto"
-        @click="modo = modo === 'facil' ? 'avanzado' : 'facil'"
+        @click="cambiarModo"
       >{{ modo === 'facil' ? $t('Usar otro servidor diferente') : $t('Volver al servidor de Playgamic') }}</button>
     </div>
 

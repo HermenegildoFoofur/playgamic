@@ -26,6 +26,7 @@ const router = createRouter({
     { path: '/perfil', name: 'perfil', component: Perfil },
     { path: '/ajustes', name: 'ajustes', component: Ajustes },
     { path: '/conectar', name: 'conectar', component: Conectar },
+    { path: '/conectar/otro-servidor', name: 'conectar-otro', component: Conectar },
     { path: '/jugador/:host/:usuario', name: 'jugador', component: Jugador },
     { path: '/jugador/:host/:usuario/partidas', name: 'jugador-partidas', component: PartidasJugador },
     { path: '/privada/:host/:usuario/:id', name: 'privada', component: Privada },
@@ -43,7 +44,7 @@ const router = createRouter({
 // Sin los dos almacenes conectados no se entra en la app: primero el asistente.
 // El perfil público (lectura anónima de public/playgamic/…) sí se abre sin conectar.
 router.beforeEach((to) => {
-  if (!configurado() && !['conectar', 'jugador', 'jugador-partidas', 'partida', 'privada', 'acerca'].includes(to.name)) return { name: 'conectar' }
+  if (!configurado() && !['conectar', 'conectar-otro', 'jugador', 'jugador-partidas', 'partida', 'privada', 'acerca'].includes(to.name)) return { name: 'conectar' }
   return true
 })
 

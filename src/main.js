@@ -14,7 +14,7 @@ createApp(App).use(i18n).use(router).mount('#app')
 
 // Si volvemos del permiso (?code=&state=) se canjea en cuanto arranca.
 procesarRetorno().finally(() => {
-  if (configurado() && router.currentRoute.value.name === 'conectar') router.replace('/')
+  if (configurado() && ['conectar', 'conectar-otro'].includes(router.currentRoute.value.name)) router.replace('/')
 }).catch(() => {})
 
 // PWA: se registra solo en compilación (en desarrollo molesta el caché).
