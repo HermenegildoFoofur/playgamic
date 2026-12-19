@@ -94,5 +94,9 @@ export default { idioma: 'en', mensajes: {
   'Ese nombre está reservado para el almacén del servidor. Elige otro.': 'That name is reserved for the server storage. Choose another one.',
   'Esa cuenta todavía no existe. Crea tu cuenta en el servidor y luego vuelve aquí para conectar.': 'That account does not exist yet. Create your account on the server and then come back here to connect.',
   'Crear cuenta en el servidor': 'Create account on the server',
+  'Entra con tu cuenta en el servidor de Playgamic': 'Sign in with your account on the Playgamic server',
+  'Usar otro servidor diferente': 'Use a different server',
+  'Volver al servidor de Playgamic': 'Back to the Playgamic server',
+  'Entrar y conectar': 'Sign in and connect',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

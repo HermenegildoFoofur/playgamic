@@ -145,10 +145,7 @@ function entrar() {
     </div>
 
     <div v-if="!conectadoServidor && !conectadoUsuario && modo === 'facil'" class="caja">
-      <h2 class="text-lg font-bold">{{ $t('Empezar fácil') }}</h2>
-      <p class="mt-1 text-sm text-tenue">
-        {{ $t('Crea tu cuenta en el servidor de Playgamic y da permiso una sola vez.') }}
-      </p>
+      <h2 class="text-lg font-bold">{{ $t('Entra con tu cuenta en el servidor de Playgamic') }}</h2>
       <label class="etiqueta mt-3" for="dir-facil">{{ $t('Tu usuario en el servidor de Playgamic') }}</label>
       <input
         id="dir-facil"
@@ -174,7 +171,7 @@ function entrar() {
         class="boton-principal mt-3 w-full sm:w-auto"
         :disabled="generandoFacil"
         @click="conectarFacil"
-      >{{ generandoFacil ? $t('Conectando…') : $t('Crear cuenta y conectar') }}</button>
+      >{{ generandoFacil ? $t('Conectando…') : $t('Entrar y conectar') }}</button>
       <p class="ayuda mt-2">
         {{ $t('Te llevaremos a la página del servidor para crear tu cuenta o entrar y autorizar a Playgamic una sola vez.') }}
       </p>
@@ -185,7 +182,7 @@ function entrar() {
         type="button"
         class="boton-suave w-full sm:w-auto"
         @click="modo = modo === 'facil' ? 'avanzado' : 'facil'"
-      >{{ modo === 'facil' ? $t('Usar mi propio servidor de datos') : $t('Volver a la opción fácil') }}</button>
+      >{{ modo === 'facil' ? $t('Usar otro servidor diferente') : $t('Volver al servidor de Playgamic') }}</button>
     </div>
 
     <template v-if="mostrarAvanzado">
