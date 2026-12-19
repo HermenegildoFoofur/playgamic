@@ -23,6 +23,7 @@ import { t } from './i18n.js'
 const DOCS = 'public/playgamic/privadas'
 const MIS_CLAVES = 'playgamic/partidas-privadas'
 const INVITACIONES = 'public/playgamic/invitaciones'
+const ENVIADAS = 'playgamic/invitaciones-enviadas'
 const MIEMBROS = 'public/playgamic/miembros'
 
 export const privadas = reactive([])
@@ -199,6 +200,105 @@ export async function cargarPrivadas() {
   }
 }
 
+async function registrarInvitacionEnviada(partidaId, destino, anfitrion, tipo, archivo) {
+  const mi = miDireccion()
+  const d = String(destino || '').trim().toLowerCase()
+  if (!mi || !partidaId || !d || !archivo) return
+  try {
+    await escribirJson('servidor', `${ENVIADAS}/${claveUsuario(partidaId)}/${claveUsuario(mi)}/${claveUsuario(d)}.json`, {
+      v: 1,
+      partida: String(partidaId),
+      de: mi,
+      para: d,
+      anfitrion: String(anfitrion || '').toLowerCase(),
+      tipo: tipo || 'publica',
+      archivo: String(archivo),
+      creada: new Date().toISOString(),
+    })
+  } catch (e) { /* si no se puede anotar, la invitación sigue enviándose */ }
+}
+
+// Invitaciones que he enviado yo para una partida y en qué estado están:
+// pendiente (el archivo sigue en la carpeta del invitado), aceptada (ya figura
+// entre los participantes) o descartada (el invitado retiró la invitación).
+export async function leerInvitacionesEnviadas(partidaId, participantes = []) {
+  const mi = miDireccion()
+  const id = String(partidaId || '')
+  if (!mi || !id) return []
+  const setParticipantes = new Set((participantes || []).map((x) => String(x || '').toLowerCase()))
+  const salida = []
+  const vistos = new Set()
+  const carpeta = `${ENVIADAS}/${claveUsuario(id)}/${claveUsuario(mi)}`
+  let items = {}
+  try { items = await listar('servidor', carpeta) } catch (e) { items = {} }
+  for (const nombre of Object.keys(items || {})) {
+    if (!nombre.endsWith('.json')) continue
+    try {
+      const { documento } = await leerJson('servidor', `${carpeta}/${nombre}`)
+      if (!documento || !documento.para) continue
+      const para = String(documento.para).toLowerCase()
+      vistos.add(para)
+      salida.push({
+        partida: id,
+        para,
+        de: mi,
+        anfitrion: String(documento.anfitrion || '').toLowerCase(),
+        tipo: String(documento.tipo || 'publica'),
+        archivo: String(documento.archivo || ''),
+        creada: String(documento.creada || ''),
+      })
+    } catch (e) { /* registro ilegible */ }
+  }
+  if (!salida.length) {
+    // Invitaciones enviadas antes de existir este registro: se buscan por el
+    // nombre del archivo (lleva el id de la partida) en las carpetas de invitados.
+    try {
+      const raiz = await listarEntradas('servidor', INVITACIONES)
+      for (const carpetaInvitado of raiz.carpetas || []) {
+        let archivos = {}
+        try { archivos = await listar('servidor', `${INVITACIONES}/${carpetaInvitado}`) } catch (e) { continue }
+        for (const nombre of Object.keys(archivos || {})) {
+          if (!nombre.endsWith('.json') || !nombre.startsWith(`${id}-`)) continue
+          try {
+            const ruta = `${INVITACIONES}/${carpetaInvitado}/${nombre}`
+            const { documento } = await leerJson('servidor', ruta)
+            if (!documento || String(documento.partida) !== id) continue
+            if (String(documento.de || '').toLowerCase() !== mi) continue
+            const para = String(documento.para || '').toLowerCase()
+            if (!para || vistos.has(para)) continue
+            vistos.add(para)
+            salida.push({
+              partida: id,
+              para,
+              de: mi,
+              anfitrion: String(documento.anfitrion || '').toLowerCase(),
+              tipo: documento.tipo === 'invitacion' ? 'privada' : 'publica',
+              archivo: ruta,
+              creada: String(documento.creada || ''),
+            })
+          } catch (e) { /* invitación ilegible */ }
+        }
+      }
+    } catch (e) { /* sin invitaciones antiguas */ }
+  }
+  for (const inv of salida) {
+    if (setParticipantes.has(inv.para)) {
+      inv.estado = 'aceptada'
+      continue
+    }
+    let existe = true
+    if (inv.archivo) {
+      try {
+        const { documento } = await leerJson('servidor', inv.archivo)
+        existe = Boolean(documento)
+      } catch (e) { /* no se puede comprobar ahora */ }
+    }
+    inv.estado = existe ? 'pendiente' : 'descartada'
+  }
+  salida.sort((a, b) => String(b.creada).localeCompare(String(a.creada)))
+  return salida
+}
+
 // Cualquiera con la clave de la partida puede invitar a otra persona.
 export async function invitarPrivada(partidaId, destino) {
   const mi = miDireccion()
@@ -210,9 +310,11 @@ export async function invitarPrivada(partidaId, destino) {
   await asegurarIdentidad()
   const env = await cifrarParaConFirma(d, deB64url(meta.claveB64))
   const archivo = `${partidaId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`
-  await escribirJson('servidor', `${INVITACIONES}/${claveUsuario(d)}/${archivo}`, {
+  const rutaInvitacion = `${INVITACIONES}/${claveUsuario(d)}/${archivo}`
+  await escribirJson('servidor', rutaInvitacion, {
     v: 1, tipo: 'invitacion', partida: partidaId, anfitrion: meta.anfitrion, creada: new Date().toISOString(), ...env,
   })
+  await registrarInvitacionEnviada(partidaId, d, meta.anfitrion, 'privada', rutaInvitacion)
   return true
 }
 
@@ -233,7 +335,8 @@ export async function invitarPublica(partida, destino) {
     lugar: partida.lugar || '',
   })
   const env = await cifrarParaConFirma(d, new TextEncoder().encode(aviso))
-  await escribirJson('servidor', `${INVITACIONES}/${claveUsuario(d)}/${archivo}`, {
+  const rutaInvitacion = `${INVITACIONES}/${claveUsuario(d)}/${archivo}`
+  await escribirJson('servidor', rutaInvitacion, {
     v: 1,
     tipo: 'invitacion-publica',
     partida: partida.id,
@@ -241,6 +344,7 @@ export async function invitarPublica(partida, destino) {
     creada: new Date().toISOString(),
     ...env,
   })
+  await registrarInvitacionEnviada(partida.id, d, partida.autor, 'publica', rutaInvitacion)
   return true
 }
 

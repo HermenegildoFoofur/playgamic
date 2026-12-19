@@ -10,7 +10,7 @@ import { cargarSiguiendo, siguiendo } from '../siguiendo.js'
 import {
   cargarPrivadas, privadas, leerPrivadaAnonima, guardarAccesoLocal, claveLocalDe, rutaPrivada,
   expulsarDePrivada, invitarPrivada, refrescarPrivada, actualizarPrivada,
-  invitaciones, cargarInvitaciones, aceptarInvitacion, descartarInvitacion,
+  invitaciones, cargarInvitaciones, aceptarInvitacion, descartarInvitacion, leerInvitacionesEnviadas,
 } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
@@ -92,6 +92,7 @@ const errorAccion = ref('')
 const invitadosAbierto = ref(false)
 const invitandoSeguidoA = ref('')
 const invitadosHechos = ref([])
+const invitacionesEnviadas = ref([])
 const seguidosDisponibles = computed(() => siguiendo.filter((x) => x.direccion && x.direccion !== miDireccion.value && !participantes.value.includes(x.direccion)))
 
 async function abrirInvitados() {
@@ -111,6 +112,7 @@ async function invitarSeguido(direccion) {
   try {
     await invitarPrivada(p.value.id, direccion)
     if (!invitadosHechos.value.includes(direccion)) invitadosHechos.value.push(direccion)
+    await cargarInvitacionesEnviadasDe()
     const nombre = jugadorDe(direccion)?.nombre || direccion.split('@')[0]
     mensaje.value = t('partida.invitacionEnviada', { nombre })
   } catch (e) {
@@ -140,10 +142,19 @@ async function recargarJugadores() {
   await Promise.all(participantes.value.map((d) => cargarJugador(d)))
 }
 
+async function cargarInvitacionesEnviadasDe() {
+  if (!p.value) return
+  try {
+    invitacionesEnviadas.value = await leerInvitacionesEnviadas(p.value.id, participantes.value)
+    await Promise.all(invitacionesEnviadas.value.map((x) => cargarJugador(x.para).catch(() => {})))
+  } catch (e) { invitacionesEnviadas.value = [] }
+}
+
 async function cargarApuntesDe() {
   if (!p.value) return
   apuntes.value = await cargarApuntes(p.value.id)
   await recargarJugadores()
+  await cargarInvitacionesEnviadasDe()
 }
 
 async function cargar() {
@@ -151,6 +162,7 @@ async function cargar() {
   error.value = ''
   p.value = null
   apuntes.value = []
+  invitacionesEnviadas.value = []
   const claveUrl = new URLSearchParams(location.hash.replace(/^#/, '')).get('k') || ''
   if (anfitrionRuta.value) cargarJugador(anfitrionRuta.value).catch(() => {})
 
@@ -245,6 +257,7 @@ async function invitar() {
   try {
     await invitarPrivada(p.value.id, d)
     invitarA.value = ''
+    await cargarInvitacionesEnviadasDe()
     mensaje.value = t('privada.invitacionEnviada', { direccion: d })
   } catch (e) {
     errorAccion.value = e.message || t('No se ha podido invitar.')
@@ -374,6 +387,22 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
             </li>
           </ul>
         </div>
+      </div>
+      <div v-if="conectado && invitacionesEnviadas.length" class="mt-3 rounded-lg border border-borde bg-superficie-2 p-3">
+        <p class="text-xs font-semibold text-tenue">{{ $t('Invitaciones enviadas') }}</p>
+        <ul class="mt-2 pila">
+          <li v-for="inv in invitacionesEnviadas" :key="inv.para" class="flex flex-wrap items-center gap-2 border-t border-borde pt-2">
+            <AvatarUsuario :direccion="inv.para" tamano="size-7" letra="text-xs" />
+            <span class="min-w-0 flex-1 text-sm text-texto break-words">
+              {{ jugadorDe(inv.para)?.nombre || inv.para.split('@')[0] }}
+              <span class="block text-xs text-tenue">{{ inv.para }}</span>
+            </span>
+            <span
+              class="pastilla"
+              :class="inv.estado === 'aceptada' ? 'pastilla-bien' : (inv.estado === 'descartada' ? 'pastilla-mal' : '')"
+            >{{ inv.estado === 'aceptada' ? $t('Aceptada') : (inv.estado === 'descartada' ? $t('Descartada') : $t('Pendiente')) }}</span>
+          </li>
+        </ul>
       </div>
       <p v-if="!conectado" class="mt-4">
         <RouterLink to="/conectar" class="boton-principal inline-block">{{ $t('Conectar remoteStorage para apuntarte') }}</RouterLink>

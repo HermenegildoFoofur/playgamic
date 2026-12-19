@@ -11,7 +11,7 @@ import {
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { siguiendo, cargarSiguiendo } from '../siguiendo.js'
 import { invitaciones, cargarInvitaciones, aceptarInvitacion, descartarInvitacion } from '../privadas.js'
-import { invitarPublica } from '../privadas.js'
+import { invitarPublica, leerInvitacionesEnviadas } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
@@ -85,6 +85,7 @@ async function descartarInvitacionPagina() {
 }
 const invitandoA = ref('')
 const invitadosHechos = ref([])
+const invitacionesEnviadas = ref([])
 const participo = computed(() => Boolean(miDireccion.value && participantes.value.includes(miDireccion.value)))
 const seguidosDisponibles = computed(() => siguiendo.filter((x) => x.direccion && x.direccion !== miDireccion.value && !participantes.value.includes(x.direccion)))
 
@@ -105,6 +106,7 @@ async function invitarSeguido(direccion) {
   try {
     await invitarPublica(p.value, direccion)
     if (!invitadosHechos.value.includes(direccion)) invitadosHechos.value.push(direccion)
+    await cargarInvitacionesEnviadasDe()
     const nombre = jugadorDe(direccion)?.nombre || direccion.split('@')[0]
     aviso.value = t('partida.invitacionEnviada', { nombre })
   } catch (e) {
@@ -118,10 +120,19 @@ function recargarJugadores() {
   return Promise.all(participantes.value.map((d) => cargarJugador(d)))
 }
 
+async function cargarInvitacionesEnviadasDe() {
+  if (!p.value) return
+  try {
+    invitacionesEnviadas.value = await leerInvitacionesEnviadas(p.value.id, participantes.value)
+    await Promise.all(invitacionesEnviadas.value.map((x) => cargarJugador(x.para).catch(() => {})))
+  } catch (e) { invitacionesEnviadas.value = [] }
+}
+
 async function cargarApuntesDe() {
   if (!p.value) return
   apuntes.value = conectado.value ? await cargarApuntes(p.value.id) : await cargarApuntesPublicos(p.value.id)
   await recargarJugadores()
+  await cargarInvitacionesEnviadasDe()
 }
 
 async function alternarApunte() {
@@ -307,6 +318,22 @@ onMounted(async () => {
             </li>
           </ul>
         </div>
+      </div>
+      <div v-if="conectado && invitacionesEnviadas.length" class="mt-3 rounded-lg border border-borde bg-superficie-2 p-3">
+        <p class="text-xs font-semibold text-tenue">{{ $t('Invitaciones enviadas') }}</p>
+        <ul class="mt-2 pila">
+          <li v-for="inv in invitacionesEnviadas" :key="inv.para" class="flex flex-wrap items-center gap-2 border-t border-borde pt-2">
+            <AvatarUsuario :direccion="inv.para" tamano="size-7" letra="text-xs" />
+            <span class="min-w-0 flex-1 text-sm text-texto break-words">
+              {{ jugadorDe(inv.para)?.nombre || inv.para.split('@')[0] }}
+              <span class="block text-xs text-tenue">{{ inv.para }}</span>
+            </span>
+            <span
+              class="pastilla"
+              :class="inv.estado === 'aceptada' ? 'pastilla-bien' : (inv.estado === 'descartada' ? 'pastilla-mal' : '')"
+            >{{ inv.estado === 'aceptada' ? $t('Aceptada') : (inv.estado === 'descartada' ? $t('Descartada') : $t('Pendiente')) }}</span>
+          </li>
+        </ul>
       </div>
       <p v-if="expulsado" class="mt-4 text-sm text-peligro">{{ $t('Te han echado de esta partida.') }}</p>
       <p v-else-if="!conectado" class="mt-4">

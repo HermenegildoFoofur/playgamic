@@ -105,5 +105,9 @@ export default { idioma: 'en', mensajes: {
   'Te llevaremos a la página del servidor para entrar o crear tu cuenta y autorizar a Playgamic una sola vez.': 'We will take you to the server page to sign in or create your account and authorise Playgamic only once.',
   'No se ha podido saber qué cuenta ha autorizado el permiso.': 'Could not determine which account authorised the permission.',
   'especificación': 'specification',
+  'Invitaciones enviadas': 'Sent invitations',
+  'Pendiente': 'Pending',
+  'Aceptada': 'Accepted',
+  'Descartada': 'Dismissed',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }
