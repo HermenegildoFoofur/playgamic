@@ -398,7 +398,7 @@ const catalogoBusqueda = computed(() => {
 
 const resultados = computed(() => {
   const { texto, radio, desde, hasta, minimo } = estado.filtros
-  const hoy = claveFechaLocal(new Date())
+  const hoy = claveDiaLocal(new Date())
   const q = normalizarTexto(consultaJuego.value)
   const cats = categoriasFiltro.value
   const games = juegosFiltro.value

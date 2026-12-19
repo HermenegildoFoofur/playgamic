@@ -16,7 +16,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.29.79'
+const version = '0.29.80'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -44,7 +44,7 @@ router.afterEach((to) => { marcarRutaVista(to.fullPath) })
 const avisosAbiertos = ref(false)
 const soportaNotificaciones = computed(() => typeof Notification !== 'undefined')
 const puedeNotificar = computed(() => soportaNotificaciones.value && avisos.permiso !== 'granted' && avisos.permiso !== 'denied' && avisos.permiso !== 'no')
-const listaAvisos = computed(() => [...avisos.dm, ...avisos.chats, ...avisos.invitaciones].filter((a) => Number(a.noLeidos) > 0).sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
+const listaAvisos = computed(() => [...avisos.historial].sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))).slice(0, 5))
 
 function irABuscar() {
   if (route.path === '/') {
@@ -232,9 +232,9 @@ onMounted(() => {
             :aria-label="$t('Avisos')"
           >
             <p class="px-2 py-1 text-sm font-semibold text-texto">{{ $t('Avisos') }}</p>
-            <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">{{ $t('No tienes mensajes nuevos.') }}</p>
+            <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">{{ $t('No tienes notificaciones.') }}</p>
             <ul v-else class="max-h-80 overflow-y-auto">
-              <li v-for="a in listaAvisos" :key="a.clave">
+              <li v-for="a in listaAvisos" :key="a.id || a.clave">
                 <button
                   type="button"
                   class="flex w-full flex-col rounded-lg px-2 py-2 text-left hover:bg-superficie-2"
@@ -244,12 +244,19 @@ onMounted(() => {
                     <span class="min-w-0 truncate">
                       {{ a.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: a.nombre }) : (a.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: a.nombre }) : $t('{nombre} en {titulo}', { nombre: a.nombre, titulo: a.titulo })) }}
                     </span>
-                    <span v-if="a.noLeidos" class="pastilla-mal shrink-0">{{ a.noLeidos }}</span>
+                    <span v-if="!a.leido" class="pastilla-mal shrink-0">{{ a.noLeidos || 1 }}</span>
                   </span>
                   <span class="line-clamp-2 text-xs text-tenue">{{ a.texto }}</span>
                 </button>
               </li>
             </ul>
+            <div class="mt-1 border-t border-borde pt-1">
+              <RouterLink
+                to="/notificaciones"
+                class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-semibold text-acento hover:bg-superficie-2"
+                @click="avisosAbiertos = false"
+              ><i class="fa-solid fa-list-ul" aria-hidden="true"></i> {{ $t('Ver todas las notificaciones') }}</RouterLink>
+            </div>
             <div class="mt-1 border-t border-borde pt-2">
               <template v-if="!soportaNotificaciones">
                 <p class="px-2 py-1 text-xs text-tenue">

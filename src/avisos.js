@@ -14,6 +14,7 @@ export const avisos = reactive({
   dm: [],
   chats: [],
   invitaciones: [],
+  historial: [],
   total: 0,
   permiso: (typeof Notification !== 'undefined' ? Notification.permission : 'no'),
   revisando: false,
@@ -34,6 +35,143 @@ function guardarMapa(nombre, valor) {
   try { localStorage.setItem(`${prefijo()}:${nombre}`, JSON.stringify(valor)) } catch (e) { /* nada */ }
 }
 const hace24h = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+// Historial de notificaciones (se conserva aunque se marquen como leídas).
+const HISTORIAL_MAX = 200
+let historialDe = null
+
+function idNotificacion(a) {
+  return String(a?.id || `${a?.clave || ''}:${a?.enviado || ''}`)
+}
+
+function guardarHistorial() {
+  try { localStorage.setItem(`${prefijo()}:historial`, JSON.stringify(avisos.historial)) } catch (e) { /* nada */ }
+}
+
+export function cargarHistorialAvisos() {
+  const m = miDireccion()
+  if (historialDe === m) return
+  historialDe = m
+  let lista = []
+  try {
+    const crudo = JSON.parse(localStorage.getItem(`${prefijo()}:historial`) || '[]')
+    if (Array.isArray(crudo)) lista = crudo.filter((x) => x && typeof x === 'object' && x.id && x.clave)
+  } catch (e) { lista = [] }
+  avisos.historial = lista.slice(0, HISTORIAL_MAX)
+}
+
+function registrarHistorial(a) {
+  if (!a || !a.clave) return
+  cargarHistorialAvisos()
+  const id = idNotificacion(a)
+  const descartadas = leerMapa('descartadas')
+  if (descartadas[id]) return
+  const existente = avisos.historial.find((x) => x.id === id)
+  const datos = {
+    id,
+    tipo: a.tipo || '',
+    clave: a.clave,
+    otro: a.otro || '',
+    partidaId: a.partidaId || '',
+    nombre: a.nombre || '',
+    titulo: a.titulo || '',
+    texto: a.texto || '',
+    enviado: a.enviado || '',
+    ruta: a.ruta || '',
+    noLeidos: Number(a.noLeidos) || 0,
+  }
+  if (existente) {
+    const conservaLeido = Boolean(existente.leido)
+    Object.assign(existente, datos, {
+      leido: conservaLeido || Boolean(a.leido),
+      noLeidos: conservaLeido || a.leido ? 0 : datos.noLeidos,
+    })
+  } else {
+    avisos.historial.unshift({ ...datos, leido: Boolean(a.leido) })
+    if (avisos.historial.length > HISTORIAL_MAX) avisos.historial.length = HISTORIAL_MAX
+  }
+  guardarHistorial()
+}
+
+function marcarHistorialLeidoPorId(id) {
+  cargarHistorialAvisos()
+  const h = avisos.historial.find((x) => x.id === id)
+  if (!h) return
+  if (!h.leido || Number(h.noLeidos) > 0) {
+    h.leido = true
+    h.noLeidos = 0
+    guardarHistorial()
+  }
+}
+
+function marcarHistorialLeidoHasta(clave, enviado) {
+  cargarHistorialAvisos()
+  const limite = String(enviado || '')
+  let cambio = false
+  for (const h of avisos.historial) {
+    if (h.clave !== clave || h.leido) continue
+    if (limite && String(h.enviado) > limite) continue
+    h.leido = true
+    h.noLeidos = 0
+    cambio = true
+  }
+  if (cambio) guardarHistorial()
+}
+
+function registrarDescartadas(ids) {
+  const desc = leerMapa('descartadas')
+  for (const id of ids) desc[id] = Date.now()
+  const claves = Object.keys(desc)
+  if (claves.length > 300) {
+    claves.sort((a, b) => desc[a] - desc[b]).slice(0, claves.length - 250).forEach((k) => delete desc[k])
+  }
+  guardarMapa('descartadas', desc)
+}
+
+function silenciarActivo(a) {
+  if (!a) return
+  if (a.tipo === 'dm') {
+    if (a.otro) marcarDMLeido(a.otro, [{ enviado: a.enviado }])
+    avisos.dm = avisos.dm.filter((x) => x.clave !== a.clave)
+  } else if (a.tipo === 'chat') {
+    if (a.partidaId) marcarChatLeido(a.partidaId, [{ enviado: a.enviado }])
+    avisos.chats = avisos.chats.filter((x) => x.clave !== a.clave)
+  } else if (a.tipo === 'invitacion') {
+    const vistos = leerMapa('vistos')
+    vistos[a.clave] = Date.now()
+    guardarMapa('vistos', vistos)
+    avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== a.clave)
+  }
+}
+
+export function borrarNotificacion(id) {
+  cargarHistorialAvisos()
+  const claveId = String(id || '')
+  if (!claveId) return
+  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+    .filter((a) => idNotificacion(a) === claveId)
+  registrarDescartadas([claveId])
+  avisos.historial = avisos.historial.filter((x) => x.id !== claveId)
+  guardarHistorial()
+  for (const a of activos) silenciarActivo(a)
+  recalcular()
+}
+
+export function borrarNotificaciones(ids = null) {
+  cargarHistorialAvisos()
+  const elegidos = ids === null
+    ? avisos.historial.map((x) => x.id)
+    : (Array.isArray(ids) ? ids.map(String) : [])
+  if (!elegidos.length) return
+  const set = new Set(elegidos)
+  registrarDescartadas(elegidos)
+  avisos.historial = avisos.historial.filter((x) => !set.has(x.id))
+  guardarHistorial()
+  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+    .filter((a) => set.has(idNotificacion(a)))
+  for (const a of activos) silenciarActivo(a)
+  recalcular()
+}
+
 
 function recalcular() {
   const total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
@@ -71,6 +209,7 @@ export function anunciarInvitacion(inv) {
     ruta,
   }
   avisos.invitaciones.push(item)
+  registrarHistorial(item)
   recalcular()
   notificarNavegador(clave, t('avisos.tituloInvitacion'), `${nombre}: ${item.titulo}`, ruta)
 }
@@ -81,30 +220,52 @@ export function quitarAvisoInvitacion(ruta) {
   vistos[clave] = Date.now()
   guardarMapa('vistos', vistos)
   avisos.invitaciones = avisos.invitaciones.filter((x) => x.ruta !== ruta)
+  cargarHistorialAvisos()
+  let cambio = false
+  for (const h of avisos.historial) {
+    if (h.tipo === 'invitacion' && h.ruta === ruta && (!h.leido || Number(h.noLeidos) > 0)) {
+      h.leido = true
+      h.noLeidos = 0
+      cambio = true
+    }
+  }
+  if (cambio) guardarHistorial()
   recalcular()
 }
 
 export function marcarAvisoVisto(a) {
   if (!a) return
-  if (a.tipo === 'dm') {
-    if (a.otro) marcarDMLeido(a.otro, [{ enviado: a.enviado }])
-    avisos.dm = avisos.dm.filter((x) => x.clave !== a.clave)
-  } else if (a.tipo === 'chat') {
-    if (a.partidaId) marcarChatLeido(a.partidaId, [{ enviado: a.enviado }])
-    avisos.chats = avisos.chats.filter((x) => x.clave !== a.clave)
-  } else if (a.tipo === 'invitacion') {
-    const vistos = leerMapa('vistos')
-    vistos[a.clave] = Date.now()
-    guardarMapa('vistos', vistos)
-    avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== a.clave)
+  cargarHistorialAvisos()
+  const id = idNotificacion(a)
+  const activo = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
+    .find((x) => idNotificacion(x) === id)
+  if (activo) {
+    if (activo.tipo === 'dm') {
+      if (activo.otro) marcarDMLeido(activo.otro, [{ enviado: activo.enviado }])
+      avisos.dm = avisos.dm.filter((x) => x.clave !== activo.clave)
+    } else if (activo.tipo === 'chat') {
+      if (activo.partidaId) marcarChatLeido(activo.partidaId, [{ enviado: activo.enviado }])
+      avisos.chats = avisos.chats.filter((x) => x.clave !== activo.clave)
+    } else if (activo.tipo === 'invitacion') {
+      const vistos = leerMapa('vistos')
+      vistos[activo.clave] = Date.now()
+      guardarMapa('vistos', vistos)
+      avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== activo.clave)
+    }
+    activo.noLeidos = 0
   }
-  a.noLeidos = 0
+  if (a.tipo === 'dm' || a.tipo === 'chat' || a.tipo === 'invitacion') a.noLeidos = 0
+  marcarHistorialLeidoPorId(id)
   recalcular()
 }
 
 export function marcarRutaVista(ruta) {
   const r = String(ruta || '/')
   if (!r) return
+  cargarHistorialAvisos()
+  for (const h of avisos.historial) {
+    if (h.ruta === r && !h.leido) marcarHistorialLeidoPorId(h.id)
+  }
   const items = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones]
   for (const a of items) {
     if (a.ruta && a.ruta === r) marcarAvisoVisto(a)
@@ -134,6 +295,8 @@ export function marcarDMLeido(otro, mensajes = []) {
     avisos.dm = avisos.dm.filter((a) => a.otro !== d)
     recalcular()
   }
+  cargarHistorialAvisos()
+  marcarHistorialLeidoHasta(`dm:${d}`, max)
 }
 
 export function marcarChatLeido(partidaId, mensajes = []) {
@@ -150,6 +313,8 @@ export function marcarChatLeido(partidaId, mensajes = []) {
     avisos.chats = avisos.chats.filter((a) => a.partidaId !== id)
     recalcular()
   }
+  cargarHistorialAvisos()
+  marcarHistorialLeidoHasta(`chat:${id}`, max)
 }
 
 export function refrescarPermisoNotificaciones() {
@@ -357,6 +522,7 @@ export async function revisarAvisos() {
           ruta,
         }
         dm.push(entrada)
+        registrarHistorial(entrada)
         if (entrada.enviado >= limite) {
           notificarNavegador(`dm:${otro}:${entrada.enviado}`, t('avisosNuevoMensajeDe', { nombre: entrada.nombre }), entrada.texto || t('Te ha escrito un mensaje.'), ruta)
         }
@@ -424,6 +590,7 @@ export async function revisarAvisos() {
           ruta,
         }
         listaChats.push(entrada)
+        registrarHistorial(entrada)
         if (entrada.enviado >= limite) {
           notificarNavegador(`chat:${partidaId}:${ultimo.id || entrada.enviado}`, t('avisosMensajeEnChat', { nombre: entrada.nombre, titulo }), entrada.texto || t('Nuevo mensaje en el chat.'), ruta)
         }
@@ -458,6 +625,7 @@ let temporizador = null
 export function iniciarAvisos() {
   if (iniciado) return
   iniciado = true
+  cargarHistorialAvisos()
   avisos.permiso = (typeof Notification !== 'undefined' ? Notification.permission : 'no')
   revisarAvisos()
   temporizador = setInterval(() => {

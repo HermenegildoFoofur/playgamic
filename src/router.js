@@ -11,6 +11,7 @@ import Privada from './vistas/Privada.vue'
 import Mensaje from './vistas/Mensaje.vue'
 import Comunidad from './vistas/Comunidad.vue'
 import Acerca from './vistas/Acerca.vue'
+import Notificaciones from './vistas/Notificaciones.vue'
 
 // Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
 // la misma app para que recargar o entrar por un enlace directo no rompa.
@@ -29,6 +30,7 @@ const router = createRouter({
     { path: '/mensaje/:host/:usuario', name: 'mensaje', component: Mensaje },
     { path: '/comunidad', name: 'comunidad', component: Comunidad },
     { path: '/acerca', name: 'acerca', component: Acerca },
+    { path: '/notificaciones', name: 'notificaciones', component: Notificaciones },
     { path: '/:resto(.*)*', redirect: '/' },
   ],
   scrollBehavior() {
