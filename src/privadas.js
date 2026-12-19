@@ -218,69 +218,79 @@ async function registrarInvitacionEnviada(partidaId, destino, anfitrion, tipo, a
   } catch (e) { /* si no se puede anotar, la invitación sigue enviándose */ }
 }
 
-// Invitaciones que he enviado yo para una partida y en qué estado están:
-// pendiente (el archivo sigue en la carpeta del invitado), aceptada (ya figura
-// entre los participantes) o descartada (el invitado retiró la invitación).
-export async function leerInvitacionesEnviadas(partidaId, participantes = []) {
+// Invitaciones de una partida (las haya enviado quien las haya enviado) y su
+// estado: aceptada si ya figura entre los participantes, descartada si el
+// archivo de invitación ya no está, o pendiente mientras siga ahí.
+export async function leerInvitacionesPartida(partidaId, participantes = []) {
   const mi = miDireccion()
   const id = String(partidaId || '')
-  if (!mi || !id) return []
+  if (!id) return []
   const setParticipantes = new Set((participantes || []).map((x) => String(x || '').toLowerCase()))
   const salida = []
   const vistos = new Set()
-  const carpeta = `${ENVIADAS}/${claveUsuario(id)}/${claveUsuario(mi)}`
-  let items = {}
-  try { items = await listar('servidor', carpeta) } catch (e) { items = {} }
-  for (const nombre of Object.keys(items || {})) {
-    if (!nombre.endsWith('.json')) continue
-    try {
-      const { documento } = await leerJson('servidor', `${carpeta}/${nombre}`)
-      if (!documento || !documento.para) continue
-      const para = String(documento.para).toLowerCase()
-      vistos.add(para)
-      salida.push({
-        partida: id,
-        para,
-        de: mi,
-        anfitrion: String(documento.anfitrion || '').toLowerCase(),
-        tipo: String(documento.tipo || 'publica'),
-        archivo: String(documento.archivo || ''),
-        creada: String(documento.creada || ''),
-      })
-    } catch (e) { /* registro ilegible */ }
+  const raizPartida = `${ENVIADAS}/${claveUsuario(id)}`
+  let carpetas = []
+  try {
+    const ent = await listarEntradas('servidor', raizPartida)
+    carpetas = ent.carpetas || []
+  } catch (e) { carpetas = [] }
+  for (const carpetaInvitador of carpetas) {
+    let items = {}
+    try { items = await listar('servidor', `${raizPartida}/${carpetaInvitador}`) } catch (e) { continue }
+    for (const nombre of Object.keys(items || {})) {
+      if (!nombre.endsWith('.json')) continue
+      try {
+        const { documento } = await leerJson('servidor', `${raizPartida}/${carpetaInvitador}/${nombre}`)
+        if (!documento || !documento.para) continue
+        const para = String(documento.para).toLowerCase()
+        const de = String(documento.de || '').toLowerCase()
+        const claveVisto = `${de}|${para}`
+        if (vistos.has(claveVisto)) continue
+        vistos.add(claveVisto)
+        salida.push({
+          partida: id,
+          para,
+          de,
+          anfitrion: String(documento.anfitrion || '').toLowerCase(),
+          tipo: String(documento.tipo || 'publica'),
+          archivo: String(documento.archivo || ''),
+          creada: String(documento.creada || ''),
+        })
+      } catch (e) { /* registro ilegible */ }
+    }
   }
-  if (!salida.length) {
-    // Invitaciones enviadas antes de existir este registro: se buscan por el
-    // nombre del archivo (lleva el id de la partida) en las carpetas de invitados.
-    try {
-      const raiz = await listarEntradas('servidor', INVITACIONES)
-      for (const carpetaInvitado of raiz.carpetas || []) {
-        let archivos = {}
-        try { archivos = await listar('servidor', `${INVITACIONES}/${carpetaInvitado}`) } catch (e) { continue }
-        for (const nombre of Object.keys(archivos || {})) {
-          if (!nombre.endsWith('.json') || !nombre.startsWith(`${id}-`)) continue
-          try {
-            const ruta = `${INVITACIONES}/${carpetaInvitado}/${nombre}`
-            const { documento } = await leerJson('servidor', ruta)
-            if (!documento || String(documento.partida) !== id) continue
-            if (String(documento.de || '').toLowerCase() !== mi) continue
-            const para = String(documento.para || '').toLowerCase()
-            if (!para || vistos.has(para)) continue
-            vistos.add(para)
-            salida.push({
-              partida: id,
-              para,
-              de: mi,
-              anfitrion: String(documento.anfitrion || '').toLowerCase(),
-              tipo: documento.tipo === 'invitacion' ? 'privada' : 'publica',
-              archivo: ruta,
-              creada: String(documento.creada || ''),
-            })
-          } catch (e) { /* invitación ilegible */ }
-        }
+  // Invitaciones antiguas (anteriores al registro): se buscan por el nombre
+  // del archivo, que empieza por el id de la partida.
+  try {
+    const raiz = await listarEntradas('servidor', INVITACIONES)
+    for (const carpetaInvitado of raiz.carpetas || []) {
+      let archivos = {}
+      try { archivos = await listar('servidor', `${INVITACIONES}/${carpetaInvitado}`) } catch (e) { continue }
+      for (const nombre of Object.keys(archivos || {})) {
+        if (!nombre.endsWith('.json') || !nombre.startsWith(`${id}-`)) continue
+        try {
+          const ruta = `${INVITACIONES}/${carpetaInvitado}/${nombre}`
+          const { documento } = await leerJson('servidor', ruta)
+          if (!documento || String(documento.partida) !== id) continue
+          const para = String(documento.para || '').toLowerCase()
+          const de = String(documento.de || '').toLowerCase()
+          if (!para || !de) continue
+          const claveVisto = `${de}|${para}`
+          if (vistos.has(claveVisto)) continue
+          vistos.add(claveVisto)
+          salida.push({
+            partida: id,
+            para,
+            de,
+            anfitrion: String(documento.anfitrion || '').toLowerCase(),
+            tipo: documento.tipo === 'invitacion' ? 'privada' : 'publica',
+            archivo: ruta,
+            creada: String(documento.creada || ''),
+          })
+        } catch (e) { /* invitación ilegible */ }
       }
-    } catch (e) { /* sin invitaciones antiguas */ }
-  }
+    }
+  } catch (e) { /* sin invitaciones antiguas */ }
   for (const inv of salida) {
     if (setParticipantes.has(inv.para)) {
       inv.estado = 'aceptada'

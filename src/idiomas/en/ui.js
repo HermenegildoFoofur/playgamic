@@ -109,5 +109,8 @@ export default { idioma: 'en', mensajes: {
   'Pendiente': 'Pending',
   'Aceptada': 'Accepted',
   'Descartada': 'Dismissed',
+  'Invitaciones de esta partida': 'Invitations for this game',
+  'Enviada por ti': 'Sent by you',
+  'Enviada por {nombre}': 'Sent by {nombre}',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

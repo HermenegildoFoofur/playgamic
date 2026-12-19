@@ -10,7 +10,7 @@ import { cargarSiguiendo, siguiendo } from '../siguiendo.js'
 import {
   cargarPrivadas, privadas, leerPrivadaAnonima, guardarAccesoLocal, claveLocalDe, rutaPrivada,
   expulsarDePrivada, invitarPrivada, refrescarPrivada, actualizarPrivada,
-  invitaciones, cargarInvitaciones, aceptarInvitacion, descartarInvitacion, leerInvitacionesEnviadas,
+  invitaciones, cargarInvitaciones, aceptarInvitacion, descartarInvitacion, leerInvitacionesPartida,
 } from '../privadas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import ChatPartida from '../componentes/ChatPartida.vue'
@@ -145,8 +145,10 @@ async function recargarJugadores() {
 async function cargarInvitacionesEnviadasDe() {
   if (!p.value) return
   try {
-    invitacionesEnviadas.value = await leerInvitacionesEnviadas(p.value.id, participantes.value)
-    await Promise.all(invitacionesEnviadas.value.map((x) => cargarJugador(x.para).catch(() => {})))
+    invitacionesEnviadas.value = await leerInvitacionesPartida(p.value.id, participantes.value)
+    const direcciones = new Set()
+    for (const x of invitacionesEnviadas.value) { if (x.para) direcciones.add(x.para); if (x.de) direcciones.add(x.de) }
+    await Promise.all([...direcciones].map((d) => cargarJugador(d).catch(() => {})))
   } catch (e) { invitacionesEnviadas.value = [] }
 }
 
@@ -389,13 +391,14 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
         </div>
       </div>
       <div v-if="conectado && invitacionesEnviadas.length" class="mt-3 rounded-lg border border-borde bg-superficie-2 p-3">
-        <p class="text-xs font-semibold text-tenue">{{ $t('Invitaciones enviadas') }}</p>
+        <p class="text-xs font-semibold text-tenue">{{ $t('Invitaciones de esta partida') }}</p>
         <ul class="mt-2 pila">
-          <li v-for="inv in invitacionesEnviadas" :key="inv.para" class="flex flex-wrap items-center gap-2 border-t border-borde pt-2">
+          <li v-for="inv in invitacionesEnviadas" :key="inv.de + '|' + inv.para + '|' + inv.creada" class="flex flex-wrap items-center gap-2 border-t border-borde pt-2">
             <AvatarUsuario :direccion="inv.para" tamano="size-7" letra="text-xs" />
             <span class="min-w-0 flex-1 text-sm text-texto break-words">
               {{ jugadorDe(inv.para)?.nombre || inv.para.split('@')[0] }}
               <span class="block text-xs text-tenue">{{ inv.para }}</span>
+              <span class="block text-xs text-tenue">{{ inv.de === miDireccion ? $t('Enviada por ti') : $t('Enviada por {nombre}', { nombre: jugadorDe(inv.de)?.nombre || inv.de || '?' }) }}</span>
             </span>
             <span
               class="pastilla"
