@@ -98,5 +98,6 @@ export default { idioma: 'en', mensajes: {
   'Usar otro servidor diferente': 'Use a different server',
   'Volver al servidor de Playgamic': 'Back to the Playgamic server',
   'Entrar y conectar': 'Sign in and connect',
+  'Estos dos almacenes son servidores remoteStorage. Puedes usar cualquier servidor compatible con remoteStorage para el indexador y para tus datos personales.': 'These two stores are remoteStorage servers. You can use any remoteStorage-compatible server for the indexer and for your personal data.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

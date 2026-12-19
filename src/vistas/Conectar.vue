@@ -186,6 +186,11 @@ function entrar() {
     </div>
 
     <template v-if="mostrarAvanzado">
+    <div v-if="modo === 'avanzado' && !conectadoServidor && !conectadoUsuario" class="caja">
+      <p class="text-sm text-texto">
+        {{ $t('Estos dos almacenes son servidores remoteStorage. Puedes usar cualquier servidor compatible con remoteStorage para el indexador y para tus datos personales.') }}
+      </p>
+    </div>
     <!-- 1. Almacén del servidor -->
     <section class="caja">
       <div class="flex items-start gap-3">
