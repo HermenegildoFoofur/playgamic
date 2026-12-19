@@ -246,16 +246,22 @@ function entrar() {
             </p>
             <template v-else>
               <label class="etiqueta mt-3" for="dir-usuario">{{ hostServidor ? $t('Tu usuario') : $t('Dirección de tu almacén') }}</label>
-              <input
-                id="dir-usuario"
-                v-model="direccion.usuario"
-                class="campo mono"
-                :placeholder="hostServidor ? $t('tu-usuario') : $t('acceso.placeholderDireccion')"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                @keyup.enter="generar('usuario')"
-              />
+              <div class="flex w-full overflow-hidden rounded-lg border border-borde bg-fondo text-sm transition focus-within:border-acento focus-within:ring-2 focus-within:ring-acento/30">
+                <input
+                  id="dir-usuario"
+                  v-model="direccion.usuario"
+                  class="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm text-texto outline-none placeholder:text-tenue"
+                  :placeholder="hostServidor ? $t('tu-usuario') : $t('acceso.placeholderDireccion')"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  @keyup.enter="generar('usuario')"
+                />
+                <span
+                  v-if="hostServidor && !direccion.usuario.includes('@')"
+                  class="flex shrink-0 items-center border-l border-borde bg-superficie-2 px-2.5 font-mono text-sm text-tenue"
+                >@{{ hostServidor }}</span>
+              </div>
               <p v-if="rs.usuarioSugerido" class="ayuda mt-1">
                 <i18n-t keypath="acceso.usuarioSegunPermiso">
                   <template #usuario><span class="mono">{{ rs.usuarioSugerido }}</span></template>
