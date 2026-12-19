@@ -16,7 +16,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.30.0'
+const version = '0.30.1'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')

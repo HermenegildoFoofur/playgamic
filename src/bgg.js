@@ -165,11 +165,31 @@ export async function buscar(texto) {
   if (q.length < 2) throw new Error(t('Escribe al menos dos letras para buscar.'))
   const r = await peticion('search', { query: q, type: 'boardgame' })
   if (r.esperando) throw new Error(t('BGG está ocupado; prueba otra vez.'))
-  return [...r.xml.querySelectorAll('item')].map((item) => ({
+  const candidatos = [...r.xml.querySelectorAll('item')].map((item) => ({
     id: Number(item.getAttribute('id')),
     nombre: item.querySelector('name')?.getAttribute('value') || t('bggJuegoId', { id: item.getAttribute('id') }),
     anio: item.querySelector('yearpublished')?.getAttribute('value') || '',
-  })).filter((j) => Number.isFinite(j.id)).slice(0, 15)
+  })).filter((j) => Number.isFinite(j.id)).slice(0, 40)
+  if (!candidatos.length) return []
+  // La búsqueda de BGG mezcla expansiones y accesorios aunque se pida type=boardgame.
+  // Se consulta thing (en lotes de 20) y solo se dejan los que BGG marca como juego base.
+  const tipos = new Map()
+  for (let i = 0; i < candidatos.length; i += 20) {
+    const lote = candidatos.slice(i, i + 20).map((j) => j.id)
+    try {
+      const detalle = await peticion('thing', { id: lote.join(','), stats: 0 })
+      if (detalle.esperando) continue
+      for (const item of detalle.xml.querySelectorAll('item')) {
+        tipos.set(Number(item.getAttribute('id')), String(item.getAttribute('type') || '').toLowerCase())
+      }
+    } catch (e) { /* si falla el filtro, se conservan los resultados de búsqueda */ }
+  }
+  return candidatos
+    .filter((j) => {
+      const tipo = tipos.get(j.id)
+      return !tipo || tipo === 'boardgame'
+    })
+    .slice(0, 15)
 }
 
 // Ficha de uno o varios juegos: nombre principal, año, categorías y jugadores.
