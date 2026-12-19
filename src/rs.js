@@ -10,6 +10,7 @@ const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
 const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
 export const SCOPE = 'playgamic:rw'
+export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw`
 export const SERVIDOR_POR_DEFECTO = 'playgamic@remotestorage.eines.net'
 export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servidor' }
 
@@ -102,7 +103,11 @@ export async function descubrir(direccion) {
   } catch (e) {
     throw new Error(t('rsSinContacto', { host }))
   }
-  if (r.status === 404) throw new Error(t('rsDireccionNoExiste', { d }))
+  if (r.status === 404) {
+    const err = new Error(t('rsDireccionNoExiste', { d }))
+    err.codigo = 'no-existe'
+    throw err
+  }
   if (!r.ok) throw new Error(t('rsHostRespondio', { host, estado: r.status }))
   let j
   try { j = await r.json() } catch (e) { throw new Error(t('rsDescubrimientoInvalido', { host })) }
@@ -123,7 +128,19 @@ export async function descubrir(direccion) {
 // ---------------------------------------------------------------- permiso
 
 export async function prepararPermiso(direccion, ambito) {
+  const completo = ambito === 'completo'
   const s = await descubrir(direccion)
+  const scope = completo ? SCOPE_COMBINADO : SCOPE
+  let servidor = null
+  if (completo) {
+    const srv = await descubrir(SERVIDOR_POR_DEFECTO)
+    servidor = {
+      direccion: srv.direccion,
+      href: srv.href,
+      auth: srv.auth,
+      tokenEndpoint: srv.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
+    }
+  }
   const verifier = azar(32)
   const challenge = await retoPkce(verifier)
   const state = azar(16)
@@ -132,7 +149,7 @@ export async function prepararPermiso(direccion, ambito) {
   u.searchParams.set('response_type', 'code')
   u.searchParams.set('client_id', redirectUri)
   u.searchParams.set('redirect_uri', redirectUri)
-  u.searchParams.set('scope', SCOPE)
+  u.searchParams.set('scope', scope)
   u.searchParams.set('state', state)
   u.searchParams.set('code_challenge', challenge)
   u.searchParams.set('code_challenge_method', 'S256')
@@ -140,16 +157,18 @@ export async function prepararPermiso(direccion, ambito) {
   const pendiente = {
     ambito,
     direccion: s.direccion,
+    hostUsuario: s.host,
     href: s.href,
     auth: s.auth,
     tokenEndpoint: s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
     verifier,
     state,
-    scope: SCOPE,
+    scope,
     redirectUri,
     clientId: redirectUri,
     authorize: u.toString(),
     creado: Date.now(),
+    ...(servidor ? { servidor } : {}),
   }
   rs.pendiente = pendiente
   try { localStorage.setItem(CLAVE_PENDIENTE, JSON.stringify(pendiente)) } catch (e) { /* sin almacenamiento */ }
@@ -204,6 +223,55 @@ export async function procesarRetorno() {
     if (!r.ok || !j.access_token) {
       throw new Error(j.error_description || j.error || t('rsServidorRespondio', { estado: r.status }))
     }
+    if (pend.ambito === 'completo' && pend.servidor) {
+      const host = pend.hostUsuario || String(pend.direccion || '').split('@')[1] || ''
+      const usuarioFinal = /^[a-z0-9._+-]+$/.test(rsUser) && rsUser !== 'playgamic' && host
+        ? `${rsUser}@${host}`
+        : pend.direccion
+      let sUser = null
+      if (usuarioFinal !== pend.direccion) {
+        try { sUser = await descubrir(usuarioFinal) } catch (e) { sUser = null }
+      }
+      const ahora = new Date().toISOString()
+      rs.almacenes.usuario = {
+        direccion: usuarioFinal,
+        href: sUser?.href || pend.href,
+        auth: sUser?.auth || pend.auth,
+        tokenEndpoint: pend.tokenEndpoint,
+        token: j.access_token,
+        scope: j.scope || pend.scope,
+        conectado: ahora,
+      }
+      rs.almacenes.servidor = {
+        direccion: pend.servidor.direccion,
+        href: pend.servidor.href,
+        auth: pend.servidor.auth,
+        tokenEndpoint: pend.servidor.tokenEndpoint || pend.tokenEndpoint,
+        token: j.access_token,
+        scope: j.scope || pend.scope,
+        conectado: ahora,
+      }
+      guardar()
+      const [pruebaUsuario, pruebaServidor] = await Promise.all([probarAlmacen('usuario'), probarAlmacen('servidor')])
+      if (!pruebaUsuario.ok || !pruebaServidor.ok) {
+        rs.almacenes.usuario = null
+        rs.almacenes.servidor = null
+        guardar()
+        throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: !pruebaUsuario.ok ? pruebaUsuario.motivo : pruebaServidor.motivo }))
+      }
+      rs.pendiente = null
+      try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
+      if (/^[a-z0-9._+-]+$/.test(rsUser)) {
+        rs.usuarioSugerido = rsUser
+        try { localStorage.setItem(CLAVE_USUARIO_SUGERIDO, rsUser) } catch (e) { /* nada */ }
+      }
+      rs.retorno = {
+        ambito: 'completo', ok: true,
+        mensaje: t('rsPermisoConcedido', { direccion: usuarioFinal }),
+      }
+      return
+    }
+
     const almacen = {
       direccion: pend.direccion,
       href: pend.href,

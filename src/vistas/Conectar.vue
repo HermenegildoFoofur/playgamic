@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -15,10 +15,18 @@ const direccion = reactive({
 })
 const errores = reactive({ usuario: '', servidor: '' })
 const generando = reactive({ usuario: false, servidor: false })
+const modo = ref('facil')
+const usuarioFacil = ref('')
+const errorFacil = ref('')
+const registroUrl = ref('')
+const generandoFacil = ref(false)
+const HOST_POR_DEFECTO = String(SERVIDOR_POR_DEFECTO).split('@')[1] || 'remotestorage.eines.net'
+
 
 const conectadoUsuario = computed(() => Boolean(rs.almacenes.usuario?.token))
 const conectadoServidor = computed(() => Boolean(rs.almacenes.servidor?.token))
 const todoListo = computed(() => configurado())
+const mostrarAvanzado = computed(() => modo.value === 'avanzado' || conectadoServidor.value || conectadoUsuario.value)
 
 // El host del almacén del servidor completa tu dirección si escribes solo tu usuario.
 const hostServidor = computed(() => {
@@ -37,6 +45,34 @@ const direccionUsuarioFinal = computed(() => {
 const esServidorPorDefecto = computed(
   () => direccion.servidor.trim().toLowerCase() === SERVIDOR_POR_DEFECTO.toLowerCase()
 )
+
+async function conectarFacil() {
+  errorFacil.value = ''
+  const u = usuarioFacil.value.trim().toLowerCase()
+  if (!/^[a-z0-9._+-]+$/.test(u)) {
+    errorFacil.value = t('Escribe un nombre de usuario válido (letras, números, . _ + -).')
+    return
+  }
+  if (u === 'playgamic') {
+    errorFacil.value = t('Ese nombre está reservado para el almacén del servidor. Elige otro.')
+    return
+  }
+  generandoFacil.value = true
+  registroUrl.value = ''
+  try {
+    const pendiente = await prepararPermiso(`${u}@${HOST_POR_DEFECTO}`, 'completo')
+    if (pendiente?.authorize) window.location.assign(pendiente.authorize)
+  } catch (e) {
+    if (e?.codigo === 'no-existe') {
+      errorFacil.value = t('Esa cuenta todavía no existe. Crea tu cuenta en el servidor y luego vuelve aquí para conectar.')
+      registroUrl.value = `https://${HOST_POR_DEFECTO}/alta?usuario=${encodeURIComponent(u)}`
+    } else {
+      errorFacil.value = e.message || t('No se ha podido preparar el permiso.')
+    }
+  } finally {
+    generandoFacil.value = false
+  }
+}
 
 async function generar(ambito) {
   errores[ambito] = ''
@@ -108,6 +144,51 @@ function entrar() {
       </p>
     </div>
 
+    <div v-if="!conectadoServidor && !conectadoUsuario && modo === 'facil'" class="caja">
+      <h2 class="text-lg font-bold">{{ $t('Empezar fácil') }}</h2>
+      <p class="mt-1 text-sm text-tenue">
+        {{ $t('Crea tu cuenta en el servidor de Playgamic y da permiso una sola vez.') }}
+      </p>
+      <label class="etiqueta mt-3" for="dir-facil">{{ $t('Tu usuario en el servidor de Playgamic') }}</label>
+      <input
+        id="dir-facil"
+        v-model="usuarioFacil"
+        class="campo mono"
+        type="text"
+        :placeholder="$t('tu-usuario')"
+        autocomplete="username"
+        autocapitalize="off"
+        spellcheck="false"
+        @keyup.enter="conectarFacil"
+      />
+      <p v-if="errorFacil" class="mt-2 text-sm text-peligro">{{ errorFacil }}</p>
+      <a
+        v-if="registroUrl"
+        :href="registroUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="boton-suave mt-2 inline-flex w-full sm:w-auto"
+      >{{ $t('Crear cuenta en el servidor') }}</a>
+      <button
+        type="button"
+        class="boton-principal mt-3 w-full sm:w-auto"
+        :disabled="generandoFacil"
+        @click="conectarFacil"
+      >{{ generandoFacil ? $t('Conectando…') : $t('Crear cuenta y conectar') }}</button>
+      <p class="ayuda mt-2">
+        {{ $t('Te llevaremos a la página del servidor para crear tu cuenta o entrar y autorizar a Playgamic una sola vez.') }}
+      </p>
+    </div>
+
+    <div v-if="!conectadoServidor && !conectadoUsuario" class="caja">
+      <button
+        type="button"
+        class="boton-suave w-full sm:w-auto"
+        @click="modo = modo === 'facil' ? 'avanzado' : 'facil'"
+      >{{ modo === 'facil' ? $t('Usar mi propio servidor de datos') : $t('Volver a la opción fácil') }}</button>
+    </div>
+
+    <template v-if="mostrarAvanzado">
     <!-- 1. Almacén del servidor -->
     <section class="caja">
       <div class="flex items-start gap-3">
@@ -235,6 +316,8 @@ function entrar() {
         </div>
       </div>
     </section>
+
+    </template>
 
     <div v-if="todoListo" class="caja border-exito/50">
       <p class="text-sm text-exito"><strong>{{ $t('Los dos almacenes están conectados.') }}</strong></p>
