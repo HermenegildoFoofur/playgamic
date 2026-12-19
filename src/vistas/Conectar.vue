@@ -10,8 +10,17 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 
+function usuarioPropuesto() {
+  if (rs.almacenes.usuario?.direccion) return rs.almacenes.usuario.direccion
+  const sugerido = rs.usuarioSugerido || ''
+  if (!sugerido || sugerido.includes('@')) return sugerido
+  const servidor = String(rs.almacenes.servidor?.direccion || '').trim().toLowerCase()
+  const host = servidor.includes('@') ? servidor.slice(servidor.indexOf('@') + 1) : ''
+  return host ? `${sugerido}@${host}` : sugerido
+}
+
 const direccion = reactive({
-  usuario: rs.almacenes.usuario?.direccion || rs.usuarioSugerido || '',
+  usuario: usuarioPropuesto(),
   servidor: rs.almacenes.servidor?.direccion || '',
 })
 const errores = reactive({ usuario: '', servidor: '' })
