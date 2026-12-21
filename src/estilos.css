@@ -770,3 +770,20 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .tarjeta-ajustes .text-tenue {
   color: color-mix(in srgb, var(--tono-texto) 84%, var(--tono-tenue));
 }
+
+/* Iconos SVG de la barra superior: mismo tamaño que el botón, adaptados al color del texto. */
+.icono-header {
+  display: inline-flex;
+  width: 1.2rem;
+  height: 1.2rem;
+  align-items: center;
+  justify-content: center;
+}
+.icono-header > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 640px) {
+  .icono-header { width: 1.35rem; height: 1.35rem; }
+}

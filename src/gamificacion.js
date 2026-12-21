@@ -102,8 +102,24 @@ export function evaluarLogros(stats) {
   })
 }
 
+export const PUNTOS_POR_LOGRO = 10
+export const PUNTOS_POR_SESION = 5
+export const PUNTOS_POR_PARTIDA = 2
+export const PUNTOS_POR_CREADA = 1
+
 export function puntosDeLogros(logros) {
-  return logros.reduce((n, l) => n + (l.conseguido ? 10 : 0), 0)
+  return (logros || []).reduce((n, l) => n + (l.conseguido ? PUNTOS_POR_LOGRO : 0), 0)
+}
+
+export function puntosActividad(stats) {
+  const s = stats || {}
+  return (Number(s.sesiones) || 0) * PUNTOS_POR_SESION
+    + (Number(s.jugadas) || 0) * PUNTOS_POR_PARTIDA
+    + (Number(s.creadas) || 0) * PUNTOS_POR_CREADA
+}
+
+export function puntosTotales(stats, logros) {
+  return puntosActividad(stats) + puntosDeLogros(logros)
 }
 
 function limitar(concurrencia, tareas) {
@@ -159,7 +175,7 @@ export async function cargarRankingLogros() {
       stats,
       logros,
       conseguidos,
-      puntos: puntosDeLogros(logros),
+      puntos: puntosTotales(stats, logros),
     }
   })
   const res = await limitar(4, tareas)

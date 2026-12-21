@@ -1,8 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { cargarEstadisticasDe, TOTAL_LOGROS } from '../gamificacion.js'
+import { cargarEstadisticasDe, TOTAL_LOGROS, puntosTotales } from '../gamificacion.js'
 import InsigniaLogro from './InsigniaLogro.vue'
+import PuntoIcono from './PuntoIcono.vue'
 
 const props = defineProps({
   direccion: { type: String, default: '' },
@@ -16,6 +17,7 @@ let cargaId = 0
 
 const logros = computed(() => stats.value?.logros || [])
 const conseguidos = computed(() => logros.value.filter((l) => l.conseguido).length)
+const puntos = computed(() => stats.value ? puntosTotales(stats.value, logros.value) : 0)
 
 async function cargar() {
   const id = ++cargaId
@@ -38,9 +40,12 @@ watch(() => props.direccion, cargar, { immediate: true })
   <section class="caja">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-bold">{{ $t('Estadísticas') }}</h2>
-      <RouterLink to="/logros" class="boton-suave px-3 py-1.5 text-xs">
-        <i class="fa-solid fa-medal" aria-hidden="true"></i> {{ $t('Logros') }}
-      </RouterLink>
+      <div class="flex flex-wrap items-center gap-2">
+        <span v-if="stats" class="pastilla pastilla-bien inline-flex items-center gap-1">{{ puntos }} <PuntoIcono /> {{ $t('puntos') }}</span>
+        <RouterLink to="/logros" class="boton-suave px-3 py-1.5 text-xs">
+          <i class="fa-solid fa-medal" aria-hidden="true"></i> {{ $t('Logros') }}
+        </RouterLink>
+      </div>
     </div>
     <p v-if="cargando" class="ayuda mt-2">{{ $t('Cargando…') }}</p>
     <p v-else-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>

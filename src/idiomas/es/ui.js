@@ -46,6 +46,7 @@ export default {
     '{n} perdidas': '{n} perdidas',
     '{n} puntos': '{n} puntos',
     'Te faltan {n} para conseguirlo': 'Te faltan {n} para conseguirlo',
+    'puntos': 'puntos',
     'Enviada por {nombre}': 'Enviada por {nombre}',
     'pie.version': 'Playgamic v{version} Beta · software libre (AGPL-3.0)',
   },

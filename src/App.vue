@@ -13,11 +13,16 @@ import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refre
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
 import imgRegistrar from './assets/registrar-jugada.svg'
+import iconoComunidad from './assets/iconos/comunidad.svg?raw'
+import iconoPerfil from './assets/iconos/perfil.svg?raw'
+import iconoLogros from './assets/iconos/logros.svg?raw'
+import iconoMenu from './assets/iconos/menu.svg?raw'
+import iconoAvisos from './assets/iconos/avisos.svg?raw'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.35.1'
+const version = '0.35.2'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -191,54 +196,54 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/comunidad"
-            class="rounded-full border border-emerald-300/40 bg-gradient-to-br from-emerald-400 to-teal-600 p-1.5 text-white shadow-sm transition hover:brightness-110 sm:p-2"
+            class="flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-300/40 bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :class="route.name === 'comunidad' ? 'ring-2 ring-emerald-200 ring-offset-2 ring-offset-fondo' : ''"
             :aria-label="$t('Comunidad')"
             :title="$t('Comunidad')"
           >
-            <i class="fa-solid fa-users text-sm sm:text-base" aria-hidden="true"></i>
+            <span class="icono-header" v-html="iconoComunidad"></span>
           </RouterLink>
           <RouterLink
             v-if="listo"
             to="/perfil"
-            class="rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 p-1.5 text-white shadow-sm transition hover:brightness-110 sm:p-2"
+            class="flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :class="route.name === 'perfil' ? 'ring-2 ring-violet-200 ring-offset-2 ring-offset-fondo' : ''"
             :aria-label="$t('Tu perfil')"
             :title="$t('Tu perfil')"
           >
-            <i class="fa-solid fa-user text-sm sm:text-base" aria-hidden="true"></i>
+            <span class="icono-header" v-html="iconoPerfil"></span>
           </RouterLink>
           <RouterLink
             v-if="listo"
             to="/logros"
-            class="rounded-full border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 p-1.5 text-white shadow-sm transition hover:brightness-110 sm:p-2"
+            class="flex size-9 shrink-0 items-center justify-center rounded-full border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :class="route.name === 'logros' ? 'ring-2 ring-amber-100 ring-offset-2 ring-offset-fondo' : ''"
             :aria-label="$t('Logros')"
             :title="$t('Logros')"
           >
-            <i class="fa-solid fa-medal text-sm sm:text-base" aria-hidden="true"></i>
+            <span class="icono-header" v-html="iconoLogros"></span>
           </RouterLink>
           <button
             type="button"
-            class="rounded-lg border border-borde bg-superficie-2 p-1.5 text-texto hover:border-acento sm:p-2"
+            class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie-2 text-texto hover:border-acento sm:size-10"
             :aria-label="$t('Menú')"
             aria-haspopup="true"
             :aria-expanded="menuAbierto"
             @click="menuAbierto = !menuAbierto; avisosAbiertos = false"
           >
-            <i class="fa-solid fa-bars text-sm sm:text-base" aria-hidden="true"></i>
+            <span class="icono-header" v-html="iconoMenu"></span>
           </button>
           <button
             v-if="listo"
             type="button"
-            class="relative rounded-full border border-acento bg-acento p-1.5 text-white shadow-sm transition hover:brightness-110 sm:p-2"
+            class="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-acento bg-acento text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :class="avisosAbiertos ? 'ring-2 ring-acento/40' : ''"
             :aria-label="$t('Avisos')"
             aria-haspopup="true"
             :aria-expanded="avisosAbiertos"
             @click="alternarAvisos"
           >
-            <i class="fa-solid fa-bell text-sm sm:text-base" aria-hidden="true"></i>
+            <span class="icono-header" v-html="iconoAvisos"></span>
             <span
               v-if="avisos.total"
               class="aviso-badge"

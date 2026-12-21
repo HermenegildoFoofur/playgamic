@@ -2,19 +2,21 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { rs } from '../rs.js'
-import { LOGROS, TOTAL_LOGROS, cargarEstadisticasDe, cargarRankingLogros, puntosDeLogros } from '../gamificacion.js'
+import { LOGROS, TOTAL_LOGROS, cargarEstadisticasDe, cargarRankingLogros, puntosTotales } from '../gamificacion.js'
 import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
 import InsigniaLogro from '../componentes/InsigniaLogro.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+import PuntoIcono from '../componentes/PuntoIcono.vue'
 
 const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 const cargando = ref(true)
 const error = ref('')
 const misLogros = ref([])
+const statsMios = ref(null)
 const ranking = ref([])
 
 const conseguidosMios = computed(() => misLogros.value.filter((l) => l.conseguido).length)
-const puntosMios = computed(() => puntosDeLogros(misLogros.value))
+const puntosMios = computed(() => puntosTotales(statsMios.value, misLogros.value))
 const rankingConseguido = computed(() => ranking.value.filter((u) => u.conseguidos > 0))
 const top = computed(() => rankingConseguido.value.slice(0, 10))
 const miPosicion = computed(() => rankingConseguido.value.findIndex((u) => u.direccion === mi.value) + 1)
@@ -39,6 +41,7 @@ onMounted(async () => {
       cargarEstadisticasDe(mi.value),
       cargarRankingLogros(),
     ])
+    statsMios.value = mios
     misLogros.value = mios.logros || []
     ranking.value = rank
     const gente = new Set()
@@ -64,12 +67,15 @@ onMounted(async () => {
           <p class="ayuda mt-1">
             {{ $t('Gana partidas, registra sesiones y crea partidas para desbloquear insignias. Cada logro vale 10 puntos y aparece aquí con lo que te falta para conseguirlo.') }}
           </p>
+          <p class="ayuda mt-0.5">
+            {{ $t('Ganas 10 puntos por cada logro, 5 por cada sesión registrada, 2 por cada partida registrada y 1 por cada partida creada.') }}
+          </p>
         </div>
         <RouterLink to="/perfil" class="boton-suave">{{ $t('Volver al perfil') }}</RouterLink>
       </div>
       <div v-if="!cargando && !error && misLogros.length" class="mt-3 flex flex-wrap gap-2">
         <span class="pastilla pastilla-bien">{{ $t('Tus logros') }}: {{ conseguidosMios }}/{{ TOTAL_LOGROS }}</span>
-        <span class="pastilla">{{ $t('Tus puntos') }}: {{ puntosMios }}</span>
+        <span class="pastilla inline-flex items-center gap-1">{{ $t('Tus puntos') }}: {{ puntosMios }} <PuntoIcono /> {{ $t('puntos') }}</span>
         <span v-if="miPosicion" class="pastilla">{{ $t('Puesto en el TOP') }}: #{{ miPosicion }}</span>
       </div>
     </div>
@@ -97,7 +103,7 @@ onMounted(async () => {
               {{ nombreDe(u.direccion) }}<span v-if="u.direccion === mi" class="text-xs text-acento"> ({{ $t('tú') }})</span>
             </RouterLink>
             <span class="pastilla pastilla-bien">{{ u.conseguidos }}/{{ TOTAL_LOGROS }}</span>
-            <span class="pastilla">{{ $t('{n} puntos', { n: u.puntos }) }}</span>
+            <span class="pastilla inline-flex items-center gap-1">{{ u.puntos }} <PuntoIcono /> {{ $t('puntos') }}</span>
           </li>
         </ol>
       </section>

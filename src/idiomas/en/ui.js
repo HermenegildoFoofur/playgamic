@@ -244,5 +244,7 @@ export default { idioma: 'en', mensajes: {
   'Gana una partida cooperativa.': 'Win a cooperative game.',
   'Vista previa del fondo': 'Background preview',
   'Así se verá tu sesión con el fondo y dibujo elegidos.': 'This is how your session will look with the selected background and artwork.',
+  'puntos': 'points',
+  'Ganas 10 puntos por cada logro, 5 por cada sesión registrada, 2 por cada partida registrada y 1 por cada partida creada.': 'You earn 10 points per achievement, 5 per recorded session, 2 per recorded game and 1 per created game.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }
