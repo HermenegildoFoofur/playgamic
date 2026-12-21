@@ -214,6 +214,6 @@ export async function cargarRankingLogros() {
   })
   const res = await limitar(4, tareas)
   const lista = res.filter(Boolean)
-  lista.sort((a, b) => b.conseguidos - a.conseguidos || b.puntos - a.puntos || b.stats.jugadas - a.stats.jugadas || a.direccion.localeCompare(b.direccion))
+  lista.sort((a, b) => b.puntos - a.puntos || b.conseguidos - a.conseguidos || b.stats.jugadas - a.stats.jugadas || a.direccion.localeCompare(b.direccion))
   return lista
 }

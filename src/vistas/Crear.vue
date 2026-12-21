@@ -613,17 +613,6 @@ onMounted(async () => {
         <input id="c-titulo" v-model="form.titulo" class="campo" :placeholder="$t('Se pone solo con los juegos que elijas')" />
       </div>
 
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label class="etiqueta" for="c-fecha">{{ $t('Fecha') }}</label>
-          <input id="c-fecha" v-model="form.fecha" class="campo" type="date" required />
-        </div>
-        <div>
-          <label class="etiqueta" for="c-hora">{{ $t('Hora') }}</label>
-          <input id="c-hora" v-model="form.hora" class="campo" type="time" required />
-        </div>
-      </div>
-
       <div>
         <span class="etiqueta">{{ $t('Fechas rápidas') }}</span>
         <div class="flex flex-wrap gap-2">
@@ -637,6 +626,17 @@ onMounted(async () => {
             :aria-pressed="form.fecha === d.fecha"
             @click="form.fecha = d.fecha"
           >{{ d.etiqueta }}</button>
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="etiqueta" for="c-fecha">{{ $t('Fecha') }}</label>
+          <input id="c-fecha" v-model="form.fecha" class="campo" type="date" required />
+        </div>
+        <div>
+          <label class="etiqueta" for="c-hora">{{ $t('Hora') }}</label>
+          <input id="c-hora" v-model="form.hora" class="campo" type="time" required />
         </div>
       </div>
 

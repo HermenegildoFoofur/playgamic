@@ -16,7 +16,7 @@ import {
 } from '../avatares.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
@@ -28,6 +28,26 @@ function hoyLocal() {
   const dia = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${dia}`
 }
+
+function claveDiaLocal(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const dia = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${dia}`
+}
+
+const diasRapidos = computed(() => {
+  const base = new Date()
+  base.setHours(12, 0, 0, 0)
+  return Array.from({ length: 4 }, (_, i) => {
+    const d = new Date(base)
+    d.setDate(base.getDate() + i)
+    const diaSemana = d.toLocaleDateString('es-ES', { weekday: 'long' })
+    const etiqueta = i === 0 ? t('Hoy') : i === 1 ? t('Mañana') : t(diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1))
+    const titulo = d.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
+    return { fecha: claveDiaLocal(d), etiqueta, titulo }
+  })
+})
 
 const form = reactive({
   id: '', fecha: hoyLocal(), titulo: '', lugar: '', notas: '',
@@ -347,22 +367,6 @@ onMounted(cargar)
 
     <p v-if="cargando" class="mt-4 text-center text-sm text-tenue">{{ $t('Cargando…') }}</p>
     <form v-else class="mt-4 pila-ancha" @submit.prevent="guardar">
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label class="etiqueta" for="j-fecha">{{ $t('Fecha') }}</label>
-          <input id="j-fecha" v-model="form.fecha" class="campo" type="date" required />
-        </div>
-        <div>
-          <label class="etiqueta" for="j-lugar">{{ $t('Dónde se jugó') }}</label>
-          <input id="j-lugar" v-model="form.lugar" class="campo" type="text" :placeholder="$t('Casa de Ana, Valencia…')" required />
-        </div>
-      </div>
-
-      <div>
-        <label class="etiqueta" for="j-titulo">{{ $t('Título (opcional)') }}</label>
-        <input id="j-titulo" v-model="form.titulo" class="campo" type="text" :placeholder="$t('Si lo dejas vacío, se usan los juegos')" />
-      </div>
-
       <div>
         <span class="etiqueta">{{ $t('Juegos jugados') }}</span>
         <div class="flex flex-wrap gap-3">
@@ -422,6 +426,38 @@ onMounted(cargar)
           </ul>
           <p v-else class="mt-2 text-sm text-tenue">{{ $t('Ningún juego con ese nombre.') }}</p>
         </template>
+      </div>
+
+      <div>
+        <label class="etiqueta" for="j-titulo">{{ $t('Título (opcional)') }}</label>
+        <input id="j-titulo" v-model="form.titulo" class="campo" type="text" :placeholder="$t('Si lo dejas vacío, se usan los juegos')" />
+      </div>
+
+      <div>
+        <span class="etiqueta">{{ $t('Fechas rápidas') }}</span>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="d in diasRapidos"
+            :key="d.fecha"
+            type="button"
+            class="boton-dia"
+            :class="{ activo: form.fecha === d.fecha }"
+            :title="d.titulo"
+            :aria-pressed="form.fecha === d.fecha"
+            @click="form.fecha = d.fecha"
+          >{{ d.etiqueta }}</button>
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="etiqueta" for="j-fecha">{{ $t('Fecha') }}</label>
+          <input id="j-fecha" v-model="form.fecha" class="campo" type="date" required />
+        </div>
+        <div>
+          <label class="etiqueta" for="j-lugar">{{ $t('Dónde se jugó') }}</label>
+          <input id="j-lugar" v-model="form.lugar" class="campo" type="text" :placeholder="$t('Casa de Ana, Valencia…')" required />
+        </div>
       </div>
 
       <div class="pila">

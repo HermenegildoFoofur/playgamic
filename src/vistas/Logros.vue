@@ -17,7 +17,7 @@ const ranking = ref([])
 
 const conseguidosMios = computed(() => misLogros.value.filter((l) => l.conseguido).length)
 const puntosMios = computed(() => puntosTotales(statsMios.value, misLogros.value))
-const rankingConseguido = computed(() => ranking.value.filter((u) => u.conseguidos > 0))
+const rankingConseguido = computed(() => ranking.value.filter((u) => u.puntos > 0))
 const top = computed(() => rankingConseguido.value.slice(0, 10))
 const miPosicion = computed(() => rankingConseguido.value.findIndex((u) => u.direccion === mi.value) + 1)
 
@@ -87,8 +87,8 @@ onMounted(async () => {
 
     <template v-else>
       <section class="caja">
-        <h2 class="text-lg font-bold">{{ $t('TOP de logros') }}</h2>
-        <p class="ayuda mt-1">{{ $t('Personas con más logros conseguidos.') }}</p>
+        <h2 class="text-lg font-bold">{{ $t('TOP de puntos') }}</h2>
+        <p class="ayuda mt-1">{{ $t('Personas con más puntos conseguidos.') }}</p>
         <p v-if="!top.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no hay nadie en el TOP.') }}</p>
         <ol v-else class="mt-3 pila">
           <li
@@ -102,8 +102,8 @@ onMounted(async () => {
             <RouterLink :to="rutaPerfil(u.direccion)" class="min-w-0 flex-1 text-sm text-texto break-words hover:text-acento">
               {{ nombreDe(u.direccion) }}<span v-if="u.direccion === mi" class="text-xs text-acento"> ({{ $t('tú') }})</span>
             </RouterLink>
+            <span class="pastilla inline-flex items-center gap-1 font-semibold">{{ u.puntos }} <PuntoIcono /> {{ $t('puntos') }}</span>
             <span class="pastilla pastilla-bien">{{ u.conseguidos }}/{{ TOTAL_LOGROS }}</span>
-            <span class="pastilla inline-flex items-center gap-1">{{ u.puntos }} <PuntoIcono /> {{ $t('puntos') }}</span>
           </li>
         </ol>
       </section>

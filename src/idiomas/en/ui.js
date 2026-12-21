@@ -255,5 +255,7 @@ export default { idioma: 'en', mensajes: {
   'No se ha podido eliminar la sesión de juego.': 'Could not delete the game session.',
   'Fondo de la sesión': 'Session background',
   'Dibujo de la sesión': 'Session drawing',
+  'TOP de puntos': 'TOP points',
+  'Personas con más puntos conseguidos.': 'People with the most points earned.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }
