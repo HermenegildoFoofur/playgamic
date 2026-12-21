@@ -105,11 +105,11 @@ onMounted(async () => {
       <section class="pila">
         <h2 class="text-lg font-bold">{{ $t('Todos los logros') }}</h2>
         <p class="ayuda">{{ $t('Cada tarjeta explica el logro, tu progreso actual y quién lo ha conseguido.') }}</p>
-        <div class="grid items-stretch gap-3 sm:grid-cols-2">
+        <div class="rejilla grid items-stretch gap-3 sm:grid-cols-2">
           <article
             v-for="l in catalogo"
             :key="l.id"
-            class="caja flex flex-col gap-2"
+            class="caja flex h-full flex-col gap-2"
             :class="{ 'border-exito/50': l.mio?.conseguido }"
           >
             <div class="flex items-start gap-3">
