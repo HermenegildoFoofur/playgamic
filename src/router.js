@@ -16,6 +16,7 @@ import PartidasJugador from './vistas/PartidasJugador.vue'
 import HistorialJugador from './vistas/HistorialJugador.vue'
 import RegistrarJugada from './vistas/RegistrarJugada.vue'
 import DetalleJugada from './vistas/DetalleJugada.vue'
+import Logros from './vistas/Logros.vue'
 
 // Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
 // la misma app para que recargar o entrar por un enlace directo no rompa.
@@ -38,6 +39,7 @@ const router = createRouter({
     { path: '/privada/:host/:usuario/:id', name: 'privada', component: Privada },
     { path: '/mensaje/:host/:usuario', name: 'mensaje', component: Mensaje },
     { path: '/comunidad', name: 'comunidad', component: Comunidad },
+    { path: '/logros', name: 'logros', component: Logros },
     { path: '/acerca', name: 'acerca', component: Acerca },
     { path: '/notificaciones', name: 'notificaciones', component: Notificaciones },
     { path: '/:resto(.*)*', redirect: '/' },

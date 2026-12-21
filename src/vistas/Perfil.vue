@@ -18,6 +18,7 @@ import { registrarUsuario } from '../partidas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
 import HistorialJugadas from '../componentes/HistorialJugadas.vue'
+import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
 import { buscarLugares } from '../lugares.js'
 import {
   leerPerfilUbicaciones, guardarPerfilUbicaciones, nuevoIdUbicacion, claveLugar,
@@ -687,6 +688,12 @@ onBeforeUnmount(() => {
         </form>
       </template>
     </div>
+
+    <EstadisticasJugador
+      v-if="conectado"
+      :direccion="String(rs.almacenes.usuario?.direccion || '').toLowerCase()"
+      propio
+    />
 
     <div class="caja">
       <h2 class="text-lg font-bold">{{ $t('Juegos de mesa') }}</h2>

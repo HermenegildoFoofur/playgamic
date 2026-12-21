@@ -9,6 +9,7 @@ import { configurado } from '../rs.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
 import HistorialJugadas from '../componentes/HistorialJugadas.vue'
+import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
@@ -243,6 +244,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           </div>
         </div>
       </article>
+
+      <EstadisticasJugador :direccion="direccion" :propio="esYo" />
 
       <article class="caja">
         <h2 class="text-lg font-bold">{{ $t('Juegos que tiene') }} ({{ listas.tengo.length }})</h2>

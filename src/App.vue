@@ -17,7 +17,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.33.0'
+const version = '0.34.0'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -319,6 +319,12 @@ onMounted(() => {
                 active-class="boton-activo"
                 @click="menuAbierto = false"
               ><i class="fa-solid fa-users w-4 text-center" aria-hidden="true"></i> {{ $t('Comunidad') }}</RouterLink>
+              <RouterLink
+                to="/logros"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+                active-class="boton-activo"
+                @click="menuAbierto = false"
+              ><i class="fa-solid fa-medal w-4 text-center" aria-hidden="true"></i> {{ $t('Logros') }}</RouterLink>
               <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/ajustes"
