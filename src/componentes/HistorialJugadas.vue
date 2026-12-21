@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import TarjetaJugada from './TarjetaJugada.vue'
-import { listarJugadasDe, rutaHistorialDeJugador } from '../jugadas.js'
+import { listarJugadasDe, rutaHistorialDeJugador, rutaJugadaDeJugador } from '../jugadas.js'
 
 const props = defineProps({
   direccion: { type: String, default: '' },
@@ -86,7 +86,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', actualizarFlechas))
         @scroll="actualizarFlechas"
       >
         <div v-for="j in lista" :key="j.id" class="tarjeta-slide flex shrink-0">
-          <TarjetaJugada :j="j" />
+          <TarjetaJugada :j="j" :ruta="rutaJugadaDeJugador(direccion, j.id)" />
         </div>
         <div class="tarjeta-slide flex shrink-0">
           <RouterLink

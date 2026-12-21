@@ -1,14 +1,18 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { formatearFecha } from '../estado.js'
 import { cargarJugador, jugadorDe } from '../jugadores.js'
 import AvatarUsuario from './AvatarUsuario.vue'
+import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 
 const props = defineProps({
   j: { type: Object, required: true },
+  ruta: { type: String, default: '' },
 })
 const { t } = useI18n()
+const router = useRouter()
 const nombres = reactive({})
 
 const titulo = computed(() => {
@@ -31,11 +35,24 @@ async function cargar() {
     } catch (e) { /* sin tarjeta */ }
   }))
 }
+function abrir(event) {
+  if (!props.ruta) return
+  if (event?.target?.closest?.('a, button, input, textarea, select, label')) return
+  router.push(props.ruta)
+}
+
 watch(() => props.j?.id, cargar, { immediate: true })
 </script>
 
 <template>
-  <article class="caja tarjeta-partida flex h-full w-full flex-col">
+  <article
+    class="caja tarjeta-partida flex h-full w-full flex-col"
+    :class="[claseFondoPerfil(j.fondo || FONDO_PERFIL_DEFECTO), claseDibujoPartida(j.fondoDibujo || DIBUJO_PARTIDA_DEFECTO), { 'cursor-pointer transition hover:shadow-md': ruta }]"
+    :role="ruta ? 'link' : undefined"
+    :tabindex="ruta ? 0 : undefined"
+    @click="abrir"
+    @keydown.enter.prevent="abrir"
+  >
     <div class="flex flex-wrap items-start justify-between gap-1.5">
       <h3 class="min-w-0 font-titulo text-lg font-bold break-words text-texto">{{ titulo }}</h3>
       <span class="pastilla shrink-0">{{ formatearFecha(j.fecha) }}</span>

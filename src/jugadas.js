@@ -1,6 +1,10 @@
 import { rs, listar, leerJson, escribirJson, borrar } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { t } from './i18n.js'
+import {
+  esFondoPerfilValido, esDibujoPartidaValido,
+  FONDO_PERFIL_DEFECTO, DIBUJO_PARTIDA_DEFECTO,
+} from './avatares.js'
 
 // Historial de partidas jugadas: cada persona guarda sus registros en la parte
 // pública de su almacén para que se puedan ver en su perfil sin cuenta.
@@ -45,6 +49,8 @@ export function normalizarJugada(doc, autor = '') {
     jugadores,
     partidaId: String(doc?.partidaId || ''),
     notas: String(doc?.notas || ''),
+    fondo: esFondoPerfilValido(doc?.fondo) ? String(doc.fondo) : FONDO_PERFIL_DEFECTO,
+    fondoDibujo: esDibujoPartidaValido(doc?.fondoDibujo) ? String(doc.fondoDibujo) : DIBUJO_PARTIDA_DEFECTO,
     creada: String(doc?.creada || ''),
   }
 }
@@ -99,4 +105,23 @@ export function rutaHistorialDeJugador(direccion) {
   const host = resto.join('@')
   if (!usuario || !host) return '/'
   return `/jugador/${encodeURIComponent(host)}/${encodeURIComponent(usuario)}/historial`
+}
+
+export async function leerJugadaDe(direccion, id) {
+  const d = String(direccion || '').trim().toLowerCase()
+  const limpio = String(id || '').trim()
+  if (!d || !limpio) return null
+  const doc = await leerPublicoJson(d, `${CARPETA_JUGADAS}/${encodeURIComponent(limpio)}.json`)
+  if (!doc || typeof doc !== 'object') return null
+  const jugada = normalizarJugada({ ...doc, id: doc.id || limpio }, d)
+  if (!jugada.autor) jugada.autor = d
+  return jugada
+}
+
+export function rutaJugadaDeJugador(direccion, id) {
+  const d = String(direccion || '').trim().toLowerCase()
+  const [usuario, ...resto] = d.split('@')
+  const host = resto.join('@')
+  if (!usuario || !host || !id) return '/'
+  return `/jugador/${encodeURIComponent(host)}/${encodeURIComponent(usuario)}/historial/${encodeURIComponent(id)}`
 }

@@ -150,5 +150,12 @@ export default { idioma: 'en', mensajes: {
   'Añade al menos una persona que jugara.': 'Add at least one person who played.',
   'Escribe una dirección completa usuario@servidor.': 'Enter a full user@server address.',
   'No se ha podido guardar la partida jugada.': 'Could not save the played game.',
+  'Esa partida jugada no existe.': 'That played game does not exist.',
+  '¿Eliminar esta partida jugada?': 'Delete this played game?',
+  'No se ha podido eliminar la partida jugada.': 'Could not delete the played game.',
+  'Volver al historial': 'Back to history',
+  'Sin cuenta de Playgamic': 'No Playgamic account',
+  'Registrada por': 'Recorded by',
+  'Eliminar': 'Delete',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

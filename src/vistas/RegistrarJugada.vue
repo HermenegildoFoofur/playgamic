@@ -9,7 +9,11 @@ import { leerJuegos } from '../publico.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { siguiendo, cargarSiguiendo } from '../siguiendo.js'
 import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
-import { guardarJugada, listarJugadasDe, rutaHistorialDeJugador } from '../jugadas.js'
+import { guardarJugada, listarJugadasDe, rutaJugadaDeJugador } from '../jugadas.js'
+import {
+  FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil,
+  DIBUJOS_PARTIDA, DIBUJO_PARTIDA_DEFECTO, claseDibujoPartida,
+} from '../avatares.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 
 const { t } = useI18n()
@@ -28,6 +32,7 @@ function hoyLocal() {
 const form = reactive({
   id: '', fecha: hoyLocal(), titulo: '', lugar: '', notas: '',
   juegos: [], jugadores: [], partidaId: '', creada: '',
+  fondo: FONDO_PERFIL_DEFECTO, fondoDibujo: DIBUJO_PARTIDA_DEFECTO,
 })
 const cargando = ref(true)
 const guardando = ref(false)
@@ -147,6 +152,20 @@ function anadirExterno() {
 }
 function quitarJugador(i) { form.jugadores.splice(i, 1) }
 
+function aplicarJugadaExistente(existente) {
+  form.id = existente.id
+  form.fecha = existente.fecha || form.fecha
+  form.lugar = existente.lugar || form.lugar
+  form.titulo = existente.titulo || form.titulo
+  form.notas = existente.notas || ''
+  form.juegos = (existente.juegos || []).map((j) => ({ ...j }))
+  form.jugadores = (existente.jugadores || []).map((j) => ({ ...j }))
+  form.partidaId = existente.partidaId || form.partidaId
+  form.creada = existente.creada || ''
+  form.fondo = existente.fondo || FONDO_PERFIL_DEFECTO
+  form.fondoDibujo = existente.fondoDibujo || DIBUJO_PARTIDA_DEFECTO
+}
+
 async function cargar() {
   cargando.value = true
   try {
@@ -161,6 +180,12 @@ async function cargar() {
       cargarCredencial().catch(() => {}),
       cargarSiguiendo().then(() => Promise.all(siguiendo.map((s) => cargarJugador(s.direccion).catch(() => {})))).catch(() => {}),
     ])
+    const idEditar = String(route.query.id || '').trim()
+    if (idEditar) {
+      const propias = await listarJugadasDe(mi.value).catch(() => [])
+      const existente = propias.find((x) => String(x.id) === idEditar)
+      if (existente) aplicarJugadaExistente(existente)
+    }
     const idPartida = String(route.query.partida || '').trim()
     if (idPartida) {
       let p = null
@@ -180,19 +205,12 @@ async function cargar() {
         form.lugar = String(p.lugar || '')
         form.juegos = (p.juegos || []).map((j) => ({ id: Number(j.id) || 0, nombre: String(j.nombre || '') })).filter((j) => j.nombre)
         form.jugadores = participantesDe(p, apuntes).map((d) => ({ tipo: 'usuario', direccion: d }))
+        form.fondo = p.fondo || FONDO_PERFIL_DEFECTO
+        form.fondoDibujo = p.fondoDibujo || DIBUJO_PARTIDA_DEFECTO
       }
       const propias = await listarJugadasDe(mi.value).catch(() => [])
       const existente = propias.find((x) => String(x.partidaId) === idPartida)
-      if (existente) {
-        form.id = existente.id
-        form.fecha = existente.fecha || form.fecha
-        form.lugar = existente.lugar || form.lugar
-        form.titulo = existente.titulo || form.titulo
-        form.notas = existente.notas || ''
-        form.juegos = existente.juegos.map((j) => ({ ...j }))
-        form.jugadores = existente.jugadores.map((j) => ({ ...j }))
-        form.creada = existente.creada || ''
-      }
+      if (existente) aplicarJugadaExistente(existente)
     }
     if (!form.jugadores.length && mi.value) form.jugadores.push({ tipo: 'usuario', direccion: mi.value })
   } finally {
@@ -208,7 +226,7 @@ async function guardar() {
   if (!form.jugadores.length) { error.value = t('Añade al menos una persona que jugara.'); return }
   guardando.value = true
   try {
-    await guardarJugada({
+    const doc = await guardarJugada({
       id: form.id,
       fecha: form.fecha,
       lugar: form.lugar.trim(),
@@ -220,8 +238,10 @@ async function guardar() {
         : { tipo: 'externo', nombre: j.nombre })),
       partidaId: form.partidaId,
       creada: form.creada,
+      fondo: form.fondo,
+      fondoDibujo: form.fondoDibujo,
     })
-    router.push(rutaHistorialDeJugador(mi.value))
+    router.push(rutaJugadaDeJugador(mi.value, doc.id))
   } catch (e) {
     error.value = e.message || t('No se ha podido guardar la partida jugada.')
   } finally {
@@ -392,6 +412,42 @@ onMounted(cargar)
             </span>
           </div>
           <p v-if="errorJugador" class="mt-2 text-sm text-peligro">{{ errorJugador }}</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="etiqueta">{{ $t('Fondo de la partida') }}</p>
+        <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
+          <button
+            v-for="f in FONDOS_PERFIL"
+            :key="f.id"
+            type="button"
+            class="muestra-fondo h-10 rounded-xl border-2 transition"
+            :class="[claseFondoPerfil(f.id), form.fondo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+            :aria-label="f.nombre === 'Sin fondo' ? $t('Sin fondo') : $t('crear.ariaFondo', { nombre: $t(f.nombre) })"
+            :title="$t(f.nombre)"
+            :aria-pressed="form.fondo === f.id"
+            @click="form.fondo = f.id"
+          ></button>
+        </div>
+      </div>
+
+      <div>
+        <p class="etiqueta">{{ $t('Dibujo de la partida') }}</p>
+        <div class="grid grid-cols-4 gap-2">
+          <button
+            v-for="d in DIBUJOS_PARTIDA"
+            :key="d.id"
+            type="button"
+            class="tarjeta-partida muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
+            :class="[claseDibujoPartida(d.id), form.fondoDibujo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+            :aria-label="d.id === 'ninguno' ? $t('Sin dibujo') : $t('crear.ariaDibujo', { nombre: $t(d.nombre) })"
+            :title="$t(d.nombre)"
+            :aria-pressed="form.fondoDibujo === d.id"
+            @click="form.fondoDibujo = d.id"
+          >
+            <span class="relative z-10 text-xs font-semibold text-texto">{{ $t(d.nombre) }}</span>
+          </button>
         </div>
       </div>
 

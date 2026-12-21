@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import TarjetaJugada from '../componentes/TarjetaJugada.vue'
 import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
-import { listarJugadasDe } from '../jugadas.js'
+import { listarJugadasDe, rutaJugadaDeJugador } from '../jugadas.js'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -81,7 +81,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
     <p v-else-if="!todas.length" class="caja text-center text-sm text-tenue">{{ $t('Todavía no hay partidas jugadas.') }}</p>
     <p v-else-if="!filtradas.length" class="caja text-center text-sm text-tenue">{{ $t('No hay partidas jugadas que coincidan con la búsqueda.') }}</p>
     <div v-else class="rejilla grid items-stretch gap-4 sm:grid-cols-2">
-      <TarjetaJugada v-for="j in filtradas" :key="j.id" :j="j" />
+      <TarjetaJugada v-for="j in filtradas" :key="j.id" :j="j" :ruta="rutaJugadaDeJugador(direccion, j.id)" />
     </div>
   </section>
 </template>
