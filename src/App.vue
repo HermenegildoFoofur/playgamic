@@ -18,12 +18,19 @@ import iconoPerfil from './assets/iconos/perfil.svg?raw'
 import iconoLogros from './assets/iconos/logros.svg?raw'
 import iconoMenu from './assets/iconos/menu.svg?raw'
 import iconoAvisos from './assets/iconos/avisos.svg?raw'
+import iconoPartidas from './assets/iconos/partidas.svg?raw'
+import iconoCrear from './assets/iconos/crear.svg?raw'
+import iconoAjustes from './assets/iconos/ajustes.svg?raw'
+import iconoInstalar from './assets/iconos/instalar.svg?raw'
+import iconoAcerca from './assets/iconos/acerca.svg?raw'
+import iconoTemaClaro from './assets/iconos/tema-claro.svg?raw'
+import iconoTemaOscuro from './assets/iconos/tema-oscuro.svg?raw'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.35.3'
+const version = '0.35.4'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -325,46 +332,46 @@ onMounted(() => {
               type="button"
               class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
               @click="cambiarTema(); menuAbierto = false"
-            ><i :class="tema === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" class="w-4 text-center" aria-hidden="true"></i> {{ tema === 'dark' ? $t('Tema claro') : $t('Tema oscuro') }}</button>
+            ><span class="icono-menu" v-html="tema === 'dark' ? iconoTemaClaro : iconoTemaOscuro"></span> {{ tema === 'dark' ? $t('Tema claro') : $t('Tema oscuro') }}</button>
             <div v-if="listo" class="my-1 border-t border-borde"></div>
             <template v-if="listo">
               <button
                 type="button"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="irABuscar(); menuAbierto = false"
-              ><i class="fa-solid fa-magnifying-glass w-4 text-center" aria-hidden="true"></i> {{ $t('Partidas') }}</button>
+              ><span class="icono-menu" v-html="iconoPartidas"></span> {{ $t('Partidas') }}</button>
               <RouterLink
                 to="/crear"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-plus w-4 text-center" aria-hidden="true"></i> {{ $t('Crear partida') }}</RouterLink>
+              ><span class="icono-menu" v-html="iconoCrear"></span> {{ $t('Crear partida') }}</RouterLink>
               <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/perfil"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-user w-4 text-center" aria-hidden="true"></i> {{ $t('Tu Perfil') }}</RouterLink>
+              ><span class="icono-menu" v-html="iconoPerfil"></span> {{ $t('Tu Perfil') }}</RouterLink>
               <RouterLink
                 to="/comunidad"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-users w-4 text-center" aria-hidden="true"></i> {{ $t('Comunidad') }}</RouterLink>
+              ><span class="icono-menu" v-html="iconoComunidad"></span> {{ $t('Comunidad') }}</RouterLink>
               <RouterLink
                 to="/logros"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-medal w-4 text-center" aria-hidden="true"></i> {{ $t('Logros') }}</RouterLink>
+              ><span class="icono-menu" v-html="iconoLogros"></span> {{ $t('Logros') }}</RouterLink>
               <div class="my-1 border-t border-borde"></div>
               <RouterLink
                 to="/ajustes"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
                 active-class="boton-activo"
                 @click="menuAbierto = false"
-              ><i class="fa-solid fa-gear w-4 text-center" aria-hidden="true"></i> {{ $t('Ajustes') }}</RouterLink>
+              ><span class="icono-menu" v-html="iconoAjustes"></span> {{ $t('Ajustes') }}</RouterLink>
             </template>
             <template v-if="puedeInstalar">
               <div class="my-1 border-t border-borde"></div>
@@ -372,7 +379,7 @@ onMounted(() => {
                 type="button"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                 @click="instalarApp"
-              ><i class="fa-solid fa-mobile-screen-button w-4 text-center" aria-hidden="true"></i> {{ $t('Instalar app') }}</button>
+              ><span class="icono-menu" v-html="iconoInstalar"></span> {{ $t('Instalar app') }}</button>
             </template>
             <div class="my-1 border-t border-borde"></div>
             <RouterLink
@@ -380,7 +387,7 @@ onMounted(() => {
               class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
               active-class="boton-activo"
               @click="menuAbierto = false"
-            ><i class="fa-solid fa-circle-info w-4 text-center" aria-hidden="true"></i> {{ $t('Acerca de') }}</RouterLink>
+            ><span class="icono-menu" v-html="iconoAcerca"></span> {{ $t('Acerca de') }}</RouterLink>
           </div>
         </template>
       </div>
