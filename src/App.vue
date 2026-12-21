@@ -17,7 +17,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.34.6'
+const version = '0.34.7'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -188,16 +188,6 @@ onMounted(() => {
         </RouterLink>
 
         <div class="ml-auto flex items-center gap-2">
-          <RouterLink
-            v-if="listo"
-            to="/comunidad"
-            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-            :class="route.name === 'comunidad' ? 'border-acento' : ''"
-            :aria-label="$t('Comunidad')"
-            :title="$t('Comunidad')"
-          >
-            <i class="fa-solid fa-users text-base" aria-hidden="true"></i>
-          </RouterLink>
           <button
             v-if="listo"
             type="button"
@@ -213,6 +203,16 @@ onMounted(() => {
               class="aviso-badge"
             >{{ avisos.total > 9 ? '9+' : avisos.total }}</span>
           </button>
+          <RouterLink
+            v-if="listo"
+            to="/comunidad"
+            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
+            :class="route.name === 'comunidad' ? 'border-acento' : ''"
+            :aria-label="$t('Comunidad')"
+            :title="$t('Comunidad')"
+          >
+            <i class="fa-solid fa-users text-base" aria-hidden="true"></i>
+          </RouterLink>
           <RouterLink
             v-if="listo"
             to="/perfil"
