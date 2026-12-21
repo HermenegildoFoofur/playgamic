@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="pila">
     <h2 class="text-lg font-bold">
-      {{ $t('Sus partidas') }}
+      {{ $t('Partidas') }}
       <span v-if="!cargando" class="text-sm font-normal text-tenue">({{ lista.length }})</span>
     </h2>
     <p v-if="cargando" class="ayuda">{{ $t('Cargando…') }}</p>

@@ -1,0 +1,102 @@
+import { rs, listar, leerJson, escribirJson, borrar } from './rs.js'
+import { leerPublicoJson, listarPublico } from './publico.js'
+import { t } from './i18n.js'
+
+// Historial de partidas jugadas: cada persona guarda sus registros en la parte
+// pública de su almacén para que se puedan ver en su perfil sin cuenta.
+export const CARPETA_JUGADAS = 'public/playgamic/jugadas'
+
+export function nuevoIdJugada() {
+  return `j-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+export function normalizarJugada(doc, autor = '') {
+  const juegos = Array.isArray(doc?.juegos)
+    ? doc.juegos.filter((j) => j && typeof j.nombre === 'string' && j.nombre.trim()).map((j) => ({
+        id: Number.isFinite(Number(j.id)) ? Number(j.id) : 0,
+        nombre: String(j.nombre).trim(),
+      }))
+    : []
+  const jugadores = Array.isArray(doc?.jugadores)
+    ? doc.jugadores.map((j) => {
+        if (j && j.tipo === 'usuario' && j.direccion) {
+          return { tipo: 'usuario', direccion: String(j.direccion).trim().toLowerCase() }
+        }
+        if (j && j.tipo === 'externo' && j.nombre) {
+          return { tipo: 'externo', nombre: String(j.nombre).trim() }
+        }
+        if (typeof j === 'string' && j.trim()) {
+          const s = j.trim()
+          return s.includes('@')
+            ? { tipo: 'usuario', direccion: s.toLowerCase() }
+            : { tipo: 'externo', nombre: s }
+        }
+        return null
+      }).filter(Boolean)
+    : []
+  return {
+    v: 1,
+    id: String(doc?.id || ''),
+    autor: String(doc?.autor || autor || '').trim().toLowerCase(),
+    fecha: String(doc?.fecha || ''),
+    lugar: String(doc?.lugar || ''),
+    titulo: String(doc?.titulo || ''),
+    juegos,
+    jugadores,
+    partidaId: String(doc?.partidaId || ''),
+    notas: String(doc?.notas || ''),
+    creada: String(doc?.creada || ''),
+  }
+}
+
+export async function listarJugadasDe(direccion) {
+  const d = String(direccion || '').trim().toLowerCase()
+  if (!d) return []
+  const items = await listarPublico(d, CARPETA_JUGADAS)
+  const docs = []
+  for (const nombre of Object.keys(items || {})) {
+    if (!nombre.endsWith('.json')) continue
+    try {
+      const doc = await leerPublicoJson(d, `${CARPETA_JUGADAS}/${nombre}`)
+      if (doc && typeof doc === 'object') {
+        const jugada = normalizarJugada({ ...doc, id: doc.id || nombre.replace(/\.json$/, '') }, d)
+        if (!jugada.autor) jugada.autor = d
+        docs.push(jugada)
+      }
+    } catch (e) { /* registro ilegible */ }
+  }
+  docs.sort((a, b) => String(b.fecha || b.creada).localeCompare(String(a.fecha || a.creada)))
+  return docs
+}
+
+export async function guardarJugada(doc) {
+  const mi = String(rs.almacenes.usuario?.direccion || '').trim().toLowerCase()
+  if (!mi) throw new Error(t('Conecta tu almacén de usuario.'))
+  const id = String(doc?.id || '').trim() || nuevoIdJugada()
+  const jugada = normalizarJugada({
+    ...doc,
+    id,
+    autor: mi,
+    creada: doc?.creada || new Date().toISOString(),
+  }, mi)
+  if (!jugada.fecha) throw new Error(t('Escribe la fecha en la que jugaste.'))
+  if (!jugada.lugar.trim()) throw new Error(t('Escribe dónde jugaste.'))
+  if (!jugada.juegos.length) throw new Error(t('Añade al menos un juego.'))
+  if (!jugada.jugadores.length) throw new Error(t('Añade al menos una persona que jugara.'))
+  await escribirJson('usuario', `${CARPETA_JUGADAS}/${jugada.id}.json`, jugada)
+  return jugada
+}
+
+export async function borrarJugada(id) {
+  const mi = String(rs.almacenes.usuario?.direccion || '').trim().toLowerCase()
+  if (!mi || !id) return
+  await borrar('usuario', `${CARPETA_JUGADAS}/${String(id)}.json`)
+}
+
+export function rutaHistorialDeJugador(direccion) {
+  const d = String(direccion || '').trim().toLowerCase()
+  const [usuario, ...resto] = d.split('@')
+  const host = resto.join('@')
+  if (!usuario || !host) return '/'
+  return `/jugador/${encodeURIComponent(host)}/${encodeURIComponent(usuario)}/historial`
+}

@@ -17,6 +17,7 @@ import {
 import { registrarUsuario } from '../partidas.js'
 import BotonCompartir from '../componentes/BotonCompartir.vue'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
+import HistorialJugadas from '../componentes/HistorialJugadas.vue'
 import { buscarLugares } from '../lugares.js'
 import {
   leerPerfilUbicaciones, guardarPerfilUbicaciones, nuevoIdUbicacion, claveLugar,
@@ -948,6 +949,11 @@ onBeforeUnmount(() => {
     <PartidasJugador
       v-if="conectado"
       :direccion="String(rs.almacenes.usuario?.direccion || '').toLowerCase()"
+    />
+    <HistorialJugadas
+      v-if="conectado"
+      :direccion="String(rs.almacenes.usuario?.direccion || '').toLowerCase()"
+      propio
     />
   </section>
 </template>
