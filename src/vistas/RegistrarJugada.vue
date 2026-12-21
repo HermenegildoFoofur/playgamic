@@ -338,12 +338,9 @@ onMounted(cargar)
 <template>
   <section class="pila-ancha">
     <div class="caja">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="text-xl font-bold">{{ form.id ? $t('Editar sesión de juego') : $t('Registrar sesión de juego') }}</h1>
-          <p class="ayuda mt-1">{{ $t('Apunta los juegos, el lugar y quienes jugasteis.') }}</p>
-        </div>
-        <RouterLink :to="rutaPerfil(mi)" class="boton-suave">{{ $t('Volver al perfil') }}</RouterLink>
+      <div class="min-w-0">
+        <h1 class="text-xl font-bold">{{ form.id ? $t('Editar sesión de juego') : $t('Registrar sesión de juego') }}</h1>
+        <p class="ayuda mt-1">{{ $t('Apunta los juegos, el lugar y quienes jugasteis.') }}</p>
       </div>
     </div>
 
