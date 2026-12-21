@@ -30,7 +30,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.35.4'
+const version = '0.35.5'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -438,7 +438,7 @@ onMounted(() => {
         />
         <span class="velo-boton absolute inset-0"></span>
         <span class="relative z-10 p-2.5 font-titulo text-sm font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-xl">
-          {{ $t('Registrar partida jugada') }}
+          {{ $t('Registrar sesión de juego') }}
         </span>
       </RouterLink>
     </div>

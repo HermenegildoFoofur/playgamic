@@ -246,5 +246,12 @@ export default { idioma: 'en', mensajes: {
   'Así se verá tu sesión con el fondo y dibujo elegidos.': 'This is how your session will look with the selected background and artwork.',
   'puntos': 'points',
   'Ganas 10 puntos por cada logro, 5 por cada sesión registrada, 2 por cada partida registrada y 1 por cada partida creada.': 'You earn 10 points per achievement, 5 per recorded session, 2 per recorded game and 1 per created game.',
+  'Registrar sesión de juego': 'Record game session',
+  'Editar sesión de juego': 'Edit game session',
+  'Guardar sesión de juego': 'Save game session',
+  'No se ha podido guardar la sesión de juego.': 'Could not save the game session.',
+  'Esa sesión de juego no existe.': 'That game session does not exist.',
+  '¿Eliminar esta sesión de juego?': 'Delete this game session?',
+  'No se ha podido eliminar la sesión de juego.': 'Could not delete the game session.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

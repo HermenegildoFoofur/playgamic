@@ -326,7 +326,7 @@ async function guardar() {
     })
     router.push(rutaJugadaDeJugador(mi.value, doc.id))
   } catch (e) {
-    error.value = e.message || t('No se ha podido guardar la partida jugada.')
+    error.value = e.message || t('No se ha podido guardar la sesión de juego.')
   } finally {
     guardando.value = false
   }
@@ -340,7 +340,7 @@ onMounted(cargar)
     <div class="caja">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="text-xl font-bold">{{ form.id ? $t('Editar partida jugada') : $t('Registrar partida jugada') }}</h1>
+          <h1 class="text-xl font-bold">{{ form.id ? $t('Editar sesión de juego') : $t('Registrar sesión de juego') }}</h1>
           <p class="ayuda mt-1">{{ $t('Apunta los juegos, el lugar y quienes jugasteis.') }}</p>
         </div>
         <RouterLink :to="rutaPerfil(mi)" class="boton-suave">{{ $t('Volver al perfil') }}</RouterLink>
@@ -642,7 +642,7 @@ onMounted(cargar)
       <p v-if="error" class="text-sm text-peligro">{{ error }}</p>
       <div class="flex flex-wrap gap-3">
         <button type="submit" class="boton-principal" :disabled="guardando">
-          {{ guardando ? $t('Guardando…') : $t('Guardar partida jugada') }}
+          {{ guardando ? $t('Guardando…') : $t('Guardar sesión de juego') }}
         </button>
         <RouterLink :to="rutaPerfil(mi)" class="boton-suave">{{ $t('Cancelar') }}</RouterLink>
       </div>

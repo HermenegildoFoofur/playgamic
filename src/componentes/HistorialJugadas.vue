@@ -75,7 +75,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', actualizarFlechas))
         <span v-if="!cargando" class="text-sm font-normal text-tenue">({{ lista.length }})</span>
       </h2>
       <RouterLink v-if="propio" to="/historial/nueva" class="boton-suave px-3 py-1.5 text-xs">
-        <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ $t('Registrar partida jugada') }}
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ $t('Registrar sesión de juego') }}
       </RouterLink>
     </div>
     <p v-if="cargando" class="ayuda">{{ $t('Cargando…') }}</p>

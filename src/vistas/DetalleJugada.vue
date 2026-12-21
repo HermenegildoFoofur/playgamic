@@ -54,14 +54,14 @@ async function cargar() {
   error.value = ''
   jugada.value = null
   try {
-    if (!direccion.value || !id.value) throw new Error(t('Esa partida jugada no existe.'))
+    if (!direccion.value || !id.value) throw new Error(t('Esa sesión de juego no existe.'))
     await cargarJugador(direccion.value).catch(() => {})
     const res = await leerJugadaDe(direccion.value, id.value)
-    if (!res) throw new Error(t('Esa partida jugada no existe.'))
+    if (!res) throw new Error(t('Esa sesión de juego no existe.'))
     jugada.value = res
     await Promise.all(usuarios.value.map((x) => cargarJugador(x.direccion).catch(() => {})))
   } catch (e) {
-    error.value = e.message || t('Esa partida jugada no existe.')
+    error.value = e.message || t('Esa sesión de juego no existe.')
   } finally {
     cargando.value = false
   }
@@ -69,12 +69,12 @@ async function cargar() {
 
 async function eliminar() {
   if (!jugada.value || !esYo.value) return
-  if (!window.confirm(t('¿Eliminar esta partida jugada?'))) return
+  if (!window.confirm(t('¿Eliminar esta sesión de juego?'))) return
   try {
     await borrarJugada(jugada.value.id)
     router.replace(rutaHistorialDeJugador(direccion.value))
   } catch (e) {
-    error.value = e.message || t('No se ha podido eliminar la partida jugada.')
+    error.value = e.message || t('No se ha podido eliminar la sesión de juego.')
   }
 }
 
@@ -86,7 +86,7 @@ watch(() => [ruta.params.host, ruta.params.usuario, ruta.params.id], cargar)
   <section class="pila-ancha">
     <p v-if="cargando" class="caja text-center text-sm text-tenue">{{ $t('Cargando…') }}</p>
     <div v-else-if="!jugada" class="caja">
-      <p class="text-sm text-peligro">{{ error || $t('Esa partida jugada no existe.') }}</p>
+      <p class="text-sm text-peligro">{{ error || $t('Esa sesión de juego no existe.') }}</p>
       <RouterLink :to="rutaHistorialDeJugador(direccion)" class="boton-suave mt-3 inline-flex">{{ $t('Volver al historial') }}</RouterLink>
     </div>
     <template v-else>
