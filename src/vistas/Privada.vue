@@ -250,6 +250,11 @@ async function echar(direccion) {
   }
 }
 
+function marcarComoJugada() {
+  if (!p.value) return
+  router.push({ path: '/historial/nueva', query: { partida: p.value.id, privada: '1' } })
+}
+
 async function invitar() {
   const d = invitarA.value.trim().toLowerCase()
   if (!d || invitando.value) return
@@ -407,6 +412,12 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
           </li>
         </ul>
       </div>
+      <button
+        v-if="conectado && esAnfitrion"
+        type="button"
+        class="boton-suave mt-4"
+        @click="marcarComoJugada"
+      ><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ $t('Marcar como jugada') }}</button>
       <p v-if="!conectado" class="mt-4">
         <RouterLink to="/conectar" class="boton-principal inline-block">{{ $t('Conectar remoteStorage para apuntarte') }}</RouterLink>
       </p>

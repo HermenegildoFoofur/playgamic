@@ -12,11 +12,12 @@ import { cargarSiguiendo } from './siguiendo.js'
 import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, marcarAvisoVisto, marcarRutaVista } from './avisos.js'
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
+import imgRegistrar from './assets/registrar-jugada.svg'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.30.5'
+const version = '0.31.1'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -346,8 +347,8 @@ onMounted(() => {
       </div>
     </header>
 
-    <!-- Botones grandes de las dos acciones principales (no fijos: se van con la página) -->
-    <div v-if="listo && route.path !== '/'" class="mx-auto grid w-full max-w-3xl grid-cols-2 gap-3 px-4 pt-3 sm:gap-4">
+    <!-- Botones grandes de las acciones principales en todas las páginas (no fijos: se van con la página) -->
+    <div v-if="listo" class="mx-auto grid w-full max-w-3xl grid-cols-3 gap-2 px-4 pt-3 sm:gap-4">
       <button
         type="button"
         class="group relative flex h-28 cursor-pointer items-end overflow-hidden rounded-caja border text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
@@ -377,6 +378,21 @@ onMounted(() => {
         <span class="velo-boton absolute inset-0"></span>
         <span class="relative z-10 p-2.5 font-titulo text-base font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
           {{ $t('Crear partida') }}
+        </span>
+      </RouterLink>
+      <RouterLink
+        to="/historial/nueva"
+        class="group relative flex h-28 cursor-pointer items-end overflow-hidden rounded-caja border bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento sm:h-36"
+        :class="route.path === '/historial/nueva' ? 'border-acento' : 'border-borde'"
+      >
+        <img
+          :src="imgRegistrar"
+          alt=""
+          class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
+        />
+        <span class="velo-boton absolute inset-0"></span>
+        <span class="relative z-10 p-2.5 font-titulo text-sm font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-xl">
+          {{ $t('Registrar partida jugada') }}
         </span>
       </RouterLink>
     </div>

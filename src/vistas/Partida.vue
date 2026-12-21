@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { estado, distanciaKm, formatearFecha, fechaConEtiqueta } from '../estado.js'
 import { rs, configurado } from '../rs.js'
@@ -23,6 +23,7 @@ import { normalizar } from '../partidas.js'
 
 const { t } = useI18n()
 const ruta = useRoute()
+const router = useRouter()
 // Si la partida no está en la lista (p. ej. visitante sin cuenta), se lee de su sitio público.
 const partidaSuelta = ref(null)
 const p = computed(() => partidas.find((x) => x.id === ruta.params.id) || partidaSuelta.value)
@@ -114,6 +115,11 @@ async function invitarSeguido(direccion) {
   } finally {
     invitandoA.value = ''
   }
+}
+
+function marcarComoJugada() {
+  if (!p.value) return
+  router.push({ path: '/historial/nueva', query: { partida: p.value.id } })
 }
 
 function recargarJugadores() {
@@ -338,6 +344,12 @@ onMounted(async () => {
           </li>
         </ul>
       </div>
+      <button
+        v-if="conectado && esAnfitrion"
+        type="button"
+        class="boton-suave mt-4"
+        @click="marcarComoJugada"
+      ><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ $t('Marcar como jugada') }}</button>
       <p v-if="expulsado" class="mt-4 text-sm text-peligro">{{ $t('Te han echado de esta partida.') }}</p>
       <p v-else-if="!conectado" class="mt-4">
         <RouterLink to="/conectar" class="boton-principal inline-block">{{ $t('Conectar remoteStorage para apuntarte') }}</RouterLink>

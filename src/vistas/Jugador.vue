@@ -8,6 +8,7 @@ import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSiguiendo, leerSe
 import { configurado } from '../rs.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
+import HistorialJugadas from '../componentes/HistorialJugadas.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
 
@@ -267,6 +268,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
       </article>
 
       <PartidasJugador :direccion="direccion" />
+      <HistorialJugadas :direccion="direccion" :propio="esYo" />
     </template>
 
     <section v-else class="caja text-center">

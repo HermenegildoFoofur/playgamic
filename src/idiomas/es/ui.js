@@ -40,6 +40,7 @@ export default {
     'evento.partidaNueva': '{nombre} ha creado la partida {titulo}.',
     'Nuevo seguidor': 'Nuevo seguidor',
     'avisos.tituloEvento': 'Nueva actividad en Playgamic',
+    'Enviada por {nombre}': 'Enviada por {nombre}',
     'pie.version': 'Playgamic v{version} Beta · software libre (AGPL-3.0)',
   },
 }
