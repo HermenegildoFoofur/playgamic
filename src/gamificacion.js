@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { rs, listar, leerJson } from './rs.js'
 import { listarPublico } from './publico.js'
 import { listarJugadasDe, claveJugador } from './jugadas.js'
@@ -120,6 +121,39 @@ export function puntosActividad(stats) {
 
 export function puntosTotales(stats, logros) {
   return puntosActividad(stats) + puntosDeLogros(logros)
+}
+
+// Resumen de puntos de la persona conectada, compartido con la cabecera.
+export const misPuntos = reactive({ direccion: '', valor: 0, cargado: false, cargando: false })
+let pidiendoMisPuntos = null
+
+export async function refrescarMisPuntos() {
+  const mi = String(rs.almacenes.usuario?.direccion || '').trim().toLowerCase()
+  if (!mi) return 0
+  if (pidiendoMisPuntos && misPuntos.direccion === mi) return pidiendoMisPuntos
+  misPuntos.direccion = mi
+  misPuntos.cargando = true
+  pidiendoMisPuntos = (async () => {
+    try {
+      const stats = await cargarEstadisticasDe(mi)
+      const valor = puntosTotales(stats, stats.logros || [])
+      if (misPuntos.direccion === mi) {
+        misPuntos.valor = valor
+        misPuntos.cargado = true
+      }
+      return valor
+    } catch (e) {
+      if (misPuntos.direccion === mi && !misPuntos.cargado) {
+        misPuntos.valor = 0
+        misPuntos.cargado = true
+      }
+      return misPuntos.valor
+    } finally {
+      misPuntos.cargando = false
+      pidiendoMisPuntos = null
+    }
+  })()
+  return pidiendoMisPuntos
 }
 
 function limitar(concurrencia, tareas) {

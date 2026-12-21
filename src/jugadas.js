@@ -120,6 +120,10 @@ export async function listarJugadasDe(direccion) {
   return docs
 }
 
+function avisarCambioJugadas() {
+  try { window.dispatchEvent(new CustomEvent('playgamic:datos')) } catch (e) { /* sin ventana */ }
+}
+
 export async function guardarJugada(doc) {
   const mi = String(rs.almacenes.usuario?.direccion || '').trim().toLowerCase()
   if (!mi) throw new Error(t('Conecta tu almacén de usuario.'))
@@ -135,6 +139,7 @@ export async function guardarJugada(doc) {
   if (!jugada.juegos.length) throw new Error(t('Añade al menos un juego.'))
   if (!jugada.jugadores.length) throw new Error(t('Añade al menos una persona que jugara.'))
   await escribirJson('usuario', `${CARPETA_JUGADAS}/${jugada.id}.json`, jugada)
+  avisarCambioJugadas()
   return jugada
 }
 
@@ -142,6 +147,7 @@ export async function borrarJugada(id) {
   const mi = String(rs.almacenes.usuario?.direccion || '').trim().toLowerCase()
   if (!mi || !id) return
   await borrar('usuario', `${CARPETA_JUGADAS}/${String(id)}.json`)
+  avisarCambioJugadas()
 }
 
 export function rutaHistorialDeJugador(direccion) {

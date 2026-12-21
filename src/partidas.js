@@ -184,6 +184,7 @@ export async function guardarPartida(p, opciones = {}) {
   if (i >= 0) partidas.splice(i, 1, doc)
   else partidas.push(doc)
   if (opciones.nueva) notificarPartidaNueva(doc).catch(() => {})
+  try { window.dispatchEvent(new CustomEvent('playgamic:datos')) } catch (e) { /* sin ventana */ }
   return doc
 }
 
@@ -194,6 +195,7 @@ export async function borrarPartida(id) {
   try { await borrar('servidor', `${INDICE_VIEJO}/${id}.json`) } catch (e) { /* ruta antigua */ }
   const i = partidas.findIndex((x) => x.id === id)
   if (i >= 0) partidas.splice(i, 1)
+  try { window.dispatchEvent(new CustomEvent('playgamic:datos')) } catch (e) { /* sin ventana */ }
   return direccion || ''
 }
 

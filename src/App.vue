@@ -19,10 +19,11 @@ import iconoLogros from './assets/iconos/logros.svg?raw'
 import iconoMenu from './assets/iconos/menu.svg?raw'
 import iconoAvisos from './assets/iconos/avisos.svg?raw'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
+import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.35.2'
+const version = '0.35.3'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -46,7 +47,10 @@ const instalacion = ref(null)
 const puedeInstalar = ref(false)
 const route = useRoute()
 const router = useRouter()
-router.afterEach((to) => { marcarRutaVista(to.fullPath) })
+router.afterEach((to) => {
+  marcarRutaVista(to.fullPath)
+  if (['perfil', 'logros', 'historial-jugador', 'historial-jugada'].includes(to.name)) refrescarMisPuntos()
+})
 const avisosAbiertos = ref(false)
 const soportaNotificaciones = computed(() => typeof Notification !== 'undefined')
 const puedeNotificar = computed(() => soportaNotificaciones.value && avisos.permiso !== 'granted' && avisos.permiso !== 'denied' && avisos.permiso !== 'no')
@@ -124,7 +128,9 @@ onMounted(() => {
     cargarInvitaciones()
     cargarSiguiendo().catch(() => {})
     iniciarAvisos()
+    refrescarMisPuntos()
   }
+  window.addEventListener('playgamic:datos', () => refrescarMisPuntos())
   window.addEventListener('playgamic:ir', (e) => {
     avisosAbiertos.value = false
     if (e.detail?.ruta) router.push(e.detail.ruta)
@@ -197,7 +203,6 @@ onMounted(() => {
             v-if="listo"
             to="/comunidad"
             class="flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-300/40 bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
-            :class="route.name === 'comunidad' ? 'ring-2 ring-emerald-200 ring-offset-2 ring-offset-fondo' : ''"
             :aria-label="$t('Comunidad')"
             :title="$t('Comunidad')"
           >
@@ -207,7 +212,6 @@ onMounted(() => {
             v-if="listo"
             to="/perfil"
             class="flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
-            :class="route.name === 'perfil' ? 'ring-2 ring-violet-200 ring-offset-2 ring-offset-fondo' : ''"
             :aria-label="$t('Tu perfil')"
             :title="$t('Tu perfil')"
           >
@@ -216,12 +220,16 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/logros"
-            class="flex size-9 shrink-0 items-center justify-center rounded-full border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 text-white shadow-sm transition hover:brightness-110 sm:size-10"
-            :class="route.name === 'logros' ? 'ring-2 ring-amber-100 ring-offset-2 ring-offset-fondo' : ''"
+            class="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Logros')"
             :title="$t('Logros')"
           >
             <span class="icono-header" v-html="iconoLogros"></span>
+            <span
+              v-if="misPuntos.cargado"
+              class="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-center text-[9px] font-bold leading-4 text-orange-700 shadow-sm"
+              aria-hidden="true"
+            >{{ misPuntos.valor > 999 ? '999+' : misPuntos.valor }}</span>
           </RouterLink>
           <button
             type="button"
@@ -237,7 +245,6 @@ onMounted(() => {
             v-if="listo"
             type="button"
             class="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-acento bg-acento text-white shadow-sm transition hover:brightness-110 sm:size-10"
-            :class="avisosAbiertos ? 'ring-2 ring-acento/40' : ''"
             :aria-label="$t('Avisos')"
             aria-haspopup="true"
             :aria-expanded="avisosAbiertos"
