@@ -17,7 +17,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.34.5'
+const version = '0.34.6'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -213,16 +213,6 @@ onMounted(() => {
               class="aviso-badge"
             >{{ avisos.total > 9 ? '9+' : avisos.total }}</span>
           </button>
-          <button
-            type="button"
-            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-            :aria-label="$t('Menú')"
-            aria-haspopup="true"
-            :aria-expanded="menuAbierto"
-            @click="menuAbierto = !menuAbierto; avisosAbiertos = false"
-          >
-            <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
-          </button>
           <RouterLink
             v-if="listo"
             to="/perfil"
@@ -233,6 +223,16 @@ onMounted(() => {
           >
             <i class="fa-solid fa-user text-base" aria-hidden="true"></i>
           </RouterLink>
+          <button
+            type="button"
+            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
+            :aria-label="$t('Menú')"
+            aria-haspopup="true"
+            :aria-expanded="menuAbierto"
+            @click="menuAbierto = !menuAbierto; avisosAbiertos = false"
+          >
+            <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
+          </button>
         </div>
 
         <template v-if="avisosAbiertos">
