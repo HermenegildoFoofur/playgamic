@@ -336,16 +336,17 @@ onMounted(cargar)
 </script>
 
 <template>
-  <section class="pila-ancha">
-    <div class="caja">
-      <div class="min-w-0">
-        <h1 class="text-xl font-bold">{{ form.id ? $t('Editar sesión de juego') : $t('Registrar sesión de juego') }}</h1>
-        <p class="ayuda mt-1">{{ $t('Apunta los juegos, el lugar y quienes jugasteis.') }}</p>
-      </div>
+  <section
+    class="caja tarjeta-partida relative overflow-hidden"
+    :class="[claseFondoPerfil(form.fondo), claseDibujoPartida(form.fondoDibujo)]"
+  >
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold">{{ form.id ? $t('Editar sesión de juego') : $t('Registrar sesión de juego') }}</h1>
+      <p class="ayuda mt-1">{{ $t('Apunta los juegos, el lugar y quienes jugasteis.') }}</p>
     </div>
 
-    <p v-if="cargando" class="caja text-center text-sm text-tenue">{{ $t('Cargando…') }}</p>
-    <form v-else class="pila-ancha" @submit.prevent="guardar">
+    <p v-if="cargando" class="mt-4 text-center text-sm text-tenue">{{ $t('Cargando…') }}</p>
+    <form v-else class="mt-4 pila-ancha" @submit.prevent="guardar">
       <div class="grid gap-3 sm:grid-cols-2">
         <div>
           <label class="etiqueta" for="j-fecha">{{ $t('Fecha') }}</label>
@@ -590,13 +591,9 @@ onMounted(cargar)
         </div>
       </div>
 
-      <div class="caja tarjeta-partida" :class="[claseFondoPerfil(form.fondo), claseDibujoPartida(form.fondoDibujo)]">
-        <p class="font-titulo text-lg font-bold text-texto">{{ form.titulo || $t('Vista previa del fondo') }}</p>
-        <p class="mt-0.5 text-sm text-tenue">
-          {{ form.lugar || $t('Así se verá tu sesión con el fondo y dibujo elegidos.') }}
-        </p>
+      <div class="pila">
         <div class="mt-3">
-          <p class="etiqueta">{{ $t('Fondo de la partida') }}</p>
+          <p class="etiqueta">{{ $t('Fondo de la sesión') }}</p>
           <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
             <button
               v-for="f in FONDOS_PERFIL"
@@ -612,7 +609,7 @@ onMounted(cargar)
           </div>
         </div>
         <div class="mt-3">
-          <p class="etiqueta">{{ $t('Dibujo de la partida') }}</p>
+          <p class="etiqueta">{{ $t('Dibujo de la sesión') }}</p>
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="d in DIBUJOS_PARTIDA"
