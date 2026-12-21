@@ -594,30 +594,32 @@ onMounted(cargar)
             <div
               v-for="p in jugadoresSesion.filter((x) => r.incluidos.includes(x.clave))"
               :key="'res-' + p.clave"
-              class="flex flex-wrap items-center gap-2 border-t border-borde pt-2"
+              class="flex flex-col gap-2 border-t border-borde pt-2 sm:flex-row sm:items-center"
             >
-              <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ nombreSesion(p) }}</span>
-              <template v-if="!r.cooperativo">
-                <button
-                  type="button"
-                  class="boton-suave px-2.5 py-1 text-xs"
-                  :class="{ 'boton-activo': resultadoDe(r, p.clave).gana === true }"
-                  @click="marcarGana(r, p.clave, true)"
-                >{{ $t('Gana') }}</button>
-                <button
-                  type="button"
-                  class="boton-suave px-2.5 py-1 text-xs"
-                  :class="{ 'boton-activo': resultadoDe(r, p.clave).gana === false }"
-                  @click="marcarGana(r, p.clave, false)"
-                >{{ $t('Pierde') }}</button>
-              </template>
-              <input
-                v-model="resultadoDe(r, p.clave).puntos"
-                class="campo w-32 sm:w-40"
-                type="text"
-                :aria-label="$t('Puntuación de {nombre}', { nombre: nombreSesion(p) })"
-                :placeholder="$t('Puntuación')"
-              />
+              <span class="min-w-0 text-sm text-texto break-words sm:flex-1">{{ nombreSesion(p) }}</span>
+              <div class="flex min-w-0 items-center gap-2">
+                <template v-if="!r.cooperativo">
+                  <button
+                    type="button"
+                    class="boton-suave shrink-0 whitespace-nowrap px-2.5 py-1 text-xs"
+                    :class="{ 'boton-activo': resultadoDe(r, p.clave).gana === true }"
+                    @click="marcarGana(r, p.clave, true)"
+                  >{{ $t('Gana') }}</button>
+                  <button
+                    type="button"
+                    class="boton-suave shrink-0 whitespace-nowrap px-2.5 py-1 text-xs"
+                    :class="{ 'boton-activo': resultadoDe(r, p.clave).gana === false }"
+                    @click="marcarGana(r, p.clave, false)"
+                  >{{ $t('Pierde') }}</button>
+                </template>
+                <input
+                  v-model="resultadoDe(r, p.clave).puntos"
+                  class="campo min-w-0 w-auto flex-1 sm:w-32 sm:flex-none md:w-40"
+                  type="text"
+                  :aria-label="$t('Puntuación de {nombre}', { nombre: nombreSesion(p) })"
+                  :placeholder="$t('Puntuación')"
+                />
+              </div>
             </div>
           </div>
           <div class="mt-3">
