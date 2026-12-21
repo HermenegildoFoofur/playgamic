@@ -17,7 +17,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.34.8'
+const version = '0.34.9'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -221,7 +221,8 @@ onMounted(() => {
           <button
             v-if="listo"
             type="button"
-            class="relative rounded-full border border-acento/50 bg-acento/15 p-2 text-acento shadow-sm hover:border-acento hover:bg-acento/25"
+            class="relative rounded-full border border-acento bg-acento p-2 text-white shadow-sm transition hover:brightness-110"
+            :class="avisosAbiertos ? 'ring-2 ring-acento/40' : ''"
             :aria-label="$t('Avisos')"
             aria-haspopup="true"
             :aria-expanded="avisosAbiertos"
