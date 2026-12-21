@@ -114,6 +114,7 @@ export default { idioma: 'en', mensajes: {
   'Enviada por {nombre}': 'Sent by {nombre}',
   'Partidas jugadas': 'Played games',
   'Registrar partida jugada': 'Record played game',
+  '＋ Registrar partida jugada': '＋ Record played game',
   'Buscar en las partidas jugadas': 'Search your played games',
   'Ver todo el historial': 'See full history',
   'Marcar como jugada': 'Mark as played',

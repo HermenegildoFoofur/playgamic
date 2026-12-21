@@ -1,5 +1,6 @@
 <script setup>
 import imgCrear from '../assets/crear-partida.svg'
+import imgRegistrar from '../assets/registrar-jugada.svg'
 import imgBuscar from '../assets/fondo-buscar-partida.svg'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -664,6 +665,24 @@ onMounted(async () => {
             <span class="velo-boton absolute inset-0"></span>
             <span class="relative z-10 p-3 font-titulo text-xl font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
               {{ $t('＋ Crear partida') }}
+            </span>
+          </RouterLink>
+        </div>
+        <div
+          class="tarjeta-slide flex shrink-0"
+        >
+          <RouterLink
+            to="/historial/nueva"
+            class="group relative flex h-full min-h-40 w-full cursor-pointer items-end overflow-hidden rounded-caja border border-borde bg-superficie text-left shadow-sm transition hover:border-acento hover:shadow-md active:scale-[0.98]"
+          >
+            <img
+              :src="imgRegistrar"
+              alt=""
+              class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
+            />
+            <span class="velo-boton absolute inset-0"></span>
+            <span class="relative z-10 p-3 font-titulo text-xl font-bold leading-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] sm:p-4 sm:text-2xl">
+              {{ $t('＋ Registrar partida jugada') }}
             </span>
           </RouterLink>
         </div>
