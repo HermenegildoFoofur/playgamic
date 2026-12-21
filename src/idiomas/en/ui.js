@@ -257,5 +257,6 @@ export default { idioma: 'en', mensajes: {
   'Dibujo de la sesión': 'Session drawing',
   'TOP de puntos': 'TOP points',
   'Personas con más puntos conseguidos.': 'People with the most points earned.',
+  'Ve tus datos en tu servidor': 'View your data on your server',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

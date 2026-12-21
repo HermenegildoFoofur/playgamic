@@ -96,11 +96,18 @@ async function borrar(tambienAlmacen) {
           </p>
 
           <template v-if="rs.almacenes[ambito]?.token">
-            <div class="mt-2 flex flex-wrap gap-3">
+            <div class="mt-2 flex flex-wrap items-center gap-3">
               <button type="button" class="boton-suave px-3 py-1.5 text-xs" :disabled="probando[ambito]" @click="probar(ambito)">
                 {{ probando[ambito] ? $t('Probando…') : $t('Probar') }}
               </button>
               <button type="button" class="boton-peligro px-3 py-1.5 text-xs" @click="quitar(ambito)">{{ $t('Desconectar') }}</button>
+              <a
+                v-if="ambito === 'usuario' && rs.almacenes.usuario?.href"
+                :href="rs.almacenes.usuario.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="boton-suave px-3 py-1.5 text-xs"
+              >{{ $t('Ve tus datos en tu servidor') }}</a>
             </div>
             <p v-if="prueba[ambito]" class="ayuda mt-1">{{ prueba[ambito] }}</p>
           </template>
