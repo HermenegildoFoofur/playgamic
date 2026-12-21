@@ -241,5 +241,7 @@ export default { idioma: 'en', mensajes: {
   'Juega 10 veces al mismo juego.': 'Play the same game 10 times.',
   'En equipo': 'Team player',
   'Gana una partida cooperativa.': 'Win a cooperative game.',
+  'Vista previa del fondo': 'Background preview',
+  'Así se verá tu sesión con el fondo y dibujo elegidos.': 'This is how your session will look with the selected background and artwork.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

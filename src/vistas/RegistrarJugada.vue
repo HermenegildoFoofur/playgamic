@@ -593,39 +593,44 @@ onMounted(cargar)
         </div>
       </div>
 
-      <div>
-        <p class="etiqueta">{{ $t('Fondo de la partida') }}</p>
-        <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
-          <button
-            v-for="f in FONDOS_PERFIL"
-            :key="f.id"
-            type="button"
-            class="muestra-fondo h-10 rounded-xl border-2 transition"
-            :class="[claseFondoPerfil(f.id), form.fondo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-            :aria-label="f.nombre === 'Sin fondo' ? $t('Sin fondo') : $t('crear.ariaFondo', { nombre: $t(f.nombre) })"
-            :title="$t(f.nombre)"
-            :aria-pressed="form.fondo === f.id"
-            @click="form.fondo = f.id"
-          ></button>
+      <div class="caja tarjeta-partida" :class="[claseFondoPerfil(form.fondo), claseDibujoPartida(form.fondoDibujo)]">
+        <p class="font-titulo text-lg font-bold text-texto">{{ form.titulo || $t('Vista previa del fondo') }}</p>
+        <p class="mt-0.5 text-sm text-tenue">
+          {{ form.lugar || $t('Así se verá tu sesión con el fondo y dibujo elegidos.') }}
+        </p>
+        <div class="mt-3">
+          <p class="etiqueta">{{ $t('Fondo de la partida') }}</p>
+          <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
+            <button
+              v-for="f in FONDOS_PERFIL"
+              :key="f.id"
+              type="button"
+              class="muestra-fondo h-10 rounded-xl border-2 transition"
+              :class="[claseFondoPerfil(f.id), form.fondo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+              :aria-label="f.nombre === 'Sin fondo' ? $t('Sin fondo') : $t('crear.ariaFondo', { nombre: $t(f.nombre) })"
+              :title="$t(f.nombre)"
+              :aria-pressed="form.fondo === f.id"
+              @click="form.fondo = f.id"
+            ></button>
+          </div>
         </div>
-      </div>
-
-      <div>
-        <p class="etiqueta">{{ $t('Dibujo de la partida') }}</p>
-        <div class="grid grid-cols-4 gap-2">
-          <button
-            v-for="d in DIBUJOS_PARTIDA"
-            :key="d.id"
-            type="button"
-            class="tarjeta-partida muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
-            :class="[claseDibujoPartida(d.id), form.fondoDibujo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
-            :aria-label="d.id === 'ninguno' ? $t('Sin dibujo') : $t('crear.ariaDibujo', { nombre: $t(d.nombre) })"
-            :title="$t(d.nombre)"
-            :aria-pressed="form.fondoDibujo === d.id"
-            @click="form.fondoDibujo = d.id"
-          >
-            <span class="relative z-10 text-xs font-semibold text-texto">{{ $t(d.nombre) }}</span>
-          </button>
+        <div class="mt-3">
+          <p class="etiqueta">{{ $t('Dibujo de la partida') }}</p>
+          <div class="grid grid-cols-4 gap-2">
+            <button
+              v-for="d in DIBUJOS_PARTIDA"
+              :key="d.id"
+              type="button"
+              class="tarjeta-partida muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 transition"
+              :class="[claseDibujoPartida(d.id), form.fondoDibujo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+              :aria-label="d.id === 'ninguno' ? $t('Sin dibujo') : $t('crear.ariaDibujo', { nombre: $t(d.nombre) })"
+              :title="$t(d.nombre)"
+              :aria-pressed="form.fondoDibujo === d.id"
+              @click="form.fondoDibujo = d.id"
+            >
+              <span class="relative z-10 text-xs font-semibold text-texto">{{ $t(d.nombre) }}</span>
+            </button>
+          </div>
         </div>
       </div>
 
