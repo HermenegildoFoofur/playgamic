@@ -104,7 +104,6 @@ onMounted(async () => {
 
       <section class="pila">
         <h2 class="text-lg font-bold">{{ $t('Todos los logros') }}</h2>
-        <p class="ayuda">{{ $t('Cada tarjeta explica el logro, tu progreso actual y quién lo ha conseguido.') }}</p>
         <div class="rejilla grid items-stretch gap-3 sm:grid-cols-2">
           <article
             v-for="l in catalogo"
