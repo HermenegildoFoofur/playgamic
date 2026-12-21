@@ -786,7 +786,7 @@ onBeforeUnmount(() => {
         {{ $t('El orden es tu prioridad: con ↑ ↓ subes o bajas un juego, y al crear una partida salen en este orden. La estrella lo pone también en "quiero jugar" (puedes tenerlo en las dos listas).') }}
       </p>
       <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
-      <div v-else class="mt-3 flex flex-wrap gap-2">
+      <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="(j, idx) in tengoOrdenado" :key="j.id" class="pastilla">
           {{ j.nombre }}
           <button
@@ -832,7 +832,7 @@ onBeforeUnmount(() => {
       <p v-if="!juegos.quieroJugar.length" class="mt-2 text-sm text-tenue">
         {{ $t('Todavía no has añadido ninguno.') }}
       </p>
-      <div v-else class="mt-3 flex flex-wrap gap-2">
+      <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="(j, idx) in quieroOrdenado" :key="j.id" class="pastilla">
           {{ j.nombre }}
           <button
@@ -865,7 +865,7 @@ onBeforeUnmount(() => {
         {{ $t('Las partidas que ofrezcan alguno de estos juegos salen al final en la búsqueda, sin desaparecer.') }}
       </p>
       <p v-if="!juegos.noQuieroJugar.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
-      <div v-else class="mt-3 flex flex-wrap gap-2">
+      <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="j in juegos.noQuieroJugar" :key="j.id" class="pastilla pastilla-mal">
           {{ j.nombre }}
           <button

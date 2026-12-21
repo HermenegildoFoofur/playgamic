@@ -247,7 +247,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
       <article class="caja">
         <h2 class="text-lg font-bold">{{ $t('Juegos que tiene') }} ({{ listas.tengo.length }})</h2>
         <p v-if="!listas.tengo.length" class="ayuda">{{ $t('No ha publicado juegos que tenga.') }}</p>
-        <div v-else class="mt-3 flex flex-wrap gap-1.5">
+        <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
           <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla">{{ x.nombre }}</span>
         </div>
       </article>
@@ -255,14 +255,14 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
       <article class="caja">
         <h2 class="text-lg font-bold">{{ $t('Juegos a los que quiere jugar') }} ({{ listas.quieroJugar.length }})</h2>
         <p v-if="!listas.quieroJugar.length" class="ayuda">{{ $t('No ha publicado juegos a los que quiera jugar.') }}</p>
-        <div v-else class="mt-3 flex flex-wrap gap-1.5">
+        <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
           <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla">{{ x.nombre }}</span>
         </div>
       </article>
 
       <article v-if="listas.noQuieroJugar.length" class="caja">
         <h2 class="text-lg font-bold">{{ $t('Juegos que no quiere jugar') }} ({{ listas.noQuieroJugar.length }})</h2>
-        <div class="mt-3 flex flex-wrap gap-1.5">
+        <div class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
           <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal">{{ x.nombre }}</span>
         </div>
       </article>
