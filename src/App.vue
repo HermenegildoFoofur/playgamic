@@ -17,7 +17,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.34.7'
+const version = '0.34.8'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -188,21 +188,6 @@ onMounted(() => {
         </RouterLink>
 
         <div class="ml-auto flex items-center gap-2">
-          <button
-            v-if="listo"
-            type="button"
-            class="relative rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
-            :aria-label="$t('Avisos')"
-            aria-haspopup="true"
-            :aria-expanded="avisosAbiertos"
-            @click="alternarAvisos"
-          >
-            <i class="fa-solid fa-bell text-base" aria-hidden="true"></i>
-            <span
-              v-if="avisos.total"
-              class="aviso-badge"
-            >{{ avisos.total > 9 ? '9+' : avisos.total }}</span>
-          </button>
           <RouterLink
             v-if="listo"
             to="/comunidad"
@@ -232,6 +217,21 @@ onMounted(() => {
             @click="menuAbierto = !menuAbierto; avisosAbiertos = false"
           >
             <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
+          </button>
+          <button
+            v-if="listo"
+            type="button"
+            class="relative rounded-full border border-acento/50 bg-acento/15 p-2 text-acento shadow-sm hover:border-acento hover:bg-acento/25"
+            :aria-label="$t('Avisos')"
+            aria-haspopup="true"
+            :aria-expanded="avisosAbiertos"
+            @click="alternarAvisos"
+          >
+            <i class="fa-solid fa-bell text-base" aria-hidden="true"></i>
+            <span
+              v-if="avisos.total"
+              class="aviso-badge"
+            >{{ avisos.total > 9 ? '9+' : avisos.total }}</span>
           </button>
         </div>
 
