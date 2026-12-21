@@ -17,7 +17,7 @@ import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.34.4'
+const version = '0.34.5'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -223,6 +223,16 @@ onMounted(() => {
           >
             <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
           </button>
+          <RouterLink
+            v-if="listo"
+            to="/perfil"
+            class="rounded-lg border border-borde bg-superficie-2 p-2 text-texto hover:border-acento"
+            :class="route.name === 'perfil' ? 'border-acento' : ''"
+            :aria-label="$t('Tu perfil')"
+            :title="$t('Tu perfil')"
+          >
+            <i class="fa-solid fa-user text-base" aria-hidden="true"></i>
+          </RouterLink>
         </div>
 
         <template v-if="avisosAbiertos">

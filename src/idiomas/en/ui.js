@@ -191,6 +191,7 @@ export default { idioma: 'en', mensajes: {
   '{n} ganadas': '{n} won',
   '{n} perdidas': '{n} lost',
   'Ver logros y progreso': 'See achievements and progress',
+  'Tu perfil': 'Your profile',
   'Logros': 'Achievements',
   'Logros de Playgamic': 'Playgamic achievements',
   'Gana partidas, registra sesiones y crea partidas para desbloquear insignias. Cada logro vale 10 puntos y aparece aquí con lo que te falta para conseguirlo.': 'Win games, record sessions and create games to unlock badges. Each achievement is worth 10 points and appears here with what you need to achieve it.',
