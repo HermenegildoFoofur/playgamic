@@ -1,122 +1,538 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b2e2a"/>
-      <stop offset="0.55" stop-color="#0f766e"/>
-      <stop offset="1" stop-color="#0e7490"/>
+<svg
+   viewBox="0 0 640 420"
+   preserveAspectRatio="xMidYMid slice"
+   version="1.1"
+   id="svg50"
+   sodipodi:docname="registrar-jugada.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="1.0518213"
+     inkscape:cx="38.980004"
+     inkscape:cy="234.35539"
+     inkscape:window-width="1366"
+     inkscape:window-height="715"
+     inkscape:window-x="1272"
+     inkscape:window-y="179"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g48" />
+  <defs
+     id="defs15">
+    <linearGradient
+       id="bg"
+       x1="0"
+       y1="0"
+       x2="1"
+       y2="1">
+      <stop
+         offset="0"
+         stop-color="#0b2e2a"
+         id="stop1" />
+      <stop
+         offset="0.55"
+         stop-color="#0f766e"
+         id="stop2" />
+      <stop
+         offset="1"
+         stop-color="#0e7490"
+         id="stop3" />
     </linearGradient>
-    <radialGradient id="glowA" cx="16%" cy="10%" r="55%">
-      <stop offset="0" stop-color="#fde68a" stop-opacity="0.75"/>
-      <stop offset="1" stop-color="#fde68a" stop-opacity="0"/>
+    <radialGradient
+       id="glowA"
+       cx="16%"
+       cy="10%"
+       r="55%">
+      <stop
+         offset="0"
+         stop-color="#fde68a"
+         stop-opacity="0.75"
+         id="stop4" />
+      <stop
+         offset="1"
+         stop-color="#fde68a"
+         stop-opacity="0"
+         id="stop5" />
     </radialGradient>
-    <radialGradient id="glowB" cx="88%" cy="88%" r="55%">
-      <stop offset="0" stop-color="#67e8f9" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#67e8f9" stop-opacity="0"/>
+    <radialGradient
+       id="glowB"
+       cx="88%"
+       cy="88%"
+       r="55%">
+      <stop
+         offset="0"
+         stop-color="#67e8f9"
+         stop-opacity="0.45"
+         id="stop6" />
+      <stop
+         offset="1"
+         stop-color="#67e8f9"
+         stop-opacity="0"
+         id="stop7" />
     </radialGradient>
-    <linearGradient id="papel" x1="0" y1="0" x2="0.7" y2="1">
-      <stop offset="0" stop-color="#fffbeb"/>
-      <stop offset="1" stop-color="#fde68a"/>
+    <linearGradient
+       id="papel"
+       x1="0"
+       y1="0"
+       x2="0.7"
+       y2="1">
+      <stop
+         offset="0"
+         stop-color="#fffbeb"
+         id="stop8" />
+      <stop
+         offset="1"
+         stop-color="#fde68a"
+         id="stop9" />
     </linearGradient>
-    <linearGradient id="dado" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#e2e8f0"/>
+    <linearGradient
+       id="dado"
+       x1="0"
+       y1="0"
+       x2="1"
+       y2="1">
+      <stop
+         offset="0"
+         stop-color="#ffffff"
+         id="stop10" />
+      <stop
+         offset="1"
+         stop-color="#e2e8f0"
+         id="stop11" />
     </linearGradient>
-    <linearGradient id="dadoNaranja" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fdba74"/>
-      <stop offset="1" stop-color="#f97316"/>
+    <linearGradient
+       id="dadoNaranja"
+       x1="0"
+       y1="0"
+       x2="1"
+       y2="1">
+      <stop
+         offset="0"
+         stop-color="#fdba74"
+         id="stop12" />
+      <stop
+         offset="1"
+         stop-color="#f97316"
+         id="stop13" />
     </linearGradient>
-    <linearGradient id="meeple" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fb7185"/>
-      <stop offset="1" stop-color="#be123c"/>
+    <linearGradient
+       id="meeple"
+       x1="-59.447456"
+       y1="-59.447456"
+       x2="59.447456"
+       y2="59.447456"
+       gradientTransform="scale(0.95882993,1.0429378)"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         offset="0"
+         stop-color="#fb7185"
+         id="stop14" />
+      <stop
+         offset="1"
+         stop-color="#be123c"
+         id="stop15" />
     </linearGradient>
-    <filter id="sombra" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#020617" flood-opacity="0.35"/>
-    </filter>
+    <linearGradient
+       id="tg3"
+       x1="17.748165"
+       y1="146.78374"
+       x2="125.50774"
+       y2="254.54332"
+       gradientTransform="matrix(1.2736588,0.25006552,-0.23354425,1.189511,-40.05474,-250.30904)"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         offset="0"
+         stop-color="#fbbf24"
+         id="stop5-0" />
+      <stop
+         offset="1"
+         stop-color="#fb923c"
+         id="stop6-9" />
+    </linearGradient>
   </defs>
-
-  <rect width="640" height="420" fill="url(#bg)"/>
-  <rect width="640" height="420" fill="url(#glowA)"/>
-  <rect width="640" height="420" fill="url(#glowB)"/>
-
+  <rect
+     width="640"
+     height="420"
+     fill="url(#bg)"
+     id="rect15" />
+  <rect
+     width="640"
+     height="420"
+     fill="url(#glowA)"
+     id="rect16" />
+  <rect
+     width="640"
+     height="420"
+     fill="url(#glowB)"
+     id="rect17" />
   <!-- destellos -->
-  <g fill="#fde68a" opacity="0.9">
-    <path d="M74 52 l7 17 17 7 -17 7 -7 17 -7 -17 -17 -7 17 -7z"/>
-    <path d="M560 72 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z" opacity="0.7"/>
-    <circle cx="142" cy="150" r="4" opacity="0.55"/>
-    <circle cx="520" cy="255" r="5" opacity="0.45"/>
+  <g
+     fill="#fde68a"
+     opacity="0.9"
+     id="g19">
+    <path
+       d="M74 52 l7 17 17 7 -17 7 -7 17 -7 -17 -17 -7 17 -7z"
+       id="path17" />
+    <path
+       d="M560 72 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"
+       opacity="0.7"
+       id="path18" />
+    <circle
+       cx="142"
+       cy="150"
+       r="4"
+       opacity="0.55"
+       id="circle18" />
+    <circle
+       cx="520"
+       cy="255"
+       r="5"
+       opacity="0.45"
+       id="circle19" />
   </g>
-
   <!-- libreta de historial -->
-  <g transform="translate(196 164) rotate(-6)" filter="url(#sombra)">
-    <rect x="-122" y="-122" width="300" height="280" rx="18" fill="url(#papel)"/>
-    <rect x="-122" y="-122" width="300" height="280" rx="18" fill="none" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="3"/>
-    <g fill="#0f766e" opacity="0.85">
-      <circle cx="38" cy="-84" r="14" fill="#14b8a6"/>
-      <path d="M31 -84 l5 6 10 -11" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="38" cy="-30" r="14" fill="#f59e0b"/>
-      <path d="M31 -30 l5 6 10 -11" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="38" cy="24" r="14" fill="#8b5cf6"/>
-      <path d="M31 24 l5 6 10 -11" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="38" cy="78" r="14" fill="#ef4444"/>
-      <path d="M31 78 l5 6 10 -11" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g
+     transform="translate(196 164) rotate(-6)"
+     filter="url(#sombra)"
+     id="g35">
+    <rect
+       x="-122"
+       y="-122"
+       width="300"
+       height="280"
+       rx="18"
+       fill="url(#papel)"
+       id="rect19" />
+    <rect
+       x="-122"
+       y="-122"
+       width="300"
+       height="280"
+       rx="18"
+       fill="none"
+       stroke="#f59e0b"
+       stroke-opacity="0.35"
+       stroke-width="3"
+       id="rect20" />
+    <g
+       fill="#0f766e"
+       opacity="0.85"
+       id="g23">
+      <circle
+         cx="38"
+         cy="-84"
+         r="14"
+         fill="#14b8a6"
+         id="circle20" />
+      <path
+         d="M31 -84 l5 6 10 -11"
+         fill="none"
+         stroke="#ffffff"
+         stroke-width="4"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         id="path20" />
+      <circle
+         cx="38"
+         cy="-30"
+         r="14"
+         fill="#f59e0b"
+         id="circle21" />
+      <path
+         d="M31 -30 l5 6 10 -11"
+         fill="none"
+         stroke="#ffffff"
+         stroke-width="4"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         id="path21" />
+      <circle
+         cx="38"
+         cy="24"
+         r="14"
+         fill="#8b5cf6"
+         id="circle22" />
+      <path
+         d="M31 24 l5 6 10 -11"
+         fill="none"
+         stroke="#ffffff"
+         stroke-width="4"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         id="path22" />
+      <circle
+         cx="38"
+         cy="78"
+         r="14"
+         fill="#ef4444"
+         id="circle23" />
+      <path
+         d="M31 78 l5 6 10 -11"
+         fill="none"
+         stroke="#ffffff"
+         stroke-width="4"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         id="path23" />
     </g>
-    <g fill="#0f172a" opacity="0.28">
-      <rect x="70" y="-95" width="96" height="12" rx="6"/>
-      <rect x="70" y="-62" width="56" height="9" rx="4.5" opacity="0.7"/>
-      <rect x="70" y="-41" width="112" height="12" rx="6"/>
-      <rect x="70" y="-8" width="48" height="9" rx="4.5" opacity="0.7"/>
-      <rect x="70" y="13" width="86" height="12" rx="6"/>
-      <rect x="70" y="46" width="60" height="9" rx="4.5" opacity="0.7"/>
-      <rect x="70" y="67" width="104" height="12" rx="6"/>
-      <rect x="70" y="100" width="44" height="9" rx="4.5" opacity="0.7"/>
+    <g
+       fill="#0f172a"
+       opacity="0.28"
+       id="g30">
+      <rect
+         x="70"
+         y="-95"
+         width="96"
+         height="12"
+         rx="6"
+         id="rect23" />
+      <rect
+         x="70"
+         y="-62"
+         width="56"
+         height="9"
+         rx="4.5"
+         opacity="0.7"
+         id="rect24" />
+      <rect
+         x="70"
+         y="-41"
+         width="112"
+         height="12"
+         rx="6"
+         id="rect25" />
+      <rect
+         x="70"
+         y="-8"
+         width="48"
+         height="9"
+         rx="4.5"
+         opacity="0.7"
+         id="rect26" />
+      <rect
+         x="70"
+         y="13"
+         width="86"
+         height="12"
+         rx="6"
+         id="rect27" />
+      <rect
+         x="70"
+         y="46"
+         width="60"
+         height="9"
+         rx="4.5"
+         opacity="0.7"
+         id="rect28" />
+      <rect
+         x="70"
+         y="67"
+         width="104"
+         height="12"
+         rx="6"
+         id="rect29" />
+      <rect
+         x="70"
+         y="100"
+         width="44"
+         height="9"
+         rx="4.5"
+         opacity="0.7"
+         id="rect30" />
     </g>
     <!-- anillas -->
-    <g stroke="#d97706" stroke-width="7" stroke-linecap="round">
-      <line x1="-128" y1="-86" x2="-114" y2="-86"/>
-      <line x1="-128" y1="-40" x2="-114" y2="-40"/>
-      <line x1="-128" y1="6" x2="-114" y2="6"/>
-      <line x1="-128" y1="52" x2="-114" y2="52"/>
-      <line x1="-128" y1="98" x2="-114" y2="98"/>
+    <g
+       stroke="#d97706"
+       stroke-width="7"
+       stroke-linecap="round"
+       id="g34">
+      <line
+         x1="-128"
+         y1="-86"
+         x2="-114"
+         y2="-86"
+         id="line30" />
+      <line
+         x1="-128"
+         y1="-40"
+         x2="-114"
+         y2="-40"
+         id="line31" />
+      <line
+         x1="-128"
+         y1="6"
+         x2="-114"
+         y2="6"
+         id="line32" />
+      <line
+         x1="-128"
+         y1="52"
+         x2="-114"
+         y2="52"
+         id="line33" />
+      <line
+         x1="-128"
+         y1="98"
+         x2="-114"
+         y2="98"
+         id="line34" />
     </g>
   </g>
-
   <!-- dado blanco arriba -->
-  <g transform="translate(488 82) rotate(14)" filter="url(#sombra)">
-    <rect x="-50" y="-50" width="100" height="100" rx="16" fill="url(#dado)"/>
-    <rect x="-50" y="-50" width="100" height="100" rx="16" fill="none" stroke="#94a3b8" stroke-opacity="0.5" stroke-width="2"/>
-    <g fill="#0f172a">
-      <circle cx="-25" cy="-25" r="8"/>
-      <circle cx="25" cy="-25" r="8"/>
-      <circle cx="0" cy="0" r="8"/>
-      <circle cx="-25" cy="25" r="8"/>
-      <circle cx="25" cy="25" r="8"/>
+  <g
+     transform="translate(488 82) rotate(14)"
+     filter="url(#sombra)"
+     id="g41">
+    <rect
+       x="-50"
+       y="-50"
+       width="100"
+       height="100"
+       rx="16"
+       fill="url(#dado)"
+       id="rect35" />
+    <rect
+       x="-50"
+       y="-50"
+       width="100"
+       height="100"
+       rx="16"
+       fill="none"
+       stroke="#94a3b8"
+       stroke-opacity="0.5"
+       stroke-width="2"
+       id="rect36" />
+    <g
+       fill="#0f172a"
+       id="g40">
+      <circle
+         cx="-25"
+         cy="-25"
+         r="8"
+         id="circle36" />
+      <circle
+         cx="25"
+         cy="-25"
+         r="8"
+         id="circle37" />
+      <circle
+         cx="0"
+         cy="0"
+         r="8"
+         id="circle38" />
+      <circle
+         cx="-25"
+         cy="25"
+         r="8"
+         id="circle39" />
+      <circle
+         cx="25"
+         cy="25"
+         r="8"
+         id="circle40" />
     </g>
   </g>
-
   <!-- dado naranja -->
-  <g transform="translate(508 246) rotate(-18)" filter="url(#sombra)">
-    <rect x="-38" y="-38" width="76" height="76" rx="13" fill="url(#dadoNaranja)"/>
-    <rect x="-38" y="-38" width="76" height="76" rx="13" fill="none" stroke="#c2410c" stroke-opacity="0.5" stroke-width="2"/>
-    <g fill="#7c2d12">
-      <circle cx="-17" cy="-17" r="6"/>
-      <circle cx="17" cy="-17" r="6"/>
-      <circle cx="0" cy="0" r="6"/>
-      <circle cx="-17" cy="17" r="6"/>
-      <circle cx="17" cy="17" r="6"/>
+  <g
+     transform="translate(508 246) rotate(-18)"
+     filter="url(#sombra)"
+     id="g47">
+    <rect
+       x="-38"
+       y="-38"
+       width="76"
+       height="76"
+       rx="13"
+       fill="url(#dadoNaranja)"
+       id="rect41" />
+    <rect
+       x="-38"
+       y="-38"
+       width="76"
+       height="76"
+       rx="13"
+       fill="none"
+       stroke="#c2410c"
+       stroke-opacity="0.5"
+       stroke-width="2"
+       id="rect42" />
+    <g
+       fill="#7c2d12"
+       id="g46">
+      <circle
+         cx="-17"
+         cy="-17"
+         r="6"
+         id="circle42" />
+      <circle
+         cx="17"
+         cy="-17"
+         r="6"
+         id="circle43" />
+      <circle
+         cx="0"
+         cy="0"
+         r="6"
+         id="circle44" />
+      <circle
+         cx="-17"
+         cy="17"
+         r="6"
+         id="circle45" />
+      <circle
+         cx="17"
+         cy="17"
+         r="6"
+         id="circle46" />
     </g>
   </g>
-
   <!-- meeple -->
-  <g transform="translate(132 316) rotate(-14)" filter="url(#sombra)">
-    <path d="M0 -62 C14 -62 25 -51 25 -37 C25 -29 21 -22 15 -18 C13 -16 12 -14 12 -12 C16 -12 25 -11 36 -9 C48 -7 57 -3 57 6 C57 15 49 19 39 17 C30 15 22 16 15 12 C14 16 14 20 16 25 C19 36 27 45 33 51 C38 56 36 62 29 62 L19 62 C15 62 13 60 12 55 L3 36 C1 33 -1 33 -3 36 L-12 55 C-13 60 -15 62 -19 62 L-29 62 C-36 62 -38 56 -33 51 C-27 45 -19 36 -16 25 C-14 20 -14 16 -15 12 C-22 16 -30 15 -39 17 C-49 19 -57 15 -57 6 C-57 -3 -48 -7 -36 -9 C-25 -11 -16 -12 -12 -12 C-12 -14 -13 -16 -15 -18 C-21 -22 -25 -29 -25 -37 C-25 -51 -14 -62 0 -62z" fill="url(#meeple)"/>
-    <path d="M-34 -9 C-23 -11 -15 -12 -12 -12 C-12 -14 -13 -16 -15 -18 C-21 -22 -25 -29 -25 -37 C-25 -51 -14 -62 0 -62 C4 -62 8 -61 11 -59 C1 -53 -7 -45 -10 -34 C-13 -26 -18 -20 -24 -16 C-29 -13 -33 -11 -34 -9z" fill="#fecdd3" opacity="0.35"/>
+  <g
+     transform="rotate(-14,1343.5855,-372.32248)"
+     filter="url(#sombra)"
+     id="g48">
+    <path
+       fill="#000000"
+       d="m 1.1228542,-60.498138 c -8.130665,-0.04733 -14.0030932,4.220996 -17.4117642,9.604631 -3.04848,4.814724 -4.33773,10.412453 -4.611419,15.32011 -9.24364,4.50404 -19.480944,9.03969 -27.729224,13.689552 -4.326577,2.439077 -8.100683,4.895855 -10.946265,7.543255 -2.845533,2.646764 -4.951055,5.6338918 -4.971607,9.1722548 -0.0088,1.5056697 0.718922,2.7370344 1.541736,3.6422501 0.824103,0.90522768 1.813758,1.61023858 2.941623,2.26968218 2.255444,1.31888782 5.10233,2.42380272 8.235308,3.38337202 4.654327,1.4262079 9.869978,2.4966241 14.407595,2.9678506 -4.56108,7.7550323 -10.612403,14.8672073 -15.920306,21.6846663 -6.134083,7.878991 -11.493244,15.438173 -11.542309,23.869942 -0.007,1.204542 -0.02572,2.144942 0.07539,3.090191 0.101333,0.945345 0.365961,2.126088 1.310219,3.066045 0.944624,0.940255 2.106162,1.198178 3.052939,1.306687 0.946807,0.108991 1.901112,0.102588 3.125206,0.109746 l 33.589165,0.195367 c 2.438297,0.01414 4.222873,0.172758 6.066382,-0.997612 1.843773,-1.169779 2.522881,-2.778421 3.845623,-5.179905 l 0.02684,-0.04814 0.0241,-0.04995 c 0,0 2.962573,-5.936385 6.490403,-11.823735 1.763774,-2.943355 3.677137,-5.873839 5.338533,-7.948662 0.83119,-1.037154 1.60810204,-1.858964 2.16672004,-2.32248 0.170743,-0.141085 0.247896,-0.167174 0.357895,-0.226743 0.108932,0.06086 0.18624,0.08756 0.355216,0.230883 0.55316896,0.469994 1.32049496,1.300827 2.13950696,2.347556 1.637189,2.093992 3.516336,5.046522 5.245732,8.010225 3.458818,5.92796 6.352412,11.898144 6.352412,11.898144 l 0.02346,0.04975 0.0264,0.04832 c 1.294736,2.416701 1.949105,4.023496 3.767093,5.217865 1.817376,1.194052 3.599747,1.059891 6.003718,1.073931 l 33.736989,0.196236 c 1.204543,0.006 2.144017,0.02534 3.085349,-0.07366 0.941025,-0.09901 2.109474,-0.35207 3.055066,-1.286807 0.944989,-0.93468 1.211968,-2.100089 1.321633,-3.039885 0.111168,-0.939462 0.103079,-1.879729 0.110081,-3.084306 C 65.857443,44.97671 60.586488,37.355714 54.544472,29.405596 49.316563,22.52713 43.348395,15.345051 38.87753,7.5371635 43.420344,7.1185037 48.648059,6.1093771 53.318656,4.7374033 c 3.143928,-0.9228166 6.003475,-1.994802 8.274102,-3.2870738 1.135463,-0.64626342 2.133291,-1.33970502 2.967232,-2.23527892 0.834273,-0.89558378 1.575896,-2.11843268 1.58464,-3.62410208 0.02052,-3.5383197 -2.050033,-6.5497635 -4.864594,-9.2294865 -2.814593,-2.680298 -6.559812,-5.180815 -10.857746,-7.67006 -8.193674,-4.745512 -18.377517,-9.400241 -27.568138,-14.01123 -0.216576,-4.90992 -1.440877,-10.522874 -4.432845,-15.372151 -3.345802,-5.423164 -9.1682298,-9.759206 -17.2988538,-9.806496 z"
+       id="path1-0-6-4"
+       style="font-variation-settings:normal;opacity:1;vector-effect:none;fill:url(#meeple);fill-opacity:1;stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;-inkscape-stroke:none;stop-color:#000000;stop-opacity:1" />
   </g>
-
   <!-- ficha decorativa -->
-  <g opacity="0.9">
-    <circle cx="448" cy="348" r="18" fill="#fbbf24"/>
-    <circle cx="448" cy="348" r="11" fill="none" stroke="#b45309" stroke-width="3" stroke-dasharray="5 5"/>
-    <circle cx="578" cy="154" r="12" fill="#a78bfa"/>
+  <g
+     opacity="0.9"
+     id="g50">
+    <circle
+       cx="448"
+       cy="348"
+       r="18"
+       fill="#fbbf24"
+       id="circle48" />
+    <circle
+       cx="448"
+       cy="348"
+       r="11"
+       fill="none"
+       stroke="#b45309"
+       stroke-width="3"
+       stroke-dasharray="5 5"
+       id="circle49" />
+    <circle
+       cx="578"
+       cy="154"
+       r="12"
+       fill="#a78bfa"
+       id="circle50" />
   </g>
 </svg>
