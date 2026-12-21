@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { configurado, rs } from '../rs.js'
 import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
-import { leerJugadaDe, borrarJugada, rutaHistorialDeJugador } from '../jugadas.js'
+import { leerJugadaDe, borrarJugada, rutaHistorialDeJugador, claveJugador } from '../jugadas.js'
 import { formatearFecha } from '../estado.js'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
@@ -32,6 +32,22 @@ const titulo = computed(() => {
 })
 const usuarios = computed(() => (jugada.value?.jugadores || []).filter((x) => x.tipo === 'usuario' && x.direccion))
 const externos = computed(() => (jugada.value?.jugadores || []).filter((x) => x.tipo === 'externo' && x.nombre))
+const rondas = computed(() => jugada.value?.rondas || [])
+const jugadoresPorClave = computed(() => {
+  const mapa = {}
+  for (const j of jugada.value?.jugadores || []) {
+    const k = claveJugador(j)
+    if (k) mapa[k] = j
+  }
+  return mapa
+})
+function jugadorDeClave(k) { return jugadoresPorClave.value[k] || null }
+function nombreDeClave(k) {
+  const j = jugadorDeClave(k)
+  if (!j) return k
+  if (j.tipo === 'usuario') return jugadorDe(j.direccion)?.nombre || j.direccion
+  return j.nombre
+}
 
 async function cargar() {
   cargando.value = true
@@ -89,6 +105,34 @@ watch(() => [ruta.params.host, ruta.params.usuario, ruta.params.id], cargar)
           <span v-for="(g, i) in jugada.juegos" :key="g.id + '-' + i" class="pastilla">{{ g.nombre }}</span>
         </div>
         <div v-if="jugada.notas" class="mt-3 whitespace-pre-line text-sm text-texto break-words">{{ jugada.notas }}</div>
+      </article>
+
+      <article v-if="rondas.length" class="caja">
+        <h2 class="text-lg font-bold">{{ $t('Partidas de la sesión') }}</h2>
+        <div v-for="(r, ri) in rondas" :key="r.id" class="mt-3 rounded-lg border border-borde bg-superficie-2 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="min-w-0 font-semibold text-texto break-words">
+              {{ $t('Partida') }} {{ ri + 1 }}<template v-if="r.juego?.nombre"> · {{ r.juego.nombre }}</template>
+            </h3>
+            <span v-if="r.cooperativo" class="pastilla">{{ $t('Cooperativo') }}</span>
+          </div>
+          <p v-if="r.cooperativo && r.resultadoCoop" class="mt-2 text-sm font-semibold" :class="r.resultadoCoop === 'ganan' ? 'text-exito' : 'text-peligro'">
+            {{ r.resultadoCoop === 'ganan' ? $t('Ganó todo el grupo') : $t('Perdió todo el grupo') }}
+          </p>
+          <ul class="mt-2 pila">
+            <li v-for="k in r.incluidos" :key="k" class="flex flex-wrap items-center gap-2 border-t border-borde pt-2">
+              <AvatarUsuario v-if="jugadorDeClave(k)?.tipo === 'usuario'" :direccion="jugadorDeClave(k).direccion" tamano="size-7" letra="text-xs" />
+              <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ nombreDeClave(k) }}</span>
+              <template v-if="!r.cooperativo">
+                <span v-if="r.resultados?.[k]?.gana === true" class="pastilla pastilla-bien">{{ $t('Ganó') }}</span>
+                <span v-else-if="r.resultados?.[k]?.gana === false" class="pastilla pastilla-mal">{{ $t('Perdió') }}</span>
+                <span v-else class="pastilla">{{ $t('Sin resultado') }}</span>
+              </template>
+              <span v-if="r.resultados?.[k]?.puntos" class="pastilla">{{ $t('Puntos') }}: {{ r.resultados[k].puntos }}</span>
+            </li>
+          </ul>
+          <p v-if="r.notas" class="mt-2 text-sm text-tenue break-words">{{ r.notas }}</p>
+        </div>
       </article>
 
       <article class="caja">

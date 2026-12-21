@@ -6,6 +6,7 @@ import { formatearFecha } from '../estado.js'
 import { cargarJugador, jugadorDe } from '../jugadores.js'
 import AvatarUsuario from './AvatarUsuario.vue'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
+import { claveJugador } from '../jugadas.js'
 
 const props = defineProps({
   j: { type: Object, required: true },
@@ -24,6 +25,27 @@ const titulo = computed(() => {
 
 const usuarios = computed(() => (props.j?.jugadores || []).filter((x) => x.tipo === 'usuario' && x.direccion))
 const externos = computed(() => (props.j?.jugadores || []).filter((x) => x.tipo === 'externo' && x.nombre))
+
+function nombreDeClave(k) {
+  const jug = (props.j?.jugadores || []).find((x) => claveJugador(x) === k)
+  if (!jug) return k
+  if (jug.tipo === 'usuario') return nombres[jug.direccion] || jug.direccion.split('@')[0]
+  return jug.nombre
+}
+
+const resumenRondas = computed(() => {
+  return (props.j?.rondas || []).map((r) => {
+    const juego = r.juego?.nombre || t('Partida')
+    if (r.cooperativo) {
+      const estado = r.resultadoCoop === 'ganan' ? t('Ganó todo el grupo') : r.resultadoCoop === 'pierden' ? t('Perdió todo el grupo') : t('Sin resultado')
+      return `${juego}: ${estado}`
+    }
+    const ganadores = (r.incluidos || [])
+      .filter((k) => r.resultados?.[k]?.gana === true)
+      .map(nombreDeClave)
+    return ganadores.length ? `${juego}: ${t('Ganó')} ${ganadores.join(', ')}` : `${juego}: ${t('Sin resultado')}`
+  })
+})
 
 async function cargar() {
   await Promise.all(usuarios.value.map(async (x) => {
@@ -64,6 +86,9 @@ watch(() => props.j?.id, cargar, { immediate: true })
       <span v-for="(g, i) in j.juegos" :key="g.id + '-' + i" class="pastilla">{{ g.nombre }}</span>
     </div>
     <div v-if="j.notas" class="mt-2 text-sm text-tenue break-words">{{ j.notas }}</div>
+    <ul v-if="resumenRondas.length" class="mt-2 space-y-0.5 text-xs text-tenue">
+      <li v-for="(linea, i) in resumenRondas" :key="i" class="break-words">{{ linea }}</li>
+    </ul>
     <div v-if="usuarios.length || externos.length" class="mt-auto pt-3">
       <p class="text-xs text-tenue">{{ $t('Jugadores') }}</p>
       <div class="mt-1.5 flex flex-wrap items-center gap-1.5">

@@ -9,7 +9,7 @@ import { leerJuegos } from '../publico.js'
 import { bgg, cargarCredencial, buscar as buscarBgg } from '../bgg.js'
 import { siguiendo, cargarSiguiendo } from '../siguiendo.js'
 import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
-import { guardarJugada, listarJugadasDe, rutaJugadaDeJugador } from '../jugadas.js'
+import { guardarJugada, listarJugadasDe, rutaJugadaDeJugador, claveJugador, nuevoIdRonda } from '../jugadas.js'
 import {
   FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil,
   DIBUJOS_PARTIDA, DIBUJO_PARTIDA_DEFECTO, claseDibujoPartida,
@@ -31,7 +31,7 @@ function hoyLocal() {
 
 const form = reactive({
   id: '', fecha: hoyLocal(), titulo: '', lugar: '', notas: '',
-  juegos: [], jugadores: [], partidaId: '', creada: '',
+  juegos: [], jugadores: [], rondas: [], partidaId: '', creada: '',
   fondo: FONDO_PERFIL_DEFECTO, fondoDibujo: DIBUJO_PARTIDA_DEFECTO,
 })
 const cargando = ref(true)
@@ -126,6 +126,67 @@ const errorJugador = ref('')
 const usuariosJugadores = computed(() => form.jugadores.filter((j) => j.tipo === 'usuario'))
 const externosJugadores = computed(() => form.jugadores.filter((j) => j.tipo === 'externo'))
 const seguidosDisponibles = computed(() => siguiendo.filter((s) => s.direccion && !form.jugadores.some((j) => j.tipo === 'usuario' && j.direccion === s.direccion)))
+const jugadoresSesion = computed(() => form.jugadores.map((j) => ({ ...j, clave: claveJugador(j) })).filter((j) => j.clave))
+
+function nombreSesion(j) {
+  if (j.tipo === 'usuario') return jugadorDe(j.direccion)?.nombre || j.direccion.split('@')[0]
+  return j.nombre
+}
+function juegoClave(j) {
+  return `${Number(j?.id) || 0}|${String(j?.nombre || '')}`
+}
+function claveJuegoRonda(r) {
+  return juegoClave(r?.juego || {})
+}
+function cambiarJuegoRonda(r, clave) {
+  const j = form.juegos.find((x) => juegoClave(x) === clave)
+  if (j) r.juego = { id: Number(j.id) || 0, nombre: j.nombre }
+}
+function resultadoDe(r, clave) {
+  if (!r.resultados[clave]) r.resultados[clave] = { gana: null, puntos: '' }
+  return r.resultados[clave]
+}
+function nuevaRonda() {
+  const juego = form.juegos[0] ? { id: Number(form.juegos[0].id) || 0, nombre: form.juegos[0].nombre } : { id: 0, nombre: '' }
+  const incluidos = jugadoresSesion.value.map((p) => p.clave)
+  const resultados = {}
+  for (const k of incluidos) resultados[k] = { gana: null, puntos: '' }
+  return { id: nuevoIdRonda(), juego, cooperativo: false, resultadoCoop: '', incluidos, resultados, notas: '' }
+}
+function anadirRonda() {
+  if (!form.juegos.length) return
+  form.rondas.push(nuevaRonda())
+}
+function quitarRonda(i) { form.rondas.splice(i, 1) }
+function incluidoEnRonda(r, clave) { return r.incluidos.includes(clave) }
+function alternarIncluido(r, clave) {
+  const i = r.incluidos.indexOf(clave)
+  if (i >= 0) r.incluidos.splice(i, 1)
+  else {
+    r.incluidos.push(clave)
+    resultadoDe(r, clave)
+  }
+}
+function marcarGana(r, clave, valor) {
+  const res = resultadoDe(r, clave)
+  res.gana = res.gana === valor ? null : valor
+}
+function elegirCoop(r, valor) {
+  r.resultadoCoop = r.resultadoCoop === valor ? '' : valor
+}
+function sincronizarRondasConJugador(jugador, agregar) {
+  const k = claveJugador(jugador)
+  if (!k) return
+  for (const r of form.rondas) {
+    if (agregar) {
+      if (!r.incluidos.includes(k)) r.incluidos.push(k)
+      resultadoDe(r, k)
+    } else {
+      r.incluidos = r.incluidos.filter((x) => x !== k)
+      delete r.resultados[k]
+    }
+  }
+}
 
 function direccionValida(d) {
   return /^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(String(d || '').toLowerCase())
@@ -135,7 +196,9 @@ function anadirUsuario(direccion) {
   const d = String(direccion || '').trim().toLowerCase()
   if (!direccionValida(d)) { errorJugador.value = t('Escribe una dirección completa usuario@servidor.'); return }
   if (!form.jugadores.some((j) => j.tipo === 'usuario' && j.direccion === d)) {
-    form.jugadores.push({ tipo: 'usuario', direccion: d })
+    const nuevoJugador = { tipo: 'usuario', direccion: d }
+    form.jugadores.push(nuevoJugador)
+    sincronizarRondasConJugador(nuevoJugador, true)
     cargarJugador(d).catch(() => {})
   }
   usuarioNuevo.value = ''
@@ -146,11 +209,16 @@ function anadirExterno() {
   if (!nombre) return
   errorJugador.value = ''
   if (!form.jugadores.some((j) => j.tipo === 'externo' && j.nombre.toLowerCase() === nombre.toLowerCase())) {
-    form.jugadores.push({ tipo: 'externo', nombre })
+    const nuevoJugador = { tipo: 'externo', nombre }
+    form.jugadores.push(nuevoJugador)
+    sincronizarRondasConJugador(nuevoJugador, true)
   }
   externoNuevo.value = ''
 }
-function quitarJugador(i) { form.jugadores.splice(i, 1) }
+function quitarJugador(i) {
+  const [quitado] = form.jugadores.splice(i, 1)
+  if (quitado) sincronizarRondasConJugador(quitado, false)
+}
 
 function aplicarJugadaExistente(existente) {
   form.id = existente.id
@@ -160,6 +228,12 @@ function aplicarJugadaExistente(existente) {
   form.notas = existente.notas || ''
   form.juegos = (existente.juegos || []).map((j) => ({ ...j }))
   form.jugadores = (existente.jugadores || []).map((j) => ({ ...j }))
+  form.rondas = (existente.rondas || []).map((r) => ({
+    ...r,
+    juego: { ...(r.juego || {}) },
+    incluidos: [...(r.incluidos || [])],
+    resultados: Object.fromEntries(Object.entries(r.resultados || {}).map(([k, v]) => [k, { ...v }])),
+  }))
   form.partidaId = existente.partidaId || form.partidaId
   form.creada = existente.creada || ''
   form.fondo = existente.fondo || FONDO_PERFIL_DEFECTO
@@ -233,6 +307,15 @@ async function guardar() {
       titulo: form.titulo.trim(),
       notas: form.notas.trim(),
       juegos: form.juegos.map((j) => ({ id: Number(j.id) || 0, nombre: j.nombre })),
+      rondas: form.rondas.map((r) => ({
+        id: r.id,
+        juego: { id: Number(r.juego?.id) || 0, nombre: r.juego?.nombre || '' },
+        cooperativo: Boolean(r.cooperativo),
+        resultadoCoop: r.resultadoCoop || '',
+        incluidos: [...r.incluidos],
+        resultados: Object.fromEntries(Object.entries(r.resultados || {}).map(([k, v]) => [k, { gana: v.gana, puntos: String(v.puntos || '') }])),
+        notas: String(r.notas || ''),
+      })),
       jugadores: form.jugadores.map((j) => (j.tipo === 'usuario'
         ? { tipo: 'usuario', direccion: j.direccion }
         : { tipo: 'externo', nombre: j.nombre })),
@@ -412,6 +495,101 @@ onMounted(cargar)
             </span>
           </div>
           <p v-if="errorJugador" class="mt-2 text-sm text-peligro">{{ errorJugador }}</p>
+        </div>
+      </div>
+
+      <div class="pila">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="etiqueta">{{ $t('Partidas de la sesión') }}</span>
+          <button type="button" class="boton-suave px-3 py-1.5 text-xs" :disabled="!form.juegos.length" @click="anadirRonda">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ $t('Añadir partida') }}
+          </button>
+        </div>
+        <p class="ayuda">{{ $t('Registra cada partida jugada: juego, quién jugó, quién ganó o perdió y la puntuación.') }}</p>
+        <p v-if="!form.juegos.length" class="ayuda">{{ $t('Añade primero algún juego arriba.') }}</p>
+        <p v-else-if="!form.rondas.length" class="ayuda">{{ $t('Todavía no has añadido ninguna partida a la sesión.') }}</p>
+        <div v-for="(r, ri) in form.rondas" :key="r.id" class="rounded-lg border border-borde bg-superficie-2 p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-texto">{{ $t('Partida') }} {{ ri + 1 }}</span>
+            <button type="button" class="boton-peligro px-2.5 py-1 text-xs" @click="quitarRonda(ri)">{{ $t('Quitar') }}</button>
+          </div>
+          <div class="mt-2 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="etiqueta" :for="'j-ronda-juego-' + r.id">{{ $t('Juego') }}</label>
+              <select
+                :id="'j-ronda-juego-' + r.id"
+                class="campo"
+                :value="claveJuegoRonda(r)"
+                @change="cambiarJuegoRonda(r, $event.target.value)"
+              >
+                <option v-if="!form.juegos.some((j) => juegoClave(j) === claveJuegoRonda(r))" :value="claveJuegoRonda(r)">{{ r.juego?.nombre || $t('Sin juego') }}</option>
+                <option v-for="j in form.juegos" :key="juegoClave(j)" :value="juegoClave(j)">{{ j.nombre }}</option>
+              </select>
+            </div>
+            <label class="mt-6 flex items-center gap-2 text-sm text-texto">
+              <input v-model="r.cooperativo" type="checkbox" class="accent-[var(--tono-acento)]" />
+              {{ $t('Juego cooperativo') }}
+            </label>
+          </div>
+          <div v-if="r.cooperativo" class="mt-3">
+            <p class="ayuda">{{ $t('En cooperativo gana o pierde todo el grupo:') }}</p>
+            <div class="mt-1 flex flex-wrap gap-2">
+              <button type="button" class="boton-suave px-3 py-1 text-xs" :class="{ 'boton-activo': r.resultadoCoop === 'ganan' }" @click="elegirCoop(r, 'ganan')">{{ $t('Ganáis todos') }}</button>
+              <button type="button" class="boton-suave px-3 py-1 text-xs" :class="{ 'boton-activo': r.resultadoCoop === 'pierden' }" @click="elegirCoop(r, 'pierden')">{{ $t('Perdéis todos') }}</button>
+            </div>
+          </div>
+          <div class="mt-3">
+            <p class="ayuda">{{ $t('Jugadores en esta partida:') }}</p>
+            <div class="mt-1 flex flex-wrap gap-2">
+              <button
+                v-for="p in jugadoresSesion"
+                :key="p.clave"
+                type="button"
+                class="boton-suave px-2.5 py-1 text-xs"
+                :class="{ 'boton-activo': incluidoEnRonda(r, p.clave) }"
+                :aria-pressed="incluidoEnRonda(r, p.clave)"
+                @click="alternarIncluido(r, p.clave)"
+              >
+                <i :class="incluidoEnRonda(r, p.clave) ? 'fa-solid fa-check' : 'fa-solid fa-plus'" aria-hidden="true"></i>
+                {{ nombreSesion(p) }}
+              </button>
+            </div>
+            <p v-if="!r.incluidos.length" class="ayuda mt-1">{{ $t('Elige al menos una persona para esta partida.') }}</p>
+          </div>
+          <div v-if="r.incluidos.length" class="mt-3 pila">
+            <div
+              v-for="p in jugadoresSesion.filter((x) => r.incluidos.includes(x.clave))"
+              :key="'res-' + p.clave"
+              class="flex flex-wrap items-center gap-2 border-t border-borde pt-2"
+            >
+              <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ nombreSesion(p) }}</span>
+              <template v-if="!r.cooperativo">
+                <button
+                  type="button"
+                  class="boton-suave px-2.5 py-1 text-xs"
+                  :class="{ 'boton-activo': resultadoDe(r, p.clave).gana === true }"
+                  @click="marcarGana(r, p.clave, true)"
+                >{{ $t('Gana') }}</button>
+                <button
+                  type="button"
+                  class="boton-suave px-2.5 py-1 text-xs"
+                  :class="{ 'boton-activo': resultadoDe(r, p.clave).gana === false }"
+                  @click="marcarGana(r, p.clave, false)"
+                >{{ $t('Pierde') }}</button>
+              </template>
+              <input
+                v-model="resultadoDe(r, p.clave).puntos"
+                class="campo w-32 sm:w-40"
+                type="text"
+                :aria-label="$t('Puntuación de {nombre}', { nombre: nombreSesion(p) })"
+                :placeholder="$t('Puntuación')"
+              />
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="ayuda" :for="'j-ronda-notas-' + r.id">{{ $t('Notas de esta partida') }}</label>
+            <input :id="'j-ronda-notas-' + r.id" v-model="r.notas" class="campo" type="text" :placeholder="$t('Opcional')" />
+          </div>
         </div>
       </div>
 

@@ -14,6 +14,17 @@ export function nuevoIdJugada() {
   return `j-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
+export function claveJugador(j) {
+  if (!j) return ''
+  if (j.tipo === 'usuario' && j.direccion) return `u:${String(j.direccion).trim().toLowerCase()}`
+  if (j.tipo === 'externo' && j.nombre) return `e:${String(j.nombre).trim().toLowerCase()}`
+  return ''
+}
+
+export function nuevoIdRonda() {
+  return `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+}
+
 export function normalizarJugada(doc, autor = '') {
   const juegos = Array.isArray(doc?.juegos)
     ? doc.juegos.filter((j) => j && typeof j.nombre === 'string' && j.nombre.trim()).map((j) => ({
@@ -38,6 +49,39 @@ export function normalizarJugada(doc, autor = '') {
         return null
       }).filter(Boolean)
     : []
+  const claves = new Set(jugadores.map((j) => claveJugador(j)).filter(Boolean))
+  const rondas = Array.isArray(doc?.rondas)
+    ? doc.rondas.map((r, i) => {
+        const juegoDoc = r && typeof r.juego === 'object' ? r.juego : {}
+        const juego = {
+          id: Number.isFinite(Number(juegoDoc.id)) ? Number(juegoDoc.id) : 0,
+          nombre: String(juegoDoc.nombre || r?.juegoNombre || '').trim(),
+        }
+        const incluidos = Array.isArray(r?.incluidos)
+          ? r.incluidos.map(String).filter((k) => claves.has(k))
+          : [...claves]
+        const resultados = {}
+        if (r && r.resultados && typeof r.resultados === 'object') {
+          for (const [k, v] of Object.entries(r.resultados)) {
+            if (!claves.has(k)) continue
+            resultados[k] = {
+              gana: typeof v?.gana === 'boolean' ? v.gana : null,
+              puntos: String(v?.puntos ?? ''),
+            }
+          }
+        }
+        for (const k of incluidos) if (!resultados[k]) resultados[k] = { gana: null, puntos: '' }
+        return {
+          id: String(r?.id || nuevoIdRonda()),
+          juego,
+          cooperativo: Boolean(r?.cooperativo),
+          resultadoCoop: ['ganan', 'pierden'].includes(r?.resultadoCoop) ? r.resultadoCoop : '',
+          incluidos,
+          resultados,
+          notas: String(r?.notas || ''),
+        }
+      })
+    : []
   return {
     v: 1,
     id: String(doc?.id || ''),
@@ -47,6 +91,7 @@ export function normalizarJugada(doc, autor = '') {
     titulo: String(doc?.titulo || ''),
     juegos,
     jugadores,
+    rondas,
     partidaId: String(doc?.partidaId || ''),
     notas: String(doc?.notas || ''),
     fondo: esFondoPerfilValido(doc?.fondo) ? String(doc.fondo) : FONDO_PERFIL_DEFECTO,
