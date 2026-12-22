@@ -272,6 +272,7 @@ export default { idioma: 'en', mensajes: {
   'Así te ven las demás personas': 'This is how others see you',
   'Mi perfil en Playgamic': 'My profile on Playgamic',
   'Perfil de {nombre} en Playgamic': 'Profile of {nombre} on Playgamic',
-  'Mira el perfil de jugador de {nombre} en Playgamic': 'View the player profile of {nombre} on Playgamic',
+  'Mira el perfil de {nombre} en Playgamic': 'View {nombre} on Playgamic',
+  'Mira mi perfil en Playgamic': 'Check out my profile on Playgamic',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

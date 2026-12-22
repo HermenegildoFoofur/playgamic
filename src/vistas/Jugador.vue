@@ -151,7 +151,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
           <BotonCompartir
             :ruta="rutaPerfil(direccion)"
             :titulo="esYo ? $t('Mi perfil en Playgamic') : $t('Perfil de {nombre} en Playgamic', { nombre: j.nombre || direccion })"
-            :texto="esYo ? $t('Mira mi perfil de jugador en Playgamic') : $t('Mira el perfil de jugador de {nombre} en Playgamic', { nombre: j.nombre || direccion })"
+            :texto="esYo ? $t('Mira mi perfil en Playgamic') : $t('Mira el perfil de {nombre} en Playgamic', { nombre: j.nombre || direccion })"
           />
         </div>
       </div>
