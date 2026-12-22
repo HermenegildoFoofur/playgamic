@@ -22,44 +22,16 @@ export function tokenConfigurado() {
   return Boolean(bgg.token)
 }
 
-// Saca el token venga como venga: {"token": "..."}, {"access_token": "..."},
-// "Bearer ...", un texto pelado o cualquier JSON con una clave tipo *key*,
-// *token*, *bgg*... (incluido bgg_key / apiKey / bgg: {key: ...}).
+// La credencial es un JSON con una única propiedad: { "token": "..." }.
 function extraerToken(texto) {
-  const bruto = String(texto ?? '').replace(/^\uFEFF/, '').trim()
-  if (!bruto) return ''
-  let valor = bruto
-  if (/^[\[{"]/.test(bruto)) {
-    try { valor = JSON.parse(bruto) } catch (e) { valor = bruto }
-  }
-  const limpio = (v) => {
-    if (typeof v !== 'string') return ''
-    const s = v.trim().replace(/^Bearer\s+/i, '').trim()
-    return /^[A-Za-z0-9._~+/=-]{8,}$/.test(s) ? s : ''
-  }
-  const buscarEn = (obj, fondo = 0) => {
-    if (typeof obj === 'string') return limpio(obj)
-    if (Array.isArray(obj)) {
-      for (const x of obj) { const s = buscarEn(x, fondo + 1); if (s) return s }
-      return ''
-    }
-    if (!obj || typeof obj !== 'object' || fondo > 3) return ''
-    const entradas = Object.entries(obj)
-    // Primero las claves habituales, sin distinguir mayúsculas ni guiones.
-    const norm = (k) => k.toLowerCase().replace(/[^a-z0-9]/g, '')
-    const preferidas = new Set(['token', 'accesstoken', 'bggtoken', 'apikey', 'bggkey', 'key', 'apitoken', 'bggapikey', 'authorization'])
-    for (const [k, v] of entradas) {
-      if (preferidas.has(norm(k))) { const s = buscarEn(v, fondo + 1); if (s) return s }
-    }
-    for (const [k, v] of entradas) {
-      if (/token|key|cred|secret|auth|bgg/i.test(k)) { const s = buscarEn(v, fondo + 1); if (s) return s }
-    }
-    for (const [, v] of entradas) {
-      if (v && typeof v === 'object') { const s = buscarEn(v, fondo + 1); if (s) return s }
-    }
+  if (!texto) return ''
+  try {
+    const doc = JSON.parse(String(texto).replace(/^\uFEFF/, '').trim())
+    const token = typeof doc?.token === 'string' ? doc.token.trim() : ''
+    return token.replace(/^Bearer\s+/i, '').trim()
+  } catch (e) {
     return ''
   }
-  return buscarEn(valor)
 }
 
 const RUTA_BGG = '/playgamic/bgg.json'
