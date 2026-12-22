@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { rs, leerTexto, escribirJson, listar } from './rs.js'
+import { rs, leerTexto } from './rs.js'
 import { t } from './i18n.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
@@ -62,37 +62,13 @@ function extraerToken(texto) {
   return buscarEn(valor)
 }
 
-const RUTAS_BGG = ['playgamic/bgg.json', 'bgg.json', 'public/playgamic/bgg.json']
+const RUTA_BGG = '/playgamic/bgg.json'
 let pidiendoCredencial = null
 
 async function buscarTokenEnAlmacen() {
-  // 1. Rutas habituales (la de la app, la raíz del almacén y la pública).
-  for (const ruta of RUTAS_BGG) {
-    try {
-      const t = await leerTexto('servidor', ruta)
-      const token = extraerToken(t)
-      if (token) return { token, ruta }
-    } catch (e) { /* siguiente ruta */ }
-  }
-
-  // 2. Cualquier documento de playgamic/ (o de la raíz del almacén) que
-  //    parezca la credencial, por si se subió con otro nombre desde el panel.
-  const mirar = (items) => Object.keys(items || {}).filter((n) => /bgg|token|credencial|api/i.test(n))
-  const carpetas = ['playgamic', '']
-  for (const carpeta of carpetas) {
-    try {
-      const items = await listar('servidor', carpeta)
-      for (const nombre of mirar(items)) {
-        const ruta = carpeta ? `${carpeta}/${nombre}` : nombre
-        try {
-          const t = await leerTexto('servidor', ruta)
-          const token = extraerToken(t)
-          if (token) return { token, ruta }
-        } catch (e) { /* siguiente documento */ }
-      }
-    } catch (e) { /* carpeta ilegible o vacía */ }
-  }
-  return { token: '', ruta: '' }
+  const t = await leerTexto('servidor', RUTA_BGG)
+  const token = extraerToken(t)
+  return { token, ruta: token ? RUTA_BGG : '' }
 }
 
 export async function cargarCredencial() {

@@ -706,7 +706,7 @@ onBeforeUnmount(() => {
         {{ $t('Cargando credencial de BGG…') }}
       </p>
       <p v-else-if="!bgg.token" class="mt-3 text-sm text-tenue">
-        {{ $t('Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu colección.') }}
+        {{ bgg.error || $t('Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu colección.') }}
       </p>
 
       <template v-else>
