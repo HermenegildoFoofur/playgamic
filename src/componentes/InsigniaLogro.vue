@@ -49,7 +49,7 @@ const src = computed(() => iconos[props.id] || '')
     :src="src"
     :alt="nombre || id"
     :title="nombre || id"
-    class="shrink-0 object-contain transition"
+    class="insignia-logro shrink-0 object-contain transition"
     :class="[tamano, { 'opacity-45 grayscale': !conseguido }]"
   />
 </template>

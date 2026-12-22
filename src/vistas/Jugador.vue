@@ -7,6 +7,7 @@ import { rs } from '../rs.js'
 import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSiguiendo, leerSeguidores } from '../siguiendo.js'
 import { configurado } from '../rs.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+import BotonCompartir from '../componentes/BotonCompartir.vue'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
 import HistorialJugadas from '../componentes/HistorialJugadas.vue'
 import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
@@ -138,6 +139,22 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
     </template>
 
     <template v-else-if="j && j.existe">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="pastilla">{{ $t('Vista pública') }}</span>
+          <span v-if="esYo" class="pastilla pastilla-bien">{{ $t('Tu perfil público') }}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <RouterLink v-if="esYo" to="/perfil" class="boton-suave px-3 py-1.5 text-xs">
+            {{ $t('Editar mi perfil') }}
+          </RouterLink>
+          <BotonCompartir
+            :ruta="rutaPerfil(direccion)"
+            :titulo="esYo ? $t('Mi perfil en Playgamic') : $t('Perfil de {nombre} en Playgamic', { nombre: j.nombre || direccion })"
+            :texto="esYo ? $t('Mira mi perfil de jugador en Playgamic') : $t('Mira el perfil de jugador de {nombre} en Playgamic', { nombre: j.nombre || direccion })"
+          />
+        </div>
+      </div>
       <article
         class="caja tarjeta-perfil overflow-hidden"
         :class="[claseFondoPerfil(j.fondoPerfil), claseDibujoPerfil(j.fondoImagen)]"
@@ -153,6 +170,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             />
             <div class="min-w-0 pb-1">
               <h1 class="text-xl font-bold break-words">{{ j.nombre }}</h1>
+              <p v-if="esYo" class="mt-0.5 text-xs text-tenue">{{ $t('Así te ven las demás personas') }}</p>
               <p v-if="j.ciudad" class="text-sm text-tenue">{{ j.ciudad }}</p>
               <p class="mono mt-1 text-xs text-tenue break-all">{{ direccion }}</p>
             </div>

@@ -25,14 +25,16 @@ import iconoInstalar from './assets/iconos/instalar.svg?raw'
 import iconoAcerca from './assets/iconos/acerca.svg?raw'
 import iconoTemaClaro from './assets/iconos/tema-claro.svg?raw'
 import iconoTemaOscuro from './assets/iconos/tema-oscuro.svg?raw'
+import iconoSinColor from './assets/iconos/sin-color.svg?raw'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.35.16'
+const version = '0.36.0'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
+const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
 const idiomaElegidoTmp = ref(idioma.value)
 
@@ -90,8 +92,18 @@ async function activarNotificaciones() {
 function cambiarTema() {
   tema.value = tema.value === 'dark' ? 'light' : 'dark'
   document.documentElement.setAttribute('data-theme', tema.value)
+  if (sinColor.value) document.documentElement.setAttribute('data-sin-color', '1')
   try {
     localStorage.setItem('playgamic:tema', tema.value)
+  } catch (e) { /* sin almacenamiento, da igual */ }
+}
+
+function alternarSinColor() {
+  sinColor.value = !sinColor.value
+  if (sinColor.value) document.documentElement.setAttribute('data-sin-color', '1')
+  else document.documentElement.removeAttribute('data-sin-color')
+  try {
+    localStorage.setItem('playgamic:sin-color', sinColor.value ? '1' : '0')
   } catch (e) { /* sin almacenamiento, da igual */ }
 }
 
@@ -209,7 +221,7 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/comunidad"
-            class="flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-300/40 bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-300/40 bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Comunidad')"
             :title="$t('Comunidad')"
           >
@@ -218,7 +230,7 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/perfil"
-            class="flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Tu perfil')"
             :title="$t('Tu perfil')"
           >
@@ -227,20 +239,20 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/logros"
-            class="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera relative flex size-9 shrink-0 items-center justify-center rounded-full border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Logros')"
             :title="$t('Logros')"
           >
             <span class="icono-header" v-html="iconoLogros"></span>
             <span
               v-if="misPuntos.cargado"
-              class="absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-center text-[9px] font-bold leading-4 text-orange-700 shadow-sm"
+              class="puntos-cabecera absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-center text-[9px] font-bold leading-4 text-orange-700 shadow-sm"
               aria-hidden="true"
             >{{ misPuntos.valor > 999 ? '999+' : misPuntos.valor }}</span>
           </RouterLink>
           <button
             type="button"
-            class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie-2 text-texto hover:border-acento sm:size-10"
+            class="boton-cabecera flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie-2 text-texto hover:border-acento sm:size-10"
             :aria-label="$t('Menú')"
             aria-haspopup="true"
             :aria-expanded="menuAbierto"
@@ -251,7 +263,7 @@ onMounted(() => {
           <button
             v-if="listo"
             type="button"
-            class="relative flex size-9 shrink-0 items-center justify-center rounded-full border border-acento bg-acento text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera relative flex size-9 shrink-0 items-center justify-center rounded-full border border-acento bg-acento text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Avisos')"
             aria-haspopup="true"
             :aria-expanded="avisosAbiertos"
@@ -333,6 +345,12 @@ onMounted(() => {
               class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
               @click="cambiarTema(); menuAbierto = false"
             ><span class="icono-menu" v-html="tema === 'dark' ? iconoTemaClaro : iconoTemaOscuro"></span> {{ tema === 'dark' ? $t('Tema claro') : $t('Tema oscuro') }}</button>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
+              :aria-pressed="sinColor"
+              @click="alternarSinColor(); menuAbierto = false"
+            ><span class="icono-menu" v-html="iconoSinColor"></span> {{ $t('Modo sin color') }}<span v-if="sinColor" class="ml-auto text-xs font-semibold text-acento" aria-hidden="true">✓</span></button>
             <div v-if="listo" class="my-1 border-t border-borde"></div>
             <template v-if="listo">
               <button

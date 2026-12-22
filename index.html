@@ -21,6 +21,9 @@
           var g = localStorage.getItem('playgamic:tema')
           var o = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
           document.documentElement.setAttribute('data-theme', g || o)
+          if (localStorage.getItem('playgamic:sin-color') === '1') {
+            document.documentElement.setAttribute('data-sin-color', '1')
+          }
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'light')
         }

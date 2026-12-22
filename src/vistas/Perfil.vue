@@ -16,7 +16,6 @@ import {
   presetPorId, claseFondoPerfil, claseDibujoPerfil, esFondoPerfilValido, esFondoImagenValido,
 } from '../avatares.js'
 import { registrarUsuario } from '../partidas.js'
-import BotonCompartir from '../componentes/BotonCompartir.vue'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
 import HistorialJugadas from '../componentes/HistorialJugadas.vue'
 import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
@@ -487,13 +486,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="pila-ancha">
-    <BotonCompartir
-      v-if="conectado"
-      class="-mb-2"
-      :ruta="rutaPerfilPropio"
-      :titulo="$t('perfil.tituloCompartir', { nombre: perfil.nombre || $t('Tu perfil') })"
-      :texto="$t('Mira mi perfil de jugador en Playgamic')"
-    />
     <div
       class="caja tarjeta-perfil overflow-hidden"
       :class="[
@@ -501,10 +493,18 @@ onBeforeUnmount(() => {
         claseDibujoPerfil(editando ? fondoImagenNuevo : perfil.fondoImagen),
       ]"
     >
-      <h1 class="flex items-center gap-2 text-xl font-bold">
-        <span class="icono-titulo-seccion icono-perfil-titulo" v-html="iconoPerfil"></span>
-        {{ $t('Tu perfil') }}
-      </h1>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="flex items-center gap-2 text-xl font-bold">
+            <span class="icono-titulo-seccion icono-perfil-titulo" v-html="iconoPerfil"></span>
+            {{ $t('Tu perfil') }}
+          </h1>
+          <p class="ayuda mt-1">{{ $t('Vista privada: solo tú ves y editas esto.') }}</p>
+        </div>
+        <RouterLink v-if="conectado" :to="rutaPerfilPropio" class="boton-suave shrink-0 px-3 py-1.5 text-xs">
+          {{ $t('Ver mi perfil público') }}
+        </RouterLink>
+      </div>
 
       <div v-if="!conectado" class="mt-3">
         <p class="text-sm">{{ $t('Sin almacén de usuario conectado.') }}</p>

@@ -43,7 +43,7 @@ watch(() => props.direccion, cargar, { immediate: true })
       <h2 class="text-lg font-bold">{{ $t('Estadísticas') }}</h2>
       <div class="flex flex-wrap items-center gap-2">
         <span v-if="stats" class="pastilla pastilla-bien inline-flex items-center gap-1">{{ puntos }} <PuntoIcono /> {{ $t('puntos') }}</span>
-        <RouterLink to="/logros" class="boton-suave px-3 py-1.5 text-xs">
+        <RouterLink to="/logros" class="boton-logros inline-flex items-center gap-1.5 rounded-lg border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">
           <span class="icono-enlinea" v-html="iconoLogros"></span> {{ $t('Logros') }}
         </RouterLink>
       </div>

@@ -691,8 +691,8 @@ details.caja + details.caja { margin-top: 1.15rem; }
   height: 1.15rem;
 }
 .icono-perfil-titulo {
-  background: color-mix(in srgb, var(--tono-acento) 86%, transparent);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.36), 0 1px 2px rgba(0, 0, 0, 0.18);
+  background: linear-gradient(135deg, #a78bfa 0%, #c026d3 100%);
+  box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.45), 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .icono-enlinea {
   display: inline-flex;
@@ -853,4 +853,97 @@ details.caja + details.caja { margin-top: 1.15rem; }
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Modo sin color: quita los fondos de colores del sitio, deja los botones de
+   la cabecera en gris y atenúa/desatura las imágenes de fondo. Los iconos de
+   los logros (.insignia-logro) son la única excepción y conservan su color.
+   -------------------------------------------------------------------------- */
+:root[data-sin-color="1"],
+:root[data-sin-color="1"][data-theme="light"] {
+  --tono-acento: #4b5563;
+  --tono-datos: #374151;
+  --tono-peligro: #4b5563;
+  --tono-exito: #4b5563;
+  --tinte-teal: rgba(120, 120, 125, 0.10);
+  --tinte-violet: rgba(120, 120, 125, 0.10);
+  --tinte-amber: rgba(120, 120, 125, 0.10);
+}
+:root[data-sin-color="1"][data-theme="dark"] {
+  --tono-acento: #6b7280;
+  --tono-datos: #9ca3af;
+  --tono-peligro: #9ca3af;
+  --tono-exito: #9ca3af;
+  --tinte-teal: rgba(200, 200, 205, 0.06);
+  --tinte-violet: rgba(200, 200, 205, 0.06);
+  --tinte-amber: rgba(200, 200, 205, 0.06);
+}
+html[data-sin-color="1"] .cabecera,
+html[data-sin-color="1"] .pie,
+html[data-sin-color="1"] .tarjeta-perfil,
+html[data-sin-color="1"] .tarjeta-partida,
+html[data-sin-color="1"] .tarjeta-ajustes {
+  background-image: none !important;
+  background-color: var(--tono-superficie) !important;
+  border-color: var(--tono-borde) !important;
+}
+html[data-sin-color="1"] .cabecera .boton-cabecera {
+  background-image: none !important;
+  background-color: var(--tono-superficie-2) !important;
+  border-color: var(--tono-borde) !important;
+  box-shadow: none !important;
+  color: var(--tono-texto) !important;
+}
+html[data-sin-color="1"] .puntos-cabecera {
+  background-color: var(--tono-superficie) !important;
+  color: var(--tono-texto) !important;
+  box-shadow: none !important;
+}
+html[data-sin-color="1"] .boton-logros {
+  background-image: none !important;
+  background-color: var(--tono-superficie-2) !important;
+  border-color: var(--tono-borde) !important;
+  box-shadow: none !important;
+  color: var(--tono-texto) !important;
+}
+html[data-sin-color="1"] .icono-titulo-seccion,
+html[data-sin-color="1"] .icono-perfil-titulo {
+  background: var(--tono-superficie-2) !important;
+  box-shadow: inset 0 0 0 1px var(--tono-borde) !important;
+  color: var(--tono-texto) !important;
+}
+html[data-sin-color="1"] .cabecera::before,
+html[data-sin-color="1"] .pie::before,
+html[data-sin-color="1"] .tarjeta-perfil::before,
+html[data-sin-color="1"] .tarjeta-partida::before,
+html[data-sin-color="1"] .tarjeta-ajustes::after,
+html[data-sin-color="1"] .muestra-dibujo::before {
+  filter: grayscale(1) !important;
+  opacity: 0.3 !important;
+}
+html[data-sin-color="1"] img:not(.insignia-logro) {
+  filter: grayscale(1) !important;
+  opacity: 0.8;
+}
+html[data-sin-color="1"] .buscador-fondo {
+  opacity: 0.32 !important;
+}
+html[data-sin-color="1"] [style*="background-color"] {
+  filter: grayscale(1) !important;
+}
+html[data-sin-color="1"] .muestra-fondo,
+html[data-sin-color="1"] .muestra-dibujo,
+html[data-sin-color="1"] .boton-emoji {
+  filter: grayscale(1) !important;
+}
+html[data-sin-color="1"] .cat-etiqueta,
+html[data-sin-color="1"] .boton-categoria {
+  --cat-color: #8a8a8f !important;
+  filter: grayscale(1);
+}
+html[data-sin-color="1"] .text-telegram,
+html[data-sin-color="1"] .boton-telegram,
+html[data-sin-color="1"] .boton-whatsapp {
+  color: var(--tono-texto) !important;
 }
