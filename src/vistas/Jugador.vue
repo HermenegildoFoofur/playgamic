@@ -140,11 +140,11 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
 
     <template v-else-if="j && j.existe">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
+        <div v-if="esYo" class="flex flex-wrap items-center gap-2">
           <span class="pastilla">{{ $t('Vista pública') }}</span>
-          <span v-if="esYo" class="pastilla pastilla-bien">{{ $t('Tu perfil público') }}</span>
+          <span class="pastilla pastilla-bien">{{ $t('Tu perfil público') }}</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2" :class="{ 'ml-auto': !esYo }">
           <RouterLink v-if="esYo" to="/perfil" class="boton-suave px-3 py-1.5 text-xs">
             {{ $t('Editar mi perfil') }}
           </RouterLink>
