@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset=".55" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb923c"/>
+      <stop offset="1" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fb923c"/>
+      <stop offset="1" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <g opacity=".96">
+    <path d="M158 205 143 255l37-20 18 13 2-53z" fill="url(#ribbon)"/>
+    <path d="M210 205 229 252l-31-15-20 17 3-52z" fill="#ea580c"/>
+    <circle cx="184" cy="168" r="52" fill="url(#orange)"/>
+    <circle cx="184" cy="168" r="42" fill="url(#gold)" stroke="#fff7ed" stroke-width="4"/>
+    <path d="m184 137 9.3 19 21 3-15.2 14.7 3.6 20.8-18.7-9.9-18.7 9.9 3.6-20.8-15.2-14.7 21-3z" fill="#fff7ed"/>
+    <path d="M74 122 62 164l25-13 13 10 2-36z" fill="url(#ribbon)"/>
+    <path d="M111 122 122 161l-20-11-14 12 2-37z" fill="#c2410c"/>
+    <circle cx="93" cy="94" r="35" fill="url(#orange)"/>
+    <circle cx="93" cy="94" r="26" fill="url(#gold)" stroke="#fff7ed" stroke-width="3"/>
+    <path d="m93 74 6.2 12.7 14 .9-10.1 9.8 2.4 13.9L93 104.7l-12.5 6.6 2.4-13.9-10.1-9.8 14-.9z" fill="#fff7ed"/>
+    <circle cx="204" cy="60" r="20" fill="url(#gold)" stroke="#fff7ed" stroke-width="3"/>
+    <path d="m204 47 3.7 7.6 8.4.5-6.1 5.9 1.5 8.3-7.5-4-7.5 4 1.5-8.3-6.1-5.9 8.4-.5z" fill="#ea580c"/>
+    <g fill="#fff7ed">
+      <path d="m45 40 3 6 6 3-6 3-3 6-3-6-6-3 6-3z" opacity=".9"/>
+      <path d="m137 26 2.4 4.8 4.8 2.4-4.8 2.4-2.4 4.8-2.4-4.8-4.8-2.4 4.8-2.4z" opacity=".85"/>
+      <circle cx="31" cy="154" r="4" opacity=".7"/>
+      <circle cx="141" cy="184" r="5" opacity=".7"/>
+      <circle cx="63" cy="214" r="3.5" opacity=".65"/>
+      <circle cx="232" cy="132" r="4" opacity=".7"/>
+    </g>
+  </g>
+</svg>

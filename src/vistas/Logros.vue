@@ -7,6 +7,7 @@ import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
 import InsigniaLogro from '../componentes/InsigniaLogro.vue'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import PuntoIcono from '../componentes/PuntoIcono.vue'
+import iconoLogros from '../assets/iconos/logros.svg?raw'
 
 const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 const cargando = ref(true)
@@ -60,19 +61,14 @@ onMounted(async () => {
 
 <template>
   <section class="pila-ancha">
-    <div class="caja">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="text-xl font-bold"><i class="fa-solid fa-medal mr-1 text-acento" aria-hidden="true"></i> {{ $t('Logros de Playgamic') }}</h1>
-          <p class="ayuda mt-1">
-            {{ $t('Gana partidas, registra sesiones y crea partidas para desbloquear insignias. Cada logro vale 10 puntos y aparece aquí con lo que te falta para conseguirlo.') }}
-          </p>
-          <p class="ayuda mt-0.5">
-            {{ $t('Ganas 10 puntos por cada logro, 5 por cada sesión registrada, 2 por cada partida registrada y 1 por cada partida creada.') }}
-          </p>
-        </div>
-        <RouterLink to="/perfil" class="boton-suave">{{ $t('Volver al perfil') }}</RouterLink>
-      </div>
+    <div class="caja tarjeta-perfil fondo-logros dibujo-logros tarjeta-logros">
+      <h1 class="flex items-center gap-2 text-xl font-bold">
+        <span class="icono-titulo-seccion" v-html="iconoLogros"></span>
+        {{ $t('Logros de Playgamic') }}
+      </h1>
+      <p class="ayuda mt-1">
+        {{ $t('Gana partidas, registra sesiones y crea partidas para desbloquear insignias.') }}
+      </p>
       <div v-if="!cargando && !error && misLogros.length" class="mt-3 flex flex-wrap gap-2">
         <span class="pastilla pastilla-bien">{{ $t('Tus logros') }}: {{ conseguidosMios }}/{{ TOTAL_LOGROS }}</span>
         <span class="pastilla inline-flex items-center gap-1">{{ $t('Tus puntos') }}: {{ puntosMios }} <PuntoIcono /> {{ $t('puntos') }}</span>

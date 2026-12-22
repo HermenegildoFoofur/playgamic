@@ -654,6 +654,55 @@ details.caja + details.caja { margin-top: 1.15rem; }
   color: color-mix(in srgb, var(--tono-texto) 84%, var(--tono-tenue));
 }
 
+/* Cabecera de Logros con fondo y detalle en tonos ámbar y naranja. */
+.tarjeta-perfil.fondo-logros {
+  --pf1: #f59e0b;
+  --pf2: #ea580c;
+  --pf3: #fbbf24;
+}
+.dibujo-logros::before { background-image: url("./assets/detalle-logros.svg"); }
+.tarjeta-logros::before {
+  right: -4px;
+  bottom: -16px;
+  width: 132px;
+  height: 132px;
+  opacity: 0.72;
+}
+:root[data-theme="dark"] .tarjeta-logros::before { opacity: 0.76; }
+.tarjeta-logros .ayuda,
+.tarjeta-logros .text-tenue {
+  color: color-mix(in srgb, var(--tono-texto) 84%, var(--tono-tenue));
+}
+.icono-titulo-seccion {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.icono-titulo-seccion > svg {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.icono-enlinea {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  align-items: center;
+  justify-content: center;
+}
+.icono-enlinea > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* Botones rápidos de día en la búsqueda. */
 .boton-dia {
   display: inline-flex;

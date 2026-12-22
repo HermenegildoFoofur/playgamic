@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { cargarEstadisticasDe, TOTAL_LOGROS, puntosTotales } from '../gamificacion.js'
 import InsigniaLogro from './InsigniaLogro.vue'
 import PuntoIcono from './PuntoIcono.vue'
+import iconoLogros from '../assets/iconos/logros.svg?raw'
 
 const props = defineProps({
   direccion: { type: String, default: '' },
@@ -43,7 +44,7 @@ watch(() => props.direccion, cargar, { immediate: true })
       <div class="flex flex-wrap items-center gap-2">
         <span v-if="stats" class="pastilla pastilla-bien inline-flex items-center gap-1">{{ puntos }} <PuntoIcono /> {{ $t('puntos') }}</span>
         <RouterLink to="/logros" class="boton-suave px-3 py-1.5 text-xs">
-          <i class="fa-solid fa-medal" aria-hidden="true"></i> {{ $t('Logros') }}
+          <span class="icono-enlinea" v-html="iconoLogros"></span> {{ $t('Logros') }}
         </RouterLink>
       </div>
     </div>

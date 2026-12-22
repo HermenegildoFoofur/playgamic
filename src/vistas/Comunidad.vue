@@ -1,4 +1,5 @@
 <script setup>
+import iconoComunidad from '../assets/iconos/comunidad.svg?raw'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -230,7 +231,10 @@ onBeforeUnmount(() => {
 <template>
   <section class="pila-ancha">
     <div class="caja tarjeta-perfil fondo-perfil-bosque dibujo-perfil-meeples tarjeta-comunidad">
-      <h1 class="text-xl font-bold">{{ $t('Comunidad') }}</h1>
+      <h1 class="flex items-center gap-2 text-xl font-bold">
+        <span class="icono-titulo-seccion" v-html="iconoComunidad"></span>
+        {{ $t('Comunidad') }}
+      </h1>
       <p class="ayuda mt-1">{{ $t('Gente a la que sigues, quien te sigue y otras personas cerca de ti.') }}</p>
     </div>
 

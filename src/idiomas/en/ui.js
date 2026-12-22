@@ -258,5 +258,6 @@ export default { idioma: 'en', mensajes: {
   'TOP de puntos': 'TOP points',
   'Personas con más puntos conseguidos.': 'People with the most points earned.',
   'Ve tus datos en tu servidor': 'View your data on your server',
+  'Gana partidas, registra sesiones y crea partidas para desbloquear insignias.': 'Play games, record sessions and create games to unlock badges.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }
