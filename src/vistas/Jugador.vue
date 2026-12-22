@@ -141,7 +141,6 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
     <template v-else-if="j && j.existe">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div v-if="esYo" class="flex flex-wrap items-center gap-2">
-          <span class="pastilla">{{ $t('Vista pública') }}</span>
           <span class="pastilla pastilla-bien">{{ $t('Tu perfil público') }}</span>
         </div>
         <div class="flex flex-wrap items-center gap-2" :class="{ 'ml-auto': !esYo }">
@@ -170,7 +169,6 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             />
             <div class="min-w-0 pb-1">
               <h1 class="text-xl font-bold break-words">{{ j.nombre }}</h1>
-              <p v-if="esYo" class="mt-0.5 text-xs text-tenue">{{ $t('Así te ven las demás personas') }}</p>
               <p v-if="j.ciudad" class="text-sm text-tenue">{{ j.ciudad }}</p>
               <p class="mono mt-1 text-xs text-tenue break-all">{{ direccion }}</p>
             </div>
