@@ -23,11 +23,13 @@ const url = computed(() => {
   const ruta = props.ruta.startsWith('/') ? props.ruta : `/${props.ruta}`
   return base + ruta + (props.fragmento ? `#${props.fragmento}` : '')
 })
+const textoBase = computed(() => String(props.texto || props.titulo || '').trim())
+const mensajeCompleto = computed(() => (textoBase.value ? `${textoBase.value} ${url.value}` : url.value))
 const enTelegram = computed(
-  () => `https://t.me/share/url?url=${encodeURIComponent(url.value)}&text=${encodeURIComponent(props.texto || props.titulo)}`
+  () => `https://t.me/share/url?url=${encodeURIComponent(url.value)}&text=${encodeURIComponent(textoBase.value)}`
 )
 const enWhatsapp = computed(
-  () => `https://wa.me/?text=${encodeURIComponent(`${props.texto ? props.texto + ' ' : ''}${url.value}`)}`
+  () => `https://wa.me/?text=${encodeURIComponent(mensajeCompleto.value)}`
 )
 function formatoCalendario(d) {
   const p2 = (n) => String(n).padStart(2, '0')
@@ -71,7 +73,9 @@ async function copiar() {
 async function compartir() {
   aviso.value = ''
   try {
-    await navigator.share({ title: props.titulo, text: props.texto || props.titulo, url: url.value })
+    // El texto ya incluye el enlace: así los destinos que solo leen `text`
+    // comparten también el mensaje, no únicamente la URL.
+    await navigator.share({ title: props.titulo, text: mensajeCompleto.value })
   } catch (e) { /* compartir cancelado: no pasa nada */ }
 }
 
