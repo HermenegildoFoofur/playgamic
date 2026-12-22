@@ -274,5 +274,6 @@ export default { idioma: 'en', mensajes: {
   'Perfil de {nombre} en Playgamic': 'Profile of {nombre} on Playgamic',
   'Mira el perfil de {nombre} en Playgamic': 'View {nombre} on Playgamic',
   'Mira mi perfil en Playgamic': 'Check out my profile on Playgamic',
+  'Cargando credencial de BGG…': 'Loading BGG credential…',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

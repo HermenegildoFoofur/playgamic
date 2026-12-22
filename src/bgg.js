@@ -23,51 +23,75 @@ export function tokenConfigurado() {
 }
 
 // Saca el token venga como venga: {"token": "..."}, {"access_token": "..."},
-// "Bearer ..." o un texto pelado con el token.
+// "Bearer ...", un texto pelado o cualquier JSON con una clave tipo *key*,
+// *token*, *bgg*... (incluido bgg_key / apiKey / bgg: {key: ...}).
 function extraerToken(texto) {
-  const t = String(texto ?? '').trim()
-  if (!t) return ''
-  let valor = t
-  if (t.startsWith('{') || t.startsWith('"')) {
-    try { valor = JSON.parse(t) } catch (e) { valor = t }
+  const bruto = String(texto ?? '').replace(/^\uFEFF/, '').trim()
+  if (!bruto) return ''
+  let valor = bruto
+  if (/^[\[{"]/.test(bruto)) {
+    try { valor = JSON.parse(bruto) } catch (e) { valor = bruto }
   }
-  if (typeof valor === 'string') {
-    const s = valor.trim().replace(/^Bearer\s+/i, '')
-    return /^[A-Za-z0-9._~+/=-]{12,}$/.test(s) ? s : ''
+  const limpio = (v) => {
+    if (typeof v !== 'string') return ''
+    const s = v.trim().replace(/^Bearer\s+/i, '').trim()
+    return /^[A-Za-z0-9._~+/=-]{8,}$/.test(s) ? s : ''
   }
-  if (valor && typeof valor === 'object') {
-    for (const k of ['token', 'access_token', 'bgg_token', 'bggToken', 'api_key', 'apikey', 'api_token', 'key']) {
-      const v = valor[k]
-      if (typeof v === 'string' && v.trim()) return v.trim().replace(/^Bearer\s+/i, '')
+  const buscarEn = (obj, fondo = 0) => {
+    if (typeof obj === 'string') return limpio(obj)
+    if (Array.isArray(obj)) {
+      for (const x of obj) { const s = buscarEn(x, fondo + 1); if (s) return s }
+      return ''
     }
-    if (valor.bgg) return extraerToken(JSON.stringify(valor.bgg))
+    if (!obj || typeof obj !== 'object' || fondo > 3) return ''
+    const entradas = Object.entries(obj)
+    // Primero las claves habituales, sin distinguir mayúsculas ni guiones.
+    const norm = (k) => k.toLowerCase().replace(/[^a-z0-9]/g, '')
+    const preferidas = new Set(['token', 'accesstoken', 'bggtoken', 'apikey', 'bggkey', 'key', 'apitoken', 'bggapikey', 'authorization'])
+    for (const [k, v] of entradas) {
+      if (preferidas.has(norm(k))) { const s = buscarEn(v, fondo + 1); if (s) return s }
+    }
+    for (const [k, v] of entradas) {
+      if (/token|key|cred|secret|auth|bgg/i.test(k)) { const s = buscarEn(v, fondo + 1); if (s) return s }
+    }
+    for (const [, v] of entradas) {
+      if (v && typeof v === 'object') { const s = buscarEn(v, fondo + 1); if (s) return s }
+    }
+    return ''
   }
-  return ''
+  return buscarEn(valor)
 }
 
-const RUTA_BGG = 'playgamic/bgg.json'
+const RUTAS_BGG = ['playgamic/bgg.json', 'bgg.json', 'public/playgamic/bgg.json']
+let pidiendoCredencial = null
 
 async function buscarTokenEnAlmacen() {
-  // 1. La ruta que escribe la app.
-  try {
-    const t = await leerTexto('servidor', RUTA_BGG)
-    const token = extraerToken(t)
-    if (token) return { token, ruta: RUTA_BGG }
-  } catch (e) { /* seguimos buscando */ }
+  // 1. Rutas habituales (la de la app, la raíz del almacén y la pública).
+  for (const ruta of RUTAS_BGG) {
+    try {
+      const t = await leerTexto('servidor', ruta)
+      const token = extraerToken(t)
+      if (token) return { token, ruta }
+    } catch (e) { /* siguiente ruta */ }
+  }
 
-  // 2. Cualquier documento de playgamic/ que parezca la credencial (por si se
-  //    subió desde el panel de RemoteMongo con otro nombre).
+  // 2. Cualquier documento de playgamic/ (o de la raíz del almacén) que
+  //    parezca la credencial, por si se subió con otro nombre desde el panel.
   const mirar = (items) => Object.keys(items || {}).filter((n) => /bgg|token|credencial|api/i.test(n))
-  try {
-    const items = await listar('servidor', 'playgamic')
-    for (const nombre of mirar(items)) {
-      try {
-        const t = await leerTexto('servidor', `playgamic/${nombre}`)
-        const token = extraerToken(t)
-        if (token) return { token, ruta: `playgamic/${nombre}` }
-      } catch (e) { /* siguiente */ }
-    }
-  } catch (e) { /* carpeta ilegible o vacía */ }
+  const carpetas = ['playgamic', '']
+  for (const carpeta of carpetas) {
+    try {
+      const items = await listar('servidor', carpeta)
+      for (const nombre of mirar(items)) {
+        const ruta = carpeta ? `${carpeta}/${nombre}` : nombre
+        try {
+          const t = await leerTexto('servidor', ruta)
+          const token = extraerToken(t)
+          if (token) return { token, ruta }
+        } catch (e) { /* siguiente documento */ }
+      }
+    } catch (e) { /* carpeta ilegible o vacía */ }
+  }
   return { token: '', ruta: '' }
 }
 
@@ -78,18 +102,24 @@ export async function cargarCredencial() {
     bgg.ruta = ''
     return
   }
-  try {
-    const { token, ruta } = await buscarTokenEnAlmacen()
-    bgg.token = token
-    bgg.ruta = ruta
-    bgg.error = token
-      ? ''
-      : t('bggSinToken')
-  } catch (e) {
-    bgg.error = t('bggErrorLeerCredencial', { motivo: e.message || t('error desconocido') })
-  } finally {
-    bgg.cargado = true
-  }
+  if (pidiendoCredencial) return pidiendoCredencial
+  if (bgg.cargado && bgg.token) return bgg.token
+  pidiendoCredencial = (async () => {
+    try {
+      const { token, ruta } = await buscarTokenEnAlmacen()
+      bgg.token = token
+      bgg.ruta = ruta
+      bgg.error = token
+        ? ''
+        : t('bggSinToken')
+    } catch (e) {
+      bgg.error = t('bggErrorLeerCredencial', { motivo: e.message || t('error desconocido') })
+    } finally {
+      bgg.cargado = true
+      pidiendoCredencial = null
+    }
+  })()
+  return pidiendoCredencial
 }
 
 

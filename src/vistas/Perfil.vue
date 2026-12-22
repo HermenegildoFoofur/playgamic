@@ -702,7 +702,10 @@ onBeforeUnmount(() => {
     <div class="caja">
       <h2 class="text-lg font-bold">{{ $t('Juegos de mesa') }}</h2>
 
-      <p v-if="!bgg.token" class="mt-3 text-sm text-tenue">
+      <p v-if="!bgg.cargado" class="mt-3 text-sm text-tenue" aria-busy="true">
+        {{ $t('Cargando credencial de BGG…') }}
+      </p>
+      <p v-else-if="!bgg.token" class="mt-3 text-sm text-tenue">
         {{ $t('Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu colección.') }}
       </p>
 
