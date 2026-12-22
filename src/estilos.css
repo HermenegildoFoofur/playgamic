@@ -917,17 +917,23 @@ html[data-sin-color="1"] .cabecera::before,
 html[data-sin-color="1"] .pie::before,
 html[data-sin-color="1"] .tarjeta-perfil::before,
 html[data-sin-color="1"] .tarjeta-partida::before,
-html[data-sin-color="1"] .tarjeta-ajustes::after,
+html[data-sin-color="1"] .tarjeta-ajustes::after {
+  filter: grayscale(1) !important;
+  opacity: 0.05 !important;
+}
 html[data-sin-color="1"] .muestra-dibujo::before {
   filter: grayscale(1) !important;
-  opacity: 0.3 !important;
+  opacity: 0.16 !important;
 }
 html[data-sin-color="1"] img:not(.insignia-logro) {
   filter: grayscale(1) !important;
-  opacity: 0.8;
+  opacity: 0.82;
+}
+html[data-sin-color="1"] img[class*="inset-0"] {
+  opacity: 0.09 !important;
 }
 html[data-sin-color="1"] .buscador-fondo {
-  opacity: 0.32 !important;
+  opacity: 0.06 !important;
 }
 html[data-sin-color="1"] [style*="background-color"] {
   filter: grayscale(1) !important;
