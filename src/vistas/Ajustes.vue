@@ -25,6 +25,17 @@ async function probar(ambito) {
   else prueba[ambito] = t('acceso.noResponde', { motivo: r.motivo })
 }
 
+function raizServidor(ambito) {
+  const href = String(rs.almacenes[ambito]?.href || '')
+  if (!href) return ''
+  try {
+    const u = new URL(href)
+    return `${u.origin}/`
+  } catch (e) {
+    return ''
+  }
+}
+
 function quitar(ambito) {
   prueba[ambito] = ''
   desconectar(ambito)
@@ -102,8 +113,8 @@ async function borrar(tambienAlmacen) {
               </button>
               <button type="button" class="boton-peligro px-3 py-1.5 text-xs" @click="quitar(ambito)">{{ $t('Desconectar') }}</button>
               <a
-                v-if="ambito === 'usuario' && rs.almacenes.usuario?.href"
-                :href="rs.almacenes.usuario.href"
+                v-if="raizServidor(ambito)"
+                :href="raizServidor(ambito)"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="boton-suave px-3 py-1.5 text-xs"
