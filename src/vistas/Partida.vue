@@ -349,7 +349,7 @@ onMounted(async () => {
         type="button"
         class="boton-suave mt-4"
         @click="marcarComoJugada"
-      ><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ $t('Marcar como jugada') }}</button>
+      ><i class="fa-solid fa-dice" aria-hidden="true"></i> {{ $t('Registrarla como jugada') }}</button>
       <p v-if="expulsado" class="mt-4 text-sm text-peligro">{{ $t('Te han echado de esta partida.') }}</p>
       <p v-else-if="!conectado" class="mt-4">
         <RouterLink to="/conectar" class="boton-principal inline-block">{{ $t('Conectar remoteStorage para apuntarte') }}</RouterLink>

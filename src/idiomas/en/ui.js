@@ -262,5 +262,6 @@ export default { idioma: 'en', mensajes: {
   '1 partida': '1 game',
   '1 ganada': '1 won',
   '1 perdida': '1 lost',
+  'Registrarla como jugada': 'Register it as played',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

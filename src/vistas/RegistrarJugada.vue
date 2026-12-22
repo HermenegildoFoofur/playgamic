@@ -20,6 +20,10 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
+const volverPartida = computed(() => String(route.query.partida || '').trim())
+const destinoCancelar = computed(() => (volverPartida.value
+  ? { name: 'partida', params: { id: volverPartida.value } }
+  : rutaPerfil(mi.value)))
 
 function hoyLocal() {
   const d = new Date()
@@ -344,7 +348,11 @@ async function guardar() {
       fondo: form.fondo,
       fondoDibujo: form.fondoDibujo,
     })
-    router.push(rutaJugadaDeJugador(mi.value, doc.id))
+    if (volverPartida.value) {
+      router.push({ name: 'partida', params: { id: volverPartida.value } })
+    } else {
+      router.push(rutaJugadaDeJugador(mi.value, doc.id))
+    }
   } catch (e) {
     error.value = e.message || t('No se ha podido guardar la sesión de juego.')
   } finally {
@@ -676,7 +684,7 @@ onMounted(cargar)
         <button type="submit" class="boton-principal" :disabled="guardando">
           {{ guardando ? $t('Guardando…') : $t('Guardar sesión de juego') }}
         </button>
-        <RouterLink :to="rutaPerfil(mi)" class="boton-suave">{{ $t('Cancelar') }}</RouterLink>
+        <RouterLink :to="destinoCancelar" class="boton-suave">{{ $t('Cancelar') }}</RouterLink>
       </div>
     </form>
   </section>
