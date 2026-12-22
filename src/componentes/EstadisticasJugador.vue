@@ -79,9 +79,9 @@ watch(() => props.direccion, cargar, { immediate: true })
         <ul class="mt-2 pila">
           <li v-for="j in stats.juegosMasJugados" :key="j.nombre" class="flex flex-wrap items-center gap-2 border-t border-borde pt-2">
             <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ j.nombre }}</span>
-            <span class="pastilla">{{ $t('{n} partidas', { n: j.jugadas }) }}</span>
-            <span v-if="j.ganadas" class="pastilla pastilla-bien">{{ $t('{n} ganadas', { n: j.ganadas }) }}</span>
-            <span v-if="j.perdidas" class="pastilla pastilla-mal">{{ $t('{n} perdidas', { n: j.perdidas }) }}</span>
+            <span class="pastilla">{{ j.jugadas === 1 ? $t('1 partida') : $t('{n} partidas', { n: j.jugadas }) }}</span>
+            <span v-if="j.ganadas" class="pastilla pastilla-bien">{{ j.ganadas === 1 ? $t('1 ganada') : $t('{n} ganadas', { n: j.ganadas }) }}</span>
+            <span v-if="j.perdidas" class="pastilla pastilla-mal">{{ j.perdidas === 1 ? $t('1 perdida') : $t('{n} perdidas', { n: j.perdidas }) }}</span>
           </li>
         </ul>
       </div>
