@@ -25,16 +25,16 @@ const titulo = computed(() => t('Ver el perfil público de {nombre}', { nombre: 
   <component
     :is="enlace ? RouterLink : 'span'"
     v-bind="enlace ? { to: rutaPerfil(direccion) } : {}"
-    class="block shrink-0"
+    class="avatar-color block shrink-0"
     :title="titulo"
   >
     <span
-      class="flex items-center justify-center overflow-hidden rounded-full bg-superficie-2"
+      class="avatar-color flex items-center justify-center overflow-hidden rounded-full bg-superficie-2"
       :class="tamano"
       :style="fondo ? { backgroundColor: fondo } : null"
     >
-      <img v-if="preset" :src="preset.src" alt="" class="size-full object-cover" />
-      <img v-else-if="j?.avatarUrl" :src="j.avatarUrl" alt="" class="size-full object-cover" />
+      <img v-if="preset" :src="preset.src" alt="" class="avatar-imagen size-full object-cover" />
+      <img v-else-if="j?.avatarUrl" :src="j.avatarUrl" alt="" class="avatar-imagen size-full object-cover" />
       <span v-else class="font-bold leading-none" :class="letra">{{ inicial }}</span>
     </span>
   </component>

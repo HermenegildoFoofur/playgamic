@@ -925,9 +925,15 @@ html[data-sin-color="1"] .muestra-dibujo::before {
   filter: grayscale(1) !important;
   opacity: 0.16 !important;
 }
-html[data-sin-color="1"] img:not(.insignia-logro) {
+html[data-sin-color="1"] img:not(.insignia-logro):not(.avatar-imagen) {
   filter: grayscale(1) !important;
   opacity: 0.82;
+}
+/* Los avatares de usuario conservan su color e imagen sin filtrar. */
+html[data-sin-color="1"] .avatar-color,
+html[data-sin-color="1"] .avatar-color * {
+  filter: none !important;
+  opacity: 1 !important;
 }
 html[data-sin-color="1"] img[class*="inset-0"] {
   opacity: 0.09 !important;

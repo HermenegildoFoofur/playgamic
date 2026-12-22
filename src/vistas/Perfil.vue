@@ -535,11 +535,11 @@ onBeforeUnmount(() => {
         <div v-if="!editando" class="mt-4">
           <div class="flex flex-wrap items-center gap-4">
             <span
-              class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
+              class="avatar-color flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
               :style="perfil.avatarFondo ? { backgroundColor: perfil.avatarFondo } : null"
             >
-              <img v-if="presetPorId(perfil.avatarPreset)" :src="presetPorId(perfil.avatarPreset).src" :alt="$t('Tu avatar')" class="size-full object-cover" />
-              <img v-else-if="avatarUrl" :src="avatarUrl" :alt="$t('Tu avatar')" class="size-full object-cover bg-superficie-2" />
+              <img v-if="presetPorId(perfil.avatarPreset)" :src="presetPorId(perfil.avatarPreset).src" :alt="$t('Tu avatar')" class="avatar-imagen size-full object-cover" />
+              <img v-else-if="avatarUrl" :src="avatarUrl" :alt="$t('Tu avatar')" class="avatar-imagen size-full object-cover bg-superficie-2" />
               <span v-else class="text-2xl font-bold text-tenue" aria-hidden="true">{{ inicial }}</span>
             </span>
             <div class="min-w-0">
@@ -561,10 +561,10 @@ onBeforeUnmount(() => {
         <form v-else class="mt-4 pila-ancha" @submit.prevent="guardar">
           <div class="flex flex-wrap items-center gap-4">
             <span
-              class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
+              class="avatar-color flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-borde bg-superficie-2"
               :style="previewAvatarFondo ? { backgroundColor: previewAvatarFondo } : null"
             >
-              <img v-if="previewAvatarUrl" :src="previewAvatarUrl" :alt="$t('Vista previa del avatar')" class="size-full object-cover" />
+              <img v-if="previewAvatarUrl" :src="previewAvatarUrl" :alt="$t('Vista previa del avatar')" class="avatar-imagen size-full object-cover" />
               <span v-else class="text-2xl font-bold text-tenue" aria-hidden="true">{{ previewInicial }}</span>
             </span>
 
@@ -589,7 +589,7 @@ onBeforeUnmount(() => {
                 v-for="a in AVATARES"
                 :key="a.id"
                 type="button"
-                class="flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 transition"
+                class="avatar-color flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 transition"
                 :class="avatarPresetNuevo === a.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60'"
                 :style="{ backgroundColor: avatarFondoNuevo || a.color }"
                 :aria-label="$t('perfil.ariaAvatar', { nombre: $t(a.nombre) })"
@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
                 :aria-pressed="avatarPresetNuevo === a.id"
                 @click="elegirPreset(a)"
               >
-                <img :src="a.src" alt="" class="size-full object-cover" />
+                <img :src="a.src" alt="" class="avatar-imagen size-full object-cover" />
               </button>
             </div>
           </div>
@@ -609,7 +609,7 @@ onBeforeUnmount(() => {
                 v-for="c in FONDOS_AVATAR"
                 :key="c.color"
                 type="button"
-                class="size-9 rounded-full border-2 transition"
+                class="avatar-color size-9 rounded-full border-2 transition"
                 :class="avatarFondoNuevo === c.color ? 'border-acento ring-2 ring-acento/40' : 'border-borde'"
                 :style="{ backgroundColor: c.color }"
                 :aria-label="$t('perfil.ariaColor', { nombre: $t(c.nombre) })"
