@@ -1,4 +1,5 @@
 <script setup>
+import iconoPerfil from '../assets/iconos/perfil.svg?raw'
 import { computed, onMounted, reactive, ref, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -500,7 +501,10 @@ onBeforeUnmount(() => {
         claseDibujoPerfil(editando ? fondoImagenNuevo : perfil.fondoImagen),
       ]"
     >
-      <h1 class="text-xl font-bold">{{ $t('Tu perfil') }}</h1>
+      <h1 class="flex items-center gap-2 text-xl font-bold">
+        <span class="icono-titulo-seccion icono-perfil-titulo" v-html="iconoPerfil"></span>
+        {{ $t('Tu perfil') }}
+      </h1>
 
       <div v-if="!conectado" class="mt-3">
         <p class="text-sm">{{ $t('Sin almacén de usuario conectado.') }}</p>
