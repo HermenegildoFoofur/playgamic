@@ -24,9 +24,17 @@ const partidaOriginal = ref(null)
 const esPrivadaOriginal = ref(false)
 const cargandoPartida = ref(false)
 
+function claveDiaLocal(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const dia = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${dia}`
+}
+
+const hoyFecha = computed(() => claveDiaLocal(new Date()))
 const formInicial = () => ({
   titulo: '',
-  fecha: '2026-12-20',
+  fecha: claveDiaLocal(new Date()),
   hora: '18:00',
   juegos: [],
   categorias: [],
@@ -38,13 +46,6 @@ const formInicial = () => ({
   fondoDibujo: DIBUJO_PARTIDA_DEFECTO,
 })
 const form = reactive(formInicial())
-
-function claveDiaLocal(d) {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const dia = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${dia}`
-}
 
 const diasRapidos = computed(() => {
   const base = new Date()
@@ -633,7 +634,7 @@ onMounted(async () => {
       <div class="grid gap-3 sm:grid-cols-2">
         <div>
           <label class="etiqueta" for="c-fecha">{{ $t('Fecha') }}</label>
-          <input id="c-fecha" v-model="form.fecha" class="campo" type="date" required />
+          <input id="c-fecha" v-model="form.fecha" class="campo" type="date" :min="esEdicion ? undefined : hoyFecha" required />
         </div>
         <div>
           <label class="etiqueta" for="c-hora">{{ $t('Hora') }}</label>
