@@ -331,6 +331,8 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .fondo-perfil-fiesta { --pf1: #e11d48; --pf2: #ca8a04; --pf3: #0891b2; }
 .fondo-perfil-noche { --pf1: #4338ca; --pf2: #6d28d9; --pf3: #0284c7; }
 .fondo-perfil-arena { --pf1: #b45309; --pf2: #92400e; --pf3: #d97706; }
+.fondo-avisos { --pf1: #0a84ff; --pf2: #1d4ed8; --pf3: #38bdf8; }
+
 
 .muestra-fondo { background-image: linear-gradient(135deg, var(--pf1) 0%, var(--pf3) 50%, var(--pf2) 100%); }
 .muestra-fondo.fondo-perfil-fiesta {
@@ -802,6 +804,20 @@ details.caja + details.caja { margin-top: 1.15rem; }
 .flecha-slide:focus-visible { outline: 2px solid var(--tono-acento); outline-offset: 2px; }
 
 /* Tarjeta de título de Ajustes: fondo lavanda con marca de engranaje. */
+.tarjeta-avisos::after {
+  content: "\f0f3";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  position: absolute;
+  right: 0.85rem;
+  bottom: -0.65rem;
+  z-index: -1;
+  font-size: 5.5rem;
+  line-height: 1;
+  color: color-mix(in srgb, #ffffff 26%, transparent);
+  transform: rotate(14deg);
+  pointer-events: none;
+}
 .tarjeta-ajustes::after {
   content: "\f013";
   font-family: "Font Awesome 6 Free";

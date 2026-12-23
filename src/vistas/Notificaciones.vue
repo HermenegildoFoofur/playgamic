@@ -54,9 +54,9 @@ function fechaHora(iso) {
 
 <template>
   <section class="pila-ancha">
-    <div class="caja">
+    <div class="caja tarjeta-perfil fondo-avisos tarjeta-avisos">
       <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div class="min-w-0">
           <h1 class="text-xl font-bold">{{ $t('Notificaciones') }}</h1>
           <p class="ayuda mt-1">{{ $t('Historial de tus notificaciones.') }}</p>
         </div>
