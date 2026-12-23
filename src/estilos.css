@@ -855,6 +855,21 @@ details.caja + details.caja { margin-top: 1.15rem; }
   height: 100%;
 }
 
+/* Panel de avisos: cabecera azulada acorde con la campanita. */
+.avisos-panel { border-color: rgba(10, 132, 255, 0.38); }
+.avisos-cabecera {
+  margin: -0.5rem -0.5rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-caja) var(--radius-caja) 0 0;
+  background: linear-gradient(135deg, #007aff 0%, #38bdf8 100%);
+  color: #ffffff;
+}
+:root[data-theme="dark"] .avisos-cabecera {
+  background: linear-gradient(135deg, #0a84ff 0%, #38bdf8 100%);
+}
+.avisos-enlace-azul { color: #007aff; }
+:root[data-theme="dark"] .avisos-enlace-azul { color: #0a84ff; }
+
 /* Campanita de avisos: se queda en azul aunque el acento del tema sea morado. */
 .boton-avisos {
   border-color: #007aff !important;
@@ -910,6 +925,13 @@ html[data-sin-color="1"] .puntos-cabecera {
   color: var(--tono-texto) !important;
   box-shadow: none !important;
 }
+html[data-sin-color="1"] .avisos-panel { border-color: var(--tono-borde) !important; }
+html[data-sin-color="1"] .avisos-cabecera {
+  background: var(--tono-superficie-2) !important;
+  color: var(--tono-texto) !important;
+}
+html[data-sin-color="1"] .avisos-enlace-azul { color: var(--tono-acento) !important; }
+
 html[data-sin-color="1"] .boton-logros {
   background-image: none !important;
   background-color: var(--tono-superficie-2) !important;

@@ -31,7 +31,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.23'
+const version = '0.36.24'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -280,11 +280,13 @@ onMounted(() => {
         <template v-if="avisosAbiertos">
           <div class="fixed inset-0 z-20" aria-hidden="true" @click="avisosAbiertos = false"></div>
           <div
-            class="absolute right-4 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-caja border border-borde bg-superficie p-2 shadow-lg"
+            class="avisos-panel absolute right-4 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-caja border border-borde bg-superficie p-2 shadow-lg"
             role="dialog"
             :aria-label="$t('Avisos')"
           >
-            <p class="px-2 py-1 text-sm font-semibold text-texto">{{ $t('Avisos') }}</p>
+            <div class="avisos-cabecera flex items-center gap-2">
+              <span class="text-sm font-bold text-white">{{ $t('Avisos') }}</span>
+            </div>
             <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">{{ $t('No tienes notificaciones.') }}</p>
             <ul v-else class="max-h-80 overflow-y-auto">
               <li v-for="a in listaAvisos" :key="a.id || a.clave">
@@ -306,7 +308,7 @@ onMounted(() => {
             <div class="mt-1 border-t border-borde pt-1">
               <RouterLink
                 to="/notificaciones"
-                class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-semibold text-acento hover:bg-superficie-2"
+                class="avisos-enlace-azul flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-semibold hover:bg-superficie-2"
                 @click="avisosAbiertos = false"
               ><i class="fa-solid fa-list-ul" aria-hidden="true"></i> {{ $t('Ver todas las notificaciones') }}</RouterLink>
             </div>
