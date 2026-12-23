@@ -855,6 +855,16 @@ details.caja + details.caja { margin-top: 1.15rem; }
   height: 100%;
 }
 
+/* Campanita de avisos: se queda en azul aunque el acento del tema sea morado. */
+.boton-avisos {
+  border-color: #007aff !important;
+  background-color: #007aff !important;
+}
+:root[data-theme="dark"] .boton-avisos {
+  border-color: #0a84ff !important;
+  background-color: #0a84ff !important;
+}
+
 /* --------------------------------------------------------------------------
    Modo sin color: quita los fondos de colores del sitio, deja los botones de
    la cabecera en gris y atenúa/desatura las imágenes de fondo. Los iconos de

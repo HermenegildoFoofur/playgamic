@@ -1,6 +1,6 @@
 // Service worker de Playgamic: app shell offline y carga rápida.
 // No toca otras origins (remoteStorage, OSM, BGG) ni peticiones que no sean GET.
-const VERSION = 'playgamic-v11'
+const VERSION = 'playgamic-v12'
 const BASE = new URL('./', self.registration.scope).pathname // '/playgamic/' o '/'
 const SHELL = [
   BASE,

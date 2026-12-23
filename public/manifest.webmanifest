@@ -46,7 +46,7 @@
       "url": "./crear",
       "icons": [
         {
-          "src": "icono-192.png",
+          "src": "shortcut-crear.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -58,7 +58,19 @@
       "url": "./",
       "icons": [
         {
-          "src": "icono-192.png",
+          "src": "shortcut-buscar.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Tu perfil",
+      "short_name": "Perfil",
+      "url": "./perfil",
+      "icons": [
+        {
+          "src": "shortcut-perfil.png",
           "sizes": "192x192",
           "type": "image/png"
         }

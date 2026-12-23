@@ -31,7 +31,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.19'
+const version = '0.36.20'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -263,7 +263,7 @@ onMounted(() => {
           <button
             v-if="listo"
             type="button"
-            class="boton-cabecera relative flex size-9 shrink-0 items-center justify-center rounded-full border border-acento bg-acento text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera boton-avisos relative flex size-9 shrink-0 items-center justify-center rounded-full border border-acento bg-acento text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Avisos')"
             aria-haspopup="true"
             :aria-expanded="avisosAbiertos"
