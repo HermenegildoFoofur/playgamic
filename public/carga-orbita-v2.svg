@@ -121,8 +121,8 @@
     <g>
       <animateMotion dur="16s" repeatCount="indefinite" path="M 46 220 A 174 80 0 1 1 394 220 A 174 80 0 1 1 46 220"/>
       <g>
-        <animateTransform attributeName="transform" type="scale" values="0.86;0.64;0.88;1.1;0.86" keyTimes="0;0.25;0.5;0.75;1" dur="16s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" values="0.9;0.44;0.9;1;0.9" keyTimes="0;0.25;0.5;0.75;1" dur="16s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="scale" values="0.82;0.5;0.86;1.32;0.82" keyTimes="0;0.25;0.5;0.75;1" dur="16s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.95;0.34;0.92;1;0.95" keyTimes="0;0.25;0.5;0.75;1" dur="16s" repeatCount="indefinite"/>
         <g transform="rotate(18)">
           <ellipse cx="1" cy="24" rx="19" ry="4.5" fill="#020617" opacity="0.18"/>
           <use href="#sat-dado"/>
@@ -136,8 +136,8 @@
     <g>
       <animateMotion dur="11.5s" begin="-4s" repeatCount="indefinite" path="M 74 220 A 146 72 0 1 1 366 220 A 146 72 0 1 1 74 220"/>
       <g>
-        <animateTransform attributeName="transform" type="scale" begin="-4s" values="0.86;0.64;0.88;1.1;0.86" keyTimes="0;0.25;0.5;0.75;1" dur="11.5s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" begin="-4s" values="0.9;0.44;0.9;1;0.9" keyTimes="0;0.25;0.5;0.75;1" dur="11.5s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="scale" begin="-4s" values="0.8;0.46;0.84;1.28;0.8" keyTimes="0;0.25;0.5;0.75;1" dur="11.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" begin="-4s" values="0.95;0.34;0.92;1;0.95" keyTimes="0;0.25;0.5;0.75;1" dur="11.5s" repeatCount="indefinite"/>
         <g transform="rotate(-28)">
           <ellipse cx="1" cy="22" rx="17" ry="4.5" fill="#020617" opacity="0.18"/>
           <use href="#sat-peon"/>
@@ -151,8 +151,8 @@
     <g>
       <animateMotion dur="8.5s" begin="-2.2s" repeatCount="indefinite" path="M 102 220 A 118 66 0 1 1 338 220 A 118 66 0 1 1 102 220"/>
       <g>
-        <animateTransform attributeName="transform" type="scale" begin="-2.2s" values="0.86;0.64;0.88;1.1;0.86" keyTimes="0;0.25;0.5;0.75;1" dur="8.5s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" begin="-2.2s" values="0.9;0.44;0.9;1;0.9" keyTimes="0;0.25;0.5;0.75;1" dur="8.5s" repeatCount="indefinite"/>
+        <animateTransform attributeName="transform" type="scale" begin="-2.2s" values="0.8;0.42;0.85;1.24;0.8" keyTimes="0;0.25;0.5;0.75;1" dur="8.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" begin="-2.2s" values="0.95;0.34;0.92;1;0.95" keyTimes="0;0.25;0.5;0.75;1" dur="8.5s" repeatCount="indefinite"/>
         <g transform="rotate(48)">
           <ellipse cx="1" cy="25" rx="19" ry="4.5" fill="#020617" opacity="0.18"/>
           <use href="#sat-hexagono"/>
