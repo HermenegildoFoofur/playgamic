@@ -1,6 +1,6 @@
 // Service worker de Playgamic: app shell offline y carga rápida.
 // No toca otras origins (remoteStorage, OSM, BGG) ni peticiones que no sean GET.
-const VERSION = 'playgamic-v10'
+const VERSION = 'playgamic-v11'
 const BASE = new URL('./', self.registration.scope).pathname // '/playgamic/' o '/'
 const SHELL = [
   BASE,
@@ -50,6 +50,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
   if (!url.pathname.startsWith(BASE)) return
+
+  if (url.pathname === BASE + 'carga-orbita.svg') {
+    // El SVG de carga se edita a mano con frecuencia: siempre se pide a la red
+    // y, si no hay conexión, se devuelve la última copia guardada.
+    event.respondWith((async () => {
+      const cache = await caches.open(VERSION)
+      try {
+        const res = await fetch(req)
+        if (res && res.ok) { cache.put(req, res.clone()); return res }
+        return res
+      } catch (e) {
+        const cached = await cache.match(req)
+        return cached || Response.error()
+      }
+    })())
+    return
+  }
 
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
