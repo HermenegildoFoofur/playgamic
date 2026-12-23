@@ -30,31 +30,23 @@
       })()
     </script>
     <style>
-      /* Pantalla de carga inicial: el logo hace de planeta y le orbitan piezas de juego. */
+      /* Pantalla de carga: el logo es un planeta y las piezas lo orbitan en perspectiva. */
       :root {
         --carga-fondo: #f5f5f7;
         --carga-texto: #1d1d1f;
-        --carga-tenue: #6e6e73;
         --carga-acento: #007aff;
-        --carga-anillo: rgba(0, 122, 255, 0.3);
-        --carga-brillo: rgba(0, 122, 255, 0.26);
         --carga-aurora-1: rgba(20, 184, 166, 0.15);
         --carga-aurora-2: rgba(124, 58, 237, 0.12);
       }
       :root[data-theme="dark"] {
         --carga-fondo: #141416;
         --carga-texto: #f5f5f7;
-        --carga-tenue: #98989d;
         --carga-acento: #0a84ff;
-        --carga-anillo: rgba(10, 132, 255, 0.35);
-        --carga-brillo: rgba(10, 132, 255, 0.34);
         --carga-aurora-1: rgba(45, 212, 191, 0.14);
         --carga-aurora-2: rgba(168, 85, 247, 0.16);
       }
       :root[data-sin-color="1"] {
         --carga-acento: #7b7b80;
-        --carga-anillo: rgba(139, 139, 144, 0.32);
-        --carga-brillo: rgba(139, 139, 144, 0.22);
         --carga-aurora-1: rgba(139, 139, 144, 0.10);
         --carga-aurora-2: rgba(139, 139, 144, 0.10);
       }
@@ -67,7 +59,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 1.25rem;
+        gap: 1rem;
         overflow: hidden;
         background:
           radial-gradient(110% 80% at 18% 12%, var(--carga-aurora-1), transparent 58%),
@@ -78,94 +70,25 @@
       }
       :root[data-sin-color="1"] .carga { background: var(--carga-fondo); }
       .carga-universo {
-        position: relative;
-        width: min(78vw, 340px);
+        width: min(86vw, 380px);
         aspect-ratio: 1;
         display: grid;
         place-items: center;
       }
-      :root[data-sin-color="1"] .carga-universo { filter: grayscale(1); }
-      .carga-estrella {
-        position: absolute;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--carga-acento);
-        opacity: 0.55;
-        animation: carga-parpadeo 2.6s ease-in-out infinite;
-      }
-      .carga-estrella:nth-of-type(1) { top: 7%; left: 14%; animation-delay: -0.4s; }
-      .carga-estrella:nth-of-type(2) { top: 16%; right: 9%; width: 3px; height: 3px; animation-delay: -1.2s; }
-      .carga-estrella:nth-of-type(3) { bottom: 12%; left: 8%; animation-delay: -1.8s; }
-      .carga-estrella:nth-of-type(4) { bottom: 6%; right: 18%; width: 5px; height: 5px; animation-delay: -0.9s; }
-      .carga-estrella:nth-of-type(5) { top: 44%; left: 3%; width: 3px; height: 3px; animation-delay: -2.1s; }
-      .carga-estrella:nth-of-type(6) { top: 38%; right: 2%; width: 3px; height: 3px; animation-delay: -1.5s; }
-      .carga-halo {
-        position: absolute;
-        width: 44%;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: var(--carga-brillo);
-        filter: blur(18px);
-        animation: carga-latido 2.8s ease-in-out infinite;
-      }
-      .carga-planeta {
-        position: relative;
-        z-index: 2;
-        display: grid;
-        place-items: center;
-        width: 27%;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--carga-acento) 14%, var(--carga-fondo));
-        border: 1px solid color-mix(in srgb, var(--carga-acento) 55%, transparent);
-        box-shadow:
-          0 0 0 7px color-mix(in srgb, var(--carga-acento) 10%, transparent),
-          0 10px 28px rgba(0, 0, 0, 0.18);
-        animation: carga-flota 3.8s ease-in-out infinite;
-      }
-      .carga-planeta img {
+      .carga-svg {
         display: block;
-        width: 72%;
-        height: 72%;
-        border-radius: 22%;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.16));
       }
-      .carga-orbita {
-        position: absolute;
-        border: 1.5px dashed var(--carga-anillo);
-        border-radius: 50%;
-        animation: carga-gira 12s linear infinite;
-      }
-      .carga-orbita-1 { inset: 10%; }
-      .carga-orbita-2 { inset: 0; animation-duration: 19s; animation-direction: reverse; }
-      .carga-sat {
-        position: absolute;
-        display: grid;
-        place-items: center;
-        width: 42px;
-        height: 42px;
-        margin-left: -21px;
-        border-radius: 14px;
-        background: color-mix(in srgb, var(--carga-fondo) 86%, transparent);
-        border: 1px solid color-mix(in srgb, var(--carga-acento) 25%, transparent);
-        box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
-        animation: carga-gira 12s linear infinite reverse;
-      }
-      .carga-orbita-2 .carga-sat { animation-duration: 19s; animation-direction: normal; }
-      .carga-sat svg { display: block; width: 26px; height: 26px; }
-      .sat-arriba { top: -21px; left: 50%; }
-      .sat-abajo { bottom: -21px; left: 50%; }
+      :root[data-sin-color="1"] .carga-svg { filter: grayscale(1) opacity(0.9); }
       .carga-texto {
-        position: relative;
-        z-index: 2;
         margin: 0;
         font-size: 1.05rem;
         font-weight: 600;
         letter-spacing: 0.03em;
         color: var(--carga-texto);
       }
-      .carga-texto span { color: var(--carga-tenue); font-weight: 400; }
       .carga-puntos span {
         display: inline-block;
         color: var(--carga-acento);
@@ -181,77 +104,22 @@
         clip: rect(0 0 0 0);
         white-space: nowrap;
       }
-      @keyframes carga-gira { to { transform: rotate(360deg); } }
-      @keyframes carga-flota {
-        0%, 100% { transform: translateY(-3px) scale(1); }
-        50% { transform: translateY(4px) scale(1.04); }
-      }
-      @keyframes carga-latido {
-        0%, 100% { transform: scale(0.92); opacity: 0.65; }
-        50% { transform: scale(1.16); opacity: 1; }
-      }
-      @keyframes carga-parpadeo {
-        0%, 100% { opacity: 0.25; transform: scale(0.8); }
-        50% { opacity: 0.85; transform: scale(1.2); }
-      }
       @keyframes carga-punto {
         0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
         30% { transform: translateY(-4px); opacity: 1; }
       }
       @media (prefers-reduced-motion: reduce) {
-        .carga-orbita, .carga-sat, .carga-planeta, .carga-halo, .carga-estrella, .carga-puntos span {
-          animation: none !important;
-        }
+        .carga-puntos span { animation: none !important; }
       }
     </style>
+
   </head>
   <body>
     <div id="app">
       <div class="carga" role="status" aria-live="polite">
         <span class="carga-sr">Cargando Playgamic…</span>
         <div class="carga-universo" aria-hidden="true">
-          <span class="carga-estrella"></span>
-          <span class="carga-estrella"></span>
-          <span class="carga-estrella"></span>
-          <span class="carga-estrella"></span>
-          <span class="carga-estrella"></span>
-          <span class="carga-estrella"></span>
-          <div class="carga-halo"></div>
-          <div class="carga-planeta">
-            <img src="/icono-192.png" width="192" height="192" alt="" decoding="async" />
-          </div>
-          <div class="carga-orbita carga-orbita-1">
-            <span class="carga-sat sat-arriba">
-              <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <rect x="3" y="3" width="34" height="34" rx="9" fill="#fbbf24" stroke="#f59e0b" stroke-width="2"/>
-                <circle cx="12.5" cy="12.5" r="3" fill="#fff7ed"/>
-                <circle cx="27.5" cy="12.5" r="3" fill="#fff7ed"/>
-                <circle cx="20" cy="20" r="3" fill="#fff7ed"/>
-                <circle cx="12.5" cy="27.5" r="3" fill="#fff7ed"/>
-                <circle cx="27.5" cy="27.5" r="3" fill="#fff7ed"/>
-              </svg>
-            </span>
-            <span class="carga-sat sat-abajo">
-              <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M20 3.5 34.2 11.7v16.6L20 36.5 5.8 28.3V11.7z" fill="#fb923c" stroke="#ea580c" stroke-width="2"/>
-                <path d="M20 10.5 28.6 15.5v9L20 29.5 11.4 24.5v-9z" fill="#fff7ed" opacity=".9"/>
-              </svg>
-            </span>
-          </div>
-          <div class="carga-orbita carga-orbita-2">
-            <span class="carga-sat sat-arriba">
-              <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <circle cx="20" cy="11.5" r="6.5" fill="#c084fc"/>
-                <path d="M12.5 36c0-7.5 2.8-16 7.5-16s7.5 8.5 7.5 16z" fill="#a855f7"/>
-                <ellipse cx="20" cy="35.2" rx="10.5" ry="2.8" fill="#7e22ce"/>
-              </svg>
-            </span>
-            <span class="carga-sat sat-abajo">
-              <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M15.5 6.5c-1.8 0-3.2 1.4-3.2 3.2 0 1.3.7 2.4 1.8 3-2.4.9-4.3 2-4.3 4.1 0 1.5 1.1 2.6 2 3.6-1.4 2.7-3.2 5.1-3.2 7.5 0 2.5 1.5 4.1 4 4.1h14.8c2.5 0 4-1.6 4-4.1 0-2.4-1.8-4.8-3.2-7.5.9-1 2-2.1 2-3.6 0-2.1-1.9-3.2-4.3-4.1 1.1-.6 1.8-1.7 1.8-3 0-1.8-1.4-3.2-3.2-3.2-1.6 0-3 1.2-3.2 2.7-.6-.4-1.4-.6-2.2-.6s-1.6.2-2.2.6c-.2-1.5-1.6-2.7-3.2-2.7z" fill="#2dd4bf" stroke="#0d9488" stroke-width="1.6"/>
-              </svg>
-            </span>
-          </div>
+          <img class="carga-svg" src="/carga-orbita.svg" width="440" height="440" alt="" decoding="async" />
         </div>
         <p class="carga-texto" aria-hidden="true">Cargando Playgamic<span class="carga-puntos"><span>.</span><span>.</span><span>.</span></span></p>
       </div>
