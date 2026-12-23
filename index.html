@@ -70,10 +70,28 @@
       }
       :root[data-sin-color="1"] .carga { background: var(--carga-fondo); }
       .carga-universo {
+        position: relative;
         width: min(86vw, 380px);
         aspect-ratio: 1;
         display: grid;
         place-items: center;
+      }
+      .carga-planeta-boton {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34%;
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        z-index: 3;
+      }
+      .carga-planeta-boton:focus-visible {
+        outline: 3px solid var(--carga-acento);
+        outline-offset: 5px;
       }
       .carga-svg {
         display: block;
@@ -119,8 +137,7 @@
       <div class="carga" role="status" aria-live="polite">
         <span class="carga-sr">Cargando Playgamic…</span>
         <div class="carga-universo" aria-hidden="true">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" width="440" height="440" role="img" aria-label="Cargando Playgamic">
-  <title>Cargando Playgamic</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" width="440" height="440" aria-hidden="true">
   <defs>
     <radialGradient id="planeta" cx="34%" cy="28%" r="78%">
       <stop offset="0" stop-color="#7dd3fc"/>
@@ -282,10 +299,26 @@
     </g>
   </g>
 </svg>
+          <button type="button" class="carga-planeta-boton" aria-label="Entrar en Playgamic" title="Entrar en Playgamic"></button>
         </div>
         <p class="carga-texto" aria-hidden="true">Cargando Playgamic<span class="carga-puntos"><span>.</span><span>.</span><span>.</span></span></p>
       </div>
     </div>
+    <script>
+      // Con ?cargando=true, tocar el planeta quita el flag y carga la página normal.
+      ;(function () {
+        var boton = document.querySelector('.carga-planeta-boton')
+        if (boton) {
+          boton.addEventListener('click', function () {
+            try {
+              var u = new URL(location.href)
+              u.searchParams.delete('cargando')
+              location.replace(u.toString())
+            } catch (e) { /* navegación normal */ }
+          })
+        }
+      })()
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
