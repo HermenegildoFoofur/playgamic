@@ -1,3 +1,7 @@
+<script setup>
+const urlCarga = `${import.meta.env.BASE_URL}?cargando=true`
+</script>
+
 <template>
   <section class="pila-ancha">
     <div class="caja tarjeta-perfil fondo-perfil-bosque dibujo-perfil-meeples tarjeta-comunidad">
@@ -73,6 +77,12 @@
           </i18n-t>
         </p>
       </div>
+    </div>
+    <div class="caja tarjeta-perfil fondo-perfil-atardecer dibujo-perfil-meeples">
+      <p class="text-sm text-texto">
+        {{ $t('¿Te gusta la animación de cargando? Pincha aquí para verla detenidamente: sabemos que no puedes disfrutarla porque cargamos la página muy rápido 😉') }}
+      </p>
+      <a :href="urlCarga" class="boton-principal mt-3">{{ $t('Ver la animación de carga') }}</a>
     </div>
   </section>
 </template>
