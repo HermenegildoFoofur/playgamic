@@ -36,6 +36,9 @@ function formatoCalendario(d) {
   return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`
 }
 
+const enGoogleMaps = computed(() => (props.lugar
+  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.lugar)}`
+  : ''))
 const enGoogleCalendar = computed(() => {
   if (!props.fecha || !/^\d{4}-\d{2}-\d{2}$/.test(props.fecha)) return ''
   const [y, m, d] = props.fecha.split('-').map(Number)
@@ -93,6 +96,15 @@ onBeforeUnmount(() => { if (temporizador) clearTimeout(temporizador) })
       :aria-label="$t('Añadir a Google Calendar')"
       :title="$t('Añadir a Google Calendar')"
     ><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i></a>
+    <a
+      v-if="enGoogleMaps"
+      class="boton-emoji"
+      :href="enGoogleMaps"
+      target="_blank"
+      rel="noopener noreferrer"
+      :aria-label="$t('Cómo llegar')"
+      :title="$t('Cómo llegar')"
+    ><i class="fa-solid fa-location-dot" aria-hidden="true"></i></a>
 <span class="text-sm text-tenue">{{ $t('Compartir') }}</span>
     <button
       v-if="puedeCompartir"

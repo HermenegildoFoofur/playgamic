@@ -15,11 +15,16 @@ const props = defineProps({
   distancia: { type: Number, default: null },
   participantes: { type: Array, default: () => [] },
   noQuerido: { type: Boolean, default: false },
+  confirmado: { type: Boolean, default: false },
 })
 
 const router = useRouter()
 const { t } = useI18n()
 const destino = computed(() => props.ruta || `/partida/${props.p.id}`)
+const chatDestino = computed(() => (props.privada ? props.ruta : `${destino.value}#chat`))
+const enlaceMaps = computed(() => (props.p.lugar
+  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.p.lugar)}`
+  : ''))
 
 function abrir(event) {
   if (event?.target?.closest?.('a, button, input, textarea, select, label')) return
@@ -70,6 +75,22 @@ const km = computed(() => {
       <span v-for="j in p.juegos || []" :key="j.id" class="pastilla">{{ j.nombre }}</span>
       <CategoriaPastilla v-for="c in p.categorias || []" :key="c" :nombre="c" />
       <span v-if="noQuerido" class="pastilla pastilla-mal">{{ $t('tiene juegos que no quieres') }}</span>
+    </div>
+
+    <div v-if="confirmado" class="mt-3 flex flex-wrap gap-2">
+      <RouterLink
+        :to="chatDestino"
+        class="boton-suave px-3 py-1.5 text-xs"
+        @click.stop
+      ><i class="fa-solid fa-comments" aria-hidden="true"></i> {{ $t('Chat') }}</RouterLink>
+      <a
+        v-if="enlaceMaps"
+        :href="enlaceMaps"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="boton-suave px-3 py-1.5 text-xs"
+        @click.stop
+      ><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ $t('Cómo llegar') }}</a>
     </div>
 
     <div class="mt-3 flex flex-wrap items-center gap-1.5">

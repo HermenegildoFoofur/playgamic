@@ -446,7 +446,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <article ref="raiz" class="caja chat-partida">
+  <article id="chat" ref="raiz" class="caja chat-partida">
     <h2 class="text-lg font-bold">{{ $t('Chat de la partida') }}</h2>
     <p v-if="!estoyFueraChat" class="ayuda mt-1">{{ $t('En el chat:') }} <span class="text-texto">{{ nombresMiembros.length }}</span></p>
     <p v-if="estoyFueraChat" class="mt-2 text-sm text-peligro">
