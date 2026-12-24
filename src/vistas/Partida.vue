@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { estado, distanciaKm, formatearFecha, fechaConEtiqueta } from '../estado.js'
@@ -180,6 +180,18 @@ async function refrescarPartida() {
   } catch (e) { /* sin red */ }
 }
 
+function irAlChat() {
+  if (ruta.hash !== '#chat') return
+  nextTick(() => {
+    const el = document.getElementById('chat')
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+watch(() => [ruta.hash, cargando.value], () => {
+  if (!cargando.value) irAlChat()
+})
+
 async function actualizarFueraChat(lista) {
   if (!p.value) return
   await guardarPartida({ ...p.value, fueraChat: lista })
@@ -209,6 +221,7 @@ onMounted(async () => {
   if (!p.value) partidaSuelta.value = await leerPartidaPublica(ruta.params.id)
   await cargarApuntesDe()
   cargando.value = false
+  irAlChat()
 })
 
 </script>
