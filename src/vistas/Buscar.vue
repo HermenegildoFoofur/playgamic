@@ -347,7 +347,7 @@ const misPartidas = computed(() => {
     items.push({
       key: 'priv-' + p.id, id: p.id, p,
       ruta: rutaPrivada(p.id, p.anfitrion), etiqueta, privada: true,
-      confirmado: !organiza && misApuntes.value.has(p.id),
+      confirmado: organiza || misApuntes.value.has(p.id),
     })
     vistos.add(p.id)
   }
@@ -355,7 +355,7 @@ const misPartidas = computed(() => {
     if (vistos.has(p.id)) continue
     const autor = String(p.autor || '').toLowerCase()
     if (autor === mi.value) {
-      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: t('Organizo'), privada: false, confirmado: false })
+      items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: t('Organizo'), privada: false, confirmado: true })
     } else if (misApuntes.value.has(p.id)) {
       items.push({ key: 'pub-' + p.id, id: p.id, p, ruta: `/partida/${p.id}`, etiqueta: t('Voy a jugar'), privada: false, confirmado: true })
     }
