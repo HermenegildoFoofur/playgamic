@@ -287,7 +287,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
       </article>
 
       <PartidasJugador :direccion="direccion" />
-      <HistorialJugadas :direccion="direccion" :propio="esYo" />
+      <HistorialJugadas :direccion="direccion" :propio="false" />
     </template>
 
     <section v-else class="caja text-center">
