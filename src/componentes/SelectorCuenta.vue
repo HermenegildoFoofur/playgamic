@@ -5,7 +5,11 @@ import { rs, activarCuenta } from '../rs.js'
 const { t } = useI18n()
 
 function cambiar(e) {
-  activarCuenta(e.target.value)
+  const destino = e.target.value
+  const ok = activarCuenta(destino)
+  if (ok) {
+    window.dispatchEvent(new CustomEvent('playgamic:toast', { detail: t('Cuenta cambiada a {cuenta}', { cuenta: destino }) }))
+  }
 }
 </script>
 

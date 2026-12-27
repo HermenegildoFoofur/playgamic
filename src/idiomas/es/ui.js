@@ -60,6 +60,8 @@ export default {
     'Tu perfil público': 'Tu perfil público',
     'Editar mi perfil': 'Editar mi perfil',
     'Así te ven las demás personas': 'Así te ven las demás personas',
+    'Cambiar de usuario': 'Cambiar de usuario',
+    'Cuenta cambiada a {cuenta}': 'Cuenta cambiada a {cuenta}',
     'pie.version': 'Playgamic v{version} Beta · software libre (AGPL-3.0)',
   },
 }

@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { configurado, rs } from './rs.js'
+import { miniaturaAvatar } from './avatar.js'
 import { estado } from './estado.js'
 import { leerPerfilUbicaciones } from './ubicaciones.js'
 import { registrarUsuario, migrarIndicePropio } from './partidas.js'
@@ -26,12 +27,13 @@ import iconoAcerca from './assets/iconos/acerca.svg?raw'
 import iconoTemaClaro from './assets/iconos/tema-claro.svg?raw'
 import iconoTemaOscuro from './assets/iconos/tema-oscuro.svg?raw'
 import iconoSinColor from './assets/iconos/sin-color.svg?raw'
+const iconoCambiar = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.31'
+const version = '0.36.32'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -52,6 +54,8 @@ function cerrarIdioma() {
   pasoIdioma.value = ''
 }
 const menuAbierto = ref(false)
+const avatarSrc = ref('')
+const toast = ref(null)
 const instalacion = ref(null)
 const puedeInstalar = ref(false)
 const route = useRoute()
@@ -127,7 +131,22 @@ async function instalarApp() {
   menuAbierto.value = false
 }
 
+async function cargarAvatar() {
+  if (!configurado()) { avatarSrc.value = ''; return }
+  try {
+    avatarSrc.value = (await miniaturaAvatar(64)) || ''
+  } catch (e) { avatarSrc.value = '' }
+}
+let temporizadorToast = null
+function mostrarToast(mensaje) {
+  toast.value = mensaje
+  if (temporizadorToast) clearTimeout(temporizadorToast)
+  temporizadorToast = setTimeout(() => { toast.value = null }, 2800)
+}
+watch(() => [rs.cuentaActiva, listo.value], cargarAvatar)
+
 onMounted(() => {
+  window.addEventListener('playgamic:toast', (e) => { if (e.detail) mostrarToast(String(e.detail)) })
   window.addEventListener('beforeinstallprompt', capturarInstalacion)
   window.addEventListener('appinstalled', alInstalar)
   document.documentElement.setAttribute('data-theme', tema.value)
@@ -149,6 +168,7 @@ onMounted(() => {
     iniciarAvisos()
     refrescarMisPuntos()
   }
+  cargarAvatar()
   window.addEventListener('playgamic:datos', () => refrescarMisPuntos())
   window.addEventListener('playgamic:ir', (e) => {
     avisosAbiertos.value = false
@@ -230,11 +250,12 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/perfil"
-            class="boton-cabecera flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-acento/40 bg-superficie-2 shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Tu perfil')"
             :title="$t('Tu perfil')"
           >
-            <span class="icono-header" v-html="iconoPerfil"></span>
+            <img v-if="avatarSrc" :src="avatarSrc" alt="" class="size-full rounded-full object-cover" aria-hidden="true" />
+            <span v-else class="icono-header" v-html="iconoPerfil"></span>
           </RouterLink>
           <RouterLink
             v-if="listo"
@@ -355,6 +376,12 @@ onMounted(() => {
             ><span class="icono-menu" v-html="iconoSinColor"></span> {{ $t('Modo sin color') }}<span v-if="sinColor" class="ml-auto text-xs font-semibold text-acento" aria-hidden="true">✓</span></button>
             <div v-if="listo" class="my-1 border-t border-borde"></div>
             <template v-if="listo">
+              <RouterLink
+                to="/conectar"
+                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
+                active-class="boton-activo"
+                @click="menuAbierto = false"
+              ><span class="icono-menu" v-html="iconoCambiar"></span> {{ $t('Cambiar de usuario') }}</RouterLink>
               <button
                 type="button"
                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-texto hover:bg-superficie-2"
@@ -479,5 +506,11 @@ onMounted(() => {
         >{{ $t('Código en GitHub') }}</a>
       </div>
     </footer>
+
+    <div
+      v-if="toast"
+      role="status"
+      class="fixed bottom-4 left-1/2 z-[130] -translate-x-1/2 rounded-full border border-acento bg-superficie-2 px-4 py-2 text-sm font-semibold text-texto shadow-lg"
+    >{{ toast }}</div>
   </div>
 </template>

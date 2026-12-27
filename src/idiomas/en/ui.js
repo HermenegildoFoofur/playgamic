@@ -283,5 +283,7 @@ export default { idioma: 'en', mensajes: {
   'Cuentas conectadas': 'Connected accounts',
   'Elige cuál quieres usar o añade otra.': 'Choose which one to use or add another.',
   'Añadir otra cuenta': 'Add another account',
+  'Cambiar de usuario': 'Switch user',
+  'Cuenta cambiada a {cuenta}': 'Switched to {cuenta}',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }
