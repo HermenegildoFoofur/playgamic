@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
         </ul>
       </div>
 
-      <div class="caja">
+      <section class="pila">
         <h2 class="text-lg font-bold">{{ $t('Sugeridos para ti') }}</h2>
         <p class="ayuda mt-1">{{ $t('Gente con la que compartes juegos por jugar, amistades o personas a las que seguís en común.') }}</p>
         <p v-if="cargandoSugeridos" class="mt-2 text-sm text-tenue">{{ $t('Buscando personas sugeridas…') }}</p>
@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
             @click="moverSlide(1)"
           ><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         </div>
-      </div>
+      </section>
     </template>
   </section>
 </template>
