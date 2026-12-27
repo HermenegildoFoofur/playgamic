@@ -35,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.36'
+const version = '0.36.37'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -173,6 +173,7 @@ function mostrarToast(mensaje) {
 watch(() => [rs.cuentaActiva, listo.value], cargarAvatar)
 
 onMounted(() => {
+  window.addEventListener('playgamic:avatar', () => cargarAvatar())
   window.addEventListener('playgamic:toast', (e) => { if (e.detail) mostrarToast(String(e.detail)) })
   window.addEventListener('beforeinstallprompt', capturarInstalacion)
   window.addEventListener('appinstalled', alInstalar)

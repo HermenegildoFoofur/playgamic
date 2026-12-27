@@ -371,6 +371,7 @@ async function guardar() {
     registrarUsuario(rs.almacenes.usuario?.direccion)
     editando.value = false
     aviso.value = t('Perfil guardado en tu almacén.')
+    window.dispatchEvent(new CustomEvent('playgamic:avatar'))
   } catch (e) {
     error.value = t('perfil.errorGuardar', { error: e.message || t('error desconocido') })
   } finally {
