@@ -167,7 +167,7 @@ function entrar() {
             autocapitalize="none"
             spellcheck="false"
             class="campo min-w-0 flex-1"
-            :placeholder="$t('usuario@servidor')"
+            placeholder="usuario@servidor"
           />
           <button
             type="button"
