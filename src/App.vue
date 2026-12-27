@@ -33,7 +33,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.33'
+const version = '0.36.34'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -249,16 +249,6 @@ onMounted(() => {
           </RouterLink>
           <RouterLink
             v-if="listo"
-            to="/perfil"
-            class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
-            :aria-label="$t('Tu perfil')"
-            :title="$t('Tu perfil')"
-          >
-            <img v-if="avatarSrc" :src="avatarSrc" alt="" class="size-full rounded-full object-cover" aria-hidden="true" />
-            <span v-else class="icono-header" v-html="iconoPerfil"></span>
-          </RouterLink>
-          <RouterLink
-            v-if="listo"
             to="/logros"
             class="boton-cabecera relative flex size-9 shrink-0 items-center justify-center rounded-full border border-amber-200/50 bg-gradient-to-br from-amber-300 to-orange-500 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Logros')"
@@ -270,6 +260,16 @@ onMounted(() => {
               class="puntos-cabecera absolute -right-1 -top-1 min-w-4 rounded-full bg-white px-1 text-center text-[9px] font-bold leading-4 text-orange-700 shadow-sm"
               aria-hidden="true"
             >{{ misPuntos.valor > 999 ? '999+' : misPuntos.valor }}</span>
+          </RouterLink>
+          <RouterLink
+            v-if="listo"
+            to="/perfil"
+            class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            :aria-label="$t('Tu perfil')"
+            :title="$t('Tu perfil')"
+          >
+            <img v-if="avatarSrc" :src="avatarSrc" alt="" class="size-full rounded-full object-cover" aria-hidden="true" />
+            <span v-else class="icono-header" v-html="iconoPerfil"></span>
           </RouterLink>
           <button
             type="button"
