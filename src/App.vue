@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { configurado, rs } from './rs.js'
 import { miniaturaAvatar } from './avatar.js'
+import { tarjetaDe } from './publico.js'
+import { presetPorId } from './avatares.js'
 import { estado } from './estado.js'
 import { leerPerfilUbicaciones } from './ubicaciones.js'
 import { registrarUsuario, migrarIndicePropio } from './partidas.js'
@@ -33,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.34'
+const version = '0.36.35'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -55,6 +57,8 @@ function cerrarIdioma() {
 }
 const menuAbierto = ref(false)
 const avatarSrc = ref('')
+const avatarPresetSrc = ref('')
+const avatarFondoColor = ref('')
 const toast = ref(null)
 const instalacion = ref(null)
 const puedeInstalar = ref(false)
@@ -132,10 +136,33 @@ async function instalarApp() {
 }
 
 async function cargarAvatar() {
-  if (!configurado()) { avatarSrc.value = ''; return }
+  if (!configurado()) {
+    avatarSrc.value = ''
+    avatarPresetSrc.value = ''
+    avatarFondoColor.value = ''
+    return
+  }
   try {
-    avatarSrc.value = (await miniaturaAvatar(64)) || ''
-  } catch (e) { avatarSrc.value = '' }
+    const url = await miniaturaAvatar(64)
+    if (url) {
+      avatarSrc.value = url
+      avatarPresetSrc.value = ''
+      avatarFondoColor.value = ''
+      return
+    }
+  } catch (e) { /* sin imagen */ }
+  avatarSrc.value = ''
+  try {
+    const tarjeta = await tarjetaDe(rs.almacenes.usuario?.direccion)
+    const preset = tarjeta && tarjeta.avatarPreset ? presetPorId(tarjeta.avatarPreset) : null
+    if (preset) {
+      avatarPresetSrc.value = preset.src
+      avatarFondoColor.value = tarjeta.avatarFondo || preset.color
+      return
+    }
+  } catch (e) { /* sin tarjeta */ }
+  avatarPresetSrc.value = ''
+  avatarFondoColor.value = ''
 }
 let temporizadorToast = null
 function mostrarToast(mensaje) {
@@ -265,10 +292,12 @@ onMounted(() => {
             v-if="listo"
             to="/perfil"
             class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            :style="avatarFondoColor ? { backgroundColor: avatarFondoColor } : null"
             :aria-label="$t('Tu perfil')"
             :title="$t('Tu perfil')"
           >
             <img v-if="avatarSrc" :src="avatarSrc" alt="" class="size-full rounded-full object-cover" aria-hidden="true" />
+            <img v-else-if="avatarPresetSrc" :src="avatarPresetSrc" alt="" class="size-full object-cover" aria-hidden="true" />
             <span v-else class="icono-header" v-html="iconoPerfil"></span>
           </RouterLink>
           <button
