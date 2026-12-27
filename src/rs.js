@@ -291,20 +291,34 @@ export async function procesarRetorno() {
   const error = u.searchParams.get('error')
   // Cuenta que ha aceptado el permiso (la manda el servidor al volver).
   const rsUser = String(u.searchParams.get('rs_user') || '').trim().toLowerCase()
-  if (!code && !error) return
+  // Proveedores antiguos (implicit grant, p. ej. 5apps) devuelven el token en el
+  // fragmento: #access_token=...&state=... (sin code ni canje PKCE).
+  const frag = new URLSearchParams(u.hash.replace(/^#/, ''))
+  const tokenImplicito = frag.get('access_token')
+  const estadoImplicito = frag.get('state')
+  const errorImplicito = frag.get('error')
+  if (!code && !error && !tokenImplicito) return
 
   u.searchParams.delete('code')
   u.searchParams.delete('state')
   u.searchParams.delete('error')
   u.searchParams.delete('rs_user')
-  history.replaceState(null, '', u.pathname + u.search + u.hash)
+  frag.delete('access_token')
+  frag.delete('token_type')
+  frag.delete('expires_in')
+  frag.delete('scope')
+  frag.delete('state')
+  frag.delete('error')
+  const hashLimpio = frag.toString() ? `#${frag.toString()}` : ''
+  history.replaceState(null, '', u.pathname + u.search + hashLimpio)
 
   const pend = rs.pendiente
-  if (error) {
-    rs.retorno = { ambito: pend?.ambito || null, ok: false, mensaje: t('rsPermisoRechazado', { error }) }
+  if (error || errorImplicito) {
+    rs.retorno = { ambito: pend?.ambito || null, ok: false, mensaje: t('rsPermisoRechazado', { error: error || errorImplicito }) }
     return
   }
-  if (!pend || pend.state !== state) {
+  const estadoVuelto = tokenImplicito ? estadoImplicito : state
+  if (!pend || pend.state !== estadoVuelto) {
     rs.retorno = {
       ambito: null, ok: false,
       mensaje: t('El permiso se pidió en otro navegador o ha caducado. Vuelve a pulsar Conectar aquí.'),
@@ -314,6 +328,34 @@ export async function procesarRetorno() {
 
   rs.canjeando = true
   try {
+    if (tokenImplicito) {
+      const almacen = {
+        direccion: pend.direccion,
+        href: pend.href,
+        auth: pend.auth,
+        tokenEndpoint: pend.tokenEndpoint,
+        token: tokenImplicito,
+        scope: pend.scope,
+        conectado: new Date().toISOString(),
+      }
+      if (pend.ambito === 'usuario') {
+        guardarCuenta(almacen)
+      } else {
+        rs.almacenes.servidor = almacen
+        guardar()
+      }
+      const prueba = await probarAlmacen(pend.ambito)
+      if (!prueba.ok) {
+        if (pend.ambito === 'usuario') desconectarCuenta(almacen.direccion)
+        else { rs.almacenes.servidor = null; guardar() }
+        throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: prueba.motivo }))
+      }
+      rs.pendiente = null
+      try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
+      rs.retorno = { ambito: pend.ambito, ok: true, mensaje: t('rsPermisoConcedido', { direccion: pend.direccion }) }
+      return
+    }
+
     const cuerpo = new URLSearchParams({
       grant_type: 'authorization_code',
       code,
