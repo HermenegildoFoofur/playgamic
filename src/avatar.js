@@ -5,7 +5,8 @@ import { leerBinario } from './rs.js'
 // de permiso sobre el almacén de esa persona.
 export async function miniaturaAvatar(lado = 96) {
   try {
-    const blob = await leerBinario('usuario', 'playgamic/avatar.jpg')
+    let blob = await leerBinario('usuario', 'public/playgamic/avatar.jpg')
+    if (!blob) blob = await leerBinario('usuario', 'playgamic/avatar.jpg')
     if (!blob) return ''
     const url = URL.createObjectURL(blob)
     try {

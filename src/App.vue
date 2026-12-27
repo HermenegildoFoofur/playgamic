@@ -33,7 +33,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.32'
+const version = '0.36.33'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -250,7 +250,7 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/perfil"
-            class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-acento/40 bg-superficie-2 shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
             :aria-label="$t('Tu perfil')"
             :title="$t('Tu perfil')"
           >
@@ -510,7 +510,7 @@ onMounted(() => {
     <div
       v-if="toast"
       role="status"
-      class="fixed bottom-4 left-1/2 z-[130] -translate-x-1/2 rounded-full border border-acento bg-superficie-2 px-4 py-2 text-sm font-semibold text-texto shadow-lg"
+      class="fixed left-1/2 top-20 z-[130] -translate-x-1/2 rounded-full bg-acento px-4 py-2 text-sm font-semibold text-white shadow-lg"
     >{{ toast }}</div>
   </div>
 </template>
