@@ -82,6 +82,36 @@ async function conectarFacil() {
   }
 }
 
+// Para añadir OTRA cuenta hay que cerrar antes la sesión del servidor, porque
+// su página de autorización usa la cuenta que ya está abierta. Al cerrarla,
+// vuelve a aparecer el formulario de entrar donde se escribe la nueva cuenta.
+function cerrarSesionServidor() {
+  return new Promise((res) => {
+    const f = document.createElement('iframe')
+    f.setAttribute('aria-hidden', 'true')
+    f.style.display = 'none'
+    f.src = `https://${SERVIDOR_BASE}/salir`
+    f.onload = () => setTimeout(res, 400)
+    f.onerror = () => res()
+    document.body.appendChild(f)
+    setTimeout(() => { f.remove(); res() }, 3000)
+  })
+}
+
+async function anadirCuenta() {
+  errorFacil.value = ''
+  generandoFacil.value = true
+  try {
+    const pendiente = await prepararPermiso(SERVIDOR_BASE, 'completo')
+    await cerrarSesionServidor()
+    if (pendiente?.authorize) window.location.assign(pendiente.authorize)
+  } catch (e) {
+    errorFacil.value = e.message || t('No se ha podido preparar el permiso.')
+  } finally {
+    generandoFacil.value = false
+  }
+}
+
 async function generar(ambito) {
   errores[ambito] = ''
   const dir = ambito === 'usuario' ? direccionUsuarioFinal.value : direccion[ambito].trim()
@@ -142,14 +172,15 @@ function entrar() {
     <div v-if="rs.cuentas.length" class="caja">
       <h2 class="text-lg font-bold">{{ $t('Cuentas conectadas') }}</h2>
       <p class="ayuda mt-1">{{ $t('Elige cuál quieres usar o añade otra.') }}</p>
+      <p class="ayuda mt-1">{{ $t('Para añadir otra cuenta se abrirá la página del servidor; se cierra la sesión actual y ahí escribes la nueva cuenta.') }}</p>
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <SelectorCuenta />
         <button
           type="button"
           class="boton-suave px-3 py-1.5 text-xs"
           :disabled="generandoFacil"
-          @click="conectarFacil"
-        >{{ $t('Añadir otra cuenta') }}</button>
+          @click="anadirCuenta"
+        >{{ generandoFacil ? $t('Conectando…') : $t('Añadir otra cuenta') }}</button>
       </div>
     </div>
 

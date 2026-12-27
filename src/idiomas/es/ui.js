@@ -62,6 +62,7 @@ export default {
     'Así te ven las demás personas': 'Así te ven las demás personas',
     'Cambiar de usuario': 'Cambiar de usuario',
     'Cuenta cambiada a {cuenta}': 'Cuenta cambiada a {cuenta}',
+    'Para añadir otra cuenta se abrirá la página del servidor; se cierra la sesión actual y ahí escribes la nueva cuenta.': 'Para añadir otra cuenta se abrirá la página del servidor; se cierra la sesión actual y ahí escribes la nueva cuenta.',
     'pie.version': 'Playgamic v{version} Beta · software libre (AGPL-3.0)',
   },
 }
