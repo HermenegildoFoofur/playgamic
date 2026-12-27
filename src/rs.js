@@ -193,7 +193,10 @@ export async function descubrir(direccion) {
   if (!r.ok) throw new Error(t('rsHostRespondio', { host, estado: r.status }))
   let j
   try { j = await r.json() } catch (e) { throw new Error(t('rsDescubrimientoInvalido', { host })) }
-  const enlace = (j.links || []).find((l) => l && String(l.rel).toLowerCase() === 'remotestorage')
+  const enlace = (j.links || []).find((l) => {
+    const rel = String(l && l.rel ? l.rel : '').toLowerCase()
+    return rel === 'remotestorage' || rel.endsWith('draft-dejong-remotestorage')
+  })
   if (!enlace || !enlace.href) throw new Error(t('rsNoEsRemoteStorage', { d }))
   const props = enlace.properties || {}
   const auth = props['auth-endpoint'] || props['http://tools.ietf.org/html/rfc6749#section-4.2']
