@@ -35,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.35'
+const version = '0.36.36'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -291,7 +291,8 @@ onMounted(() => {
           <RouterLink
             v-if="listo"
             to="/perfil"
-            class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/40 bg-gradient-to-br from-violet-400 to-fuchsia-600 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            class="boton-cabecera flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/40 text-white shadow-sm transition hover:brightness-110 sm:size-10"
+            :class="avatarFondoColor ? null : 'bg-gradient-to-br from-violet-400 to-fuchsia-600'"
             :style="avatarFondoColor ? { backgroundColor: avatarFondoColor } : null"
             :aria-label="$t('Tu perfil')"
             :title="$t('Tu perfil')"
