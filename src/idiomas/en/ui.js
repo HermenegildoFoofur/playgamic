@@ -286,5 +286,8 @@ export default { idioma: 'en', mensajes: {
   'Cambiar de usuario': 'Switch user',
   'Cuenta cambiada a {cuenta}': 'Switched to {cuenta}',
   'Para añadir otra cuenta se abrirá la página del servidor; se cierra la sesión actual y ahí escribes la nueva cuenta.': 'To add another account, the server page will open; the current session is closed and you type the new account there.',
+  'Elige cuál quieres usar.': 'Choose which one to use.',
+  'Escribe la dirección de tu cuenta remoteStorage (usuario@servidor).': 'Type your remoteStorage account address (user@server).',
+  'Conectar esta cuenta': 'Connect this account',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

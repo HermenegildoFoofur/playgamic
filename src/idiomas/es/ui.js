@@ -63,6 +63,9 @@ export default {
     'Cambiar de usuario': 'Cambiar de usuario',
     'Cuenta cambiada a {cuenta}': 'Cuenta cambiada a {cuenta}',
     'Para añadir otra cuenta se abrirá la página del servidor; se cierra la sesión actual y ahí escribes la nueva cuenta.': 'Para añadir otra cuenta se abrirá la página del servidor; se cierra la sesión actual y ahí escribes la nueva cuenta.',
+    'Elige cuál quieres usar.': 'Elige cuál quieres usar.',
+    'Escribe la dirección de tu cuenta remoteStorage (usuario@servidor).': 'Escribe la dirección de tu cuenta remoteStorage (usuario@servidor).',
+    'Conectar esta cuenta': 'Conectar esta cuenta',
     'pie.version': 'Playgamic v{version} Beta · software libre (AGPL-3.0)',
   },
 }

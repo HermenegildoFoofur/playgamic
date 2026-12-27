@@ -29,6 +29,7 @@ const generando = reactive({ usuario: false, servidor: false })
 const modo = ref(route.name === 'conectar-otro' ? 'avanzado' : 'facil')
 const errorFacil = ref('')
 const generandoFacil = ref(false)
+const nuevaCuenta = ref('')
 
 
 const conectadoUsuario = computed(() => Boolean(rs.almacenes.usuario?.token))
@@ -82,34 +83,12 @@ async function conectarFacil() {
   }
 }
 
-// Para añadir OTRA cuenta hay que cerrar antes la sesión del servidor, porque
-// su página de autorización usa la cuenta que ya está abierta. Al cerrarla,
-// vuelve a aparecer el formulario de entrar donde se escribe la nueva cuenta.
-function cerrarSesionServidor() {
-  return new Promise((res) => {
-    const f = document.createElement('iframe')
-    f.setAttribute('aria-hidden', 'true')
-    f.style.display = 'none'
-    f.src = `https://${SERVIDOR_BASE}/salir`
-    f.onload = () => setTimeout(res, 400)
-    f.onerror = () => res()
-    document.body.appendChild(f)
-    setTimeout(() => { f.remove(); res() }, 3000)
-  })
-}
-
+// Añadir otra cuenta: se escribe su dirección (de este servidor o de otro) y
+// se autoriza su almacén de usuario. El almacén del servidor (indexador) se
+// queda como está, compartido entre cuentas.
 async function anadirCuenta() {
-  errorFacil.value = ''
-  generandoFacil.value = true
-  try {
-    const pendiente = await prepararPermiso(SERVIDOR_BASE, 'completo')
-    await cerrarSesionServidor()
-    if (pendiente?.authorize) window.location.assign(pendiente.authorize)
-  } catch (e) {
-    errorFacil.value = e.message || t('No se ha podido preparar el permiso.')
-  } finally {
-    generandoFacil.value = false
-  }
+  direccion.usuario = nuevaCuenta.value.trim()
+  await generar('usuario')
 }
 
 async function generar(ambito) {
@@ -171,16 +150,33 @@ function entrar() {
 
     <div v-if="rs.cuentas.length" class="caja">
       <h2 class="text-lg font-bold">{{ $t('Cuentas conectadas') }}</h2>
-      <p class="ayuda mt-1">{{ $t('Elige cuál quieres usar o añade otra.') }}</p>
-      <p class="ayuda mt-1">{{ $t('Para añadir otra cuenta se abrirá la página del servidor; se cierra la sesión actual y ahí escribes la nueva cuenta.') }}</p>
+      <p class="ayuda mt-1">{{ $t('Elige cuál quieres usar.') }}</p>
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <SelectorCuenta />
-        <button
-          type="button"
-          class="boton-suave px-3 py-1.5 text-xs"
-          :disabled="generandoFacil"
-          @click="anadirCuenta"
-        >{{ generandoFacil ? $t('Conectando…') : $t('Añadir otra cuenta') }}</button>
+      </div>
+      <div class="mt-4 border-t border-borde pt-3">
+        <label class="etiqueta" for="nueva-cuenta">{{ $t('Añadir otra cuenta') }}</label>
+        <p class="ayuda">{{ $t('Escribe la dirección de tu cuenta remoteStorage (usuario@servidor).') }}</p>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <input
+            id="nueva-cuenta"
+            v-model="nuevaCuenta"
+            type="text"
+            inputmode="email"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            class="campo min-w-0 flex-1"
+            :placeholder="$t('usuario@servidor')"
+          />
+          <button
+            type="button"
+            class="boton-principal"
+            :disabled="generando.usuario"
+            @click="anadirCuenta"
+          >{{ generando.usuario ? $t('Conectando…') : $t('Conectar esta cuenta') }}</button>
+        </div>
+        <p v-if="errores.usuario" class="mt-2 text-sm text-peligro">{{ errores.usuario }}</p>
       </div>
     </div>
 
