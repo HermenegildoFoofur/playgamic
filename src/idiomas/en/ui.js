@@ -278,5 +278,7 @@ export default { idioma: 'en', mensajes: {
   '¿Te gusta la animación de cargando? Pincha aquí para verla detenidamente: sabemos que no puedes disfrutarla porque cargamos la página muy rápido 😉': 'Like the loading animation? Click here to watch it calmly: we know you can’t enjoy it because the page loads too fast 😉',
   'Ver la animación de carga': 'Watch the loading animation',
   'Cómo llegar': 'How to get there',
+  'Cuenta': 'Account',
+  'Cuenta activa': 'Active account',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

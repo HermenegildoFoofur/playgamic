@@ -6,6 +6,7 @@ import { rs, NOMBRES, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar } from '.
 import { avisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones } from '../avisos.js'
 import { borrarCuenta } from '../cuenta.js'
 import SelectorIdioma from '../componentes/SelectorIdioma.vue'
+import SelectorCuenta from '../componentes/SelectorCuenta.vue'
 
 const { t } = useI18n()
 const prueba = reactive({ usuario: '', servidor: '' })
@@ -93,6 +94,11 @@ async function borrar(tambienAlmacen) {
       <p class="ayuda">
         {{ $t('Tus datos (perfil, juegos, partidas y tus sitios) están en tu almacén de usuario; el índice de partidas y apuntes, en el del servidor. Los permisos se dan en la página de cada servidor y puedes retirarlos cuando quieras. El sitio desde el que buscas partidas y su historial se guardan en tu perfil privado y se cambian al buscar partidas.') }}
       </p>
+
+      <div v-if="rs.cuentas.length > 1" class="mt-3 flex flex-wrap items-center gap-3">
+        <span class="text-sm font-semibold text-texto">{{ $t('Cuenta activa') }}:</span>
+        <SelectorCuenta />
+      </div>
 
       <div class="mt-4 pila">
         <div v-for="ambito in ['usuario', 'servidor']" :key="ambito" class="border-t border-borde pt-3">

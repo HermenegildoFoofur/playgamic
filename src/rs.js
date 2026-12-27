@@ -6,6 +6,9 @@ import { t } from './i18n.js'
 // El token se guarda por almacén en localStorage; la contraseña nunca pasa por aquí.
 
 const CLAVE_ALMACENES = 'playgamic:almacenes'
+const CLAVE_CUENTAS = 'playgamic:rs:cuentas'
+const CLAVE_CUENTA_ACTIVA = 'playgamic:rs:cuenta-activa'
+const CLAVE_SERVIDOR = 'playgamic:rs:servidor'
 const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
 const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
@@ -17,6 +20,8 @@ export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servido
 
 export const rs = reactive({
   almacenes: { usuario: null, servidor: null },
+  cuentas: [], // almacenes de usuario guardados (se puede cambiar entre ellos)
+  cuentaActiva: '', // direccion del usuario activo
   pendiente: null,
   retorno: null, // { ambito, ok, mensaje } del último permiso canjeado
   usuarioSugerido: '', // cuenta que aceptó el permiso (rs_user), para proponerla en el paso siguiente
@@ -28,13 +33,43 @@ function baseApp() {
 }
 
 export function cargar() {
+  let cuentas = []
+  let servidor = null
+  let activa = ''
+
+  // Nuevos datos: lista de cuentas de usuario y servidor (indexador) aparte.
   try {
-    const g = JSON.parse(localStorage.getItem(CLAVE_ALMACENES) || 'null')
-    if (g && typeof g === 'object') {
-      rs.almacenes.usuario = g.usuario && g.usuario.token ? g.usuario : null
-      rs.almacenes.servidor = g.servidor && g.servidor.token ? g.servidor : null
-    }
-  } catch (e) { /* datos corruptos: se empieza limpio */ }
+    const c = JSON.parse(localStorage.getItem(CLAVE_CUENTAS) || 'null')
+    if (Array.isArray(c)) cuentas = c.filter((a) => a && a.href && a.token && a.direccion)
+  } catch (e) { /* datos corruptos */ }
+  try {
+    const s = JSON.parse(localStorage.getItem(CLAVE_SERVIDOR) || 'null')
+    servidor = s && s.token ? s : null
+  } catch (e) { /* sin servidor guardado */ }
+
+  // Migración de la versión anterior (un único almacén en playgamic:almacenes).
+  if (!cuentas.length || !servidor) {
+    try {
+      const g = JSON.parse(localStorage.getItem(CLAVE_ALMACENES) || 'null')
+      if (g && typeof g === 'object') {
+        if (!servidor && g.servidor && g.servidor.token) servidor = g.servidor
+        if (!cuentas.length && g.usuario && g.usuario.token) {
+          cuentas.push(g.usuario)
+        }
+      }
+    } catch (e) { /* sin datos antiguos */ }
+  }
+
+  try {
+    const act = localStorage.getItem(CLAVE_CUENTA_ACTIVA) || ''
+    activa = cuentas.some((a) => a.direccion === act) ? act : (cuentas[0]?.direccion || '')
+  } catch (e) { activa = cuentas[0]?.direccion || '' }
+
+  rs.cuentas = cuentas
+  rs.cuentaActiva = activa
+  rs.almacenes.usuario = cuentas.find((a) => a.direccion === activa) || null
+  rs.almacenes.servidor = servidor
+
   try {
     const p = JSON.parse(localStorage.getItem(CLAVE_PENDIENTE) || 'null')
     rs.pendiente = p && p.state ? p : null
@@ -47,6 +82,10 @@ export function cargar() {
 
 export function guardar() {
   try {
+    localStorage.setItem(CLAVE_CUENTAS, JSON.stringify(rs.cuentas))
+    localStorage.setItem(CLAVE_CUENTA_ACTIVA, rs.cuentaActiva)
+    localStorage.setItem(CLAVE_SERVIDOR, JSON.stringify(rs.almacenes.servidor))
+    // Copia de compatibilidad: quien aún mire la clave antigua ve el estado activo.
     localStorage.setItem(CLAVE_ALMACENES, JSON.stringify(rs.almacenes))
   } catch (e) { /* sin almacenamiento */ }
 }
@@ -55,10 +94,52 @@ export function configurado() {
   return Boolean(rs.almacenes.usuario?.token && rs.almacenes.servidor?.token)
 }
 
+export function activarCuenta(direccion) {
+  const d = String(direccion || '').toLowerCase()
+  const cuenta = rs.cuentas.find((a) => a.direccion === d)
+  if (!cuenta) return false
+  rs.cuentaActiva = d
+  rs.almacenes.usuario = cuenta
+  guardar()
+  return true
+}
+
+export function desconectarCuenta(direccion) {
+  const d = String(direccion || '').toLowerCase()
+  rs.cuentas = rs.cuentas.filter((a) => a.direccion !== d)
+  if (rs.cuentaActiva === d) rs.cuentaActiva = rs.cuentas[0]?.direccion || ''
+  rs.almacenes.usuario = rs.cuentas.find((a) => a.direccion === rs.cuentaActiva) || null
+  guardar()
+}
+
+// Guarda una cuenta de usuario recién autorizada (o reautorizada) y la deja activa.
+// El servidor (indexador) es único y compartido entre cuentas; si se pasa, se guarda.
+function guardarCuenta(usuario, servidor) {
+  if (!usuario || !usuario.direccion || !usuario.token) return
+  const d = String(usuario.direccion).toLowerCase()
+  usuario.direccion = d
+  rs.cuentas = [...rs.cuentas.filter((a) => a.direccion !== d), usuario]
+  rs.cuentaActiva = d
+  rs.almacenes.usuario = usuario
+  if (servidor && servidor.token) rs.almacenes.servidor = servidor
+  guardar()
+}
+
 export function desconectar(ambito) {
   if (rs.pendiente && rs.pendiente.ambito === ambito) {
     rs.pendiente = null
     try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
+  }
+  if (ambito === 'usuario') {
+    const actual = rs.almacenes.usuario?.direccion
+    if (actual) desconectarCuenta(actual)
+    else { rs.almacenes.usuario = null; guardar() }
+    return
+  }
+  if (ambito === 'servidor') {
+    rs.almacenes.servidor = null
+    guardar()
+    return
   }
   rs.almacenes[ambito] = null
   guardar()
@@ -264,7 +345,7 @@ export async function procesarRetorno() {
       }
       if (!sUser) throw new Error(t('No se ha podido preparar el permiso.'))
       const ahora = new Date().toISOString()
-      rs.almacenes.usuario = {
+      const usuario = {
         direccion: usuarioFinal,
         href: sUser?.href || pend.href,
         auth: sUser?.auth || pend.auth,
@@ -273,7 +354,7 @@ export async function procesarRetorno() {
         scope: j.scope || pend.scope,
         conectado: ahora,
       }
-      rs.almacenes.servidor = {
+      const servidor = {
         direccion: pend.servidor.direccion,
         href: pend.servidor.href,
         auth: pend.servidor.auth,
@@ -282,11 +363,11 @@ export async function procesarRetorno() {
         scope: j.scope || pend.scope,
         conectado: ahora,
       }
-      guardar()
+      guardarCuenta(usuario, servidor)
       const [pruebaUsuario, pruebaServidor] = await Promise.all([probarAlmacen('usuario'), probarAlmacen('servidor')])
       if (!pruebaUsuario.ok || !pruebaServidor.ok) {
-        rs.almacenes.usuario = null
-        rs.almacenes.servidor = null
+        desconectarCuenta(usuarioFinal)
+        if (!rs.cuentas.length) rs.almacenes.servidor = null
         guardar()
         throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: !pruebaUsuario.ok ? pruebaUsuario.motivo : pruebaServidor.motivo }))
       }
@@ -312,14 +393,22 @@ export async function procesarRetorno() {
       scope: j.scope || pend.scope,
       conectado: new Date().toISOString(),
     }
-    rs.almacenes[pend.ambito] = almacen
-    guardar()
+    if (pend.ambito === 'usuario') {
+      guardarCuenta(almacen)
+    } else {
+      rs.almacenes.servidor = almacen
+      guardar()
+    }
 
     // Un permiso guardado no prueba que el almacén responda: se prueba de verdad.
     const prueba = await probarAlmacen(pend.ambito)
     if (!prueba.ok) {
-      rs.almacenes[pend.ambito] = null
-      guardar()
+      if (pend.ambito === 'usuario') {
+        desconectarCuenta(almacen.direccion)
+      } else {
+        rs.almacenes.servidor = null
+        guardar()
+      }
       throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: prueba.motivo }))
     }
 
