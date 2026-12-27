@@ -95,9 +95,10 @@ async function borrar(tambienAlmacen) {
         {{ $t('Tus datos (perfil, juegos, partidas y tus sitios) están en tu almacén de usuario; el índice de partidas y apuntes, en el del servidor. Los permisos se dan en la página de cada servidor y puedes retirarlos cuando quieras. El sitio desde el que buscas partidas y su historial se guardan en tu perfil privado y se cambian al buscar partidas.') }}
       </p>
 
-      <div v-if="rs.cuentas.length > 1" class="mt-3 flex flex-wrap items-center gap-3">
+      <div v-if="rs.cuentas.length" class="mt-3 flex flex-wrap items-center gap-3">
         <span class="text-sm font-semibold text-texto">{{ $t('Cuenta activa') }}:</span>
         <SelectorCuenta />
+        <RouterLink to="/conectar" class="boton-suave px-3 py-1.5 text-xs">{{ $t('Añadir otra cuenta') }}</RouterLink>
       </div>
 
       <div class="mt-4 pila">

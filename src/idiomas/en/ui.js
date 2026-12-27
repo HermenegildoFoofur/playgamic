@@ -280,5 +280,8 @@ export default { idioma: 'en', mensajes: {
   'Cómo llegar': 'How to get there',
   'Cuenta': 'Account',
   'Cuenta activa': 'Active account',
+  'Cuentas conectadas': 'Connected accounts',
+  'Elige cuál quieres usar o añade otra.': 'Choose which one to use or add another.',
+  'Añadir otra cuenta': 'Add another account',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

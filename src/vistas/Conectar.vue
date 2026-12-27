@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import SelectorCuenta from '../componentes/SelectorCuenta.vue'
 import {
   rs, NOMBRES, SERVIDOR_BASE, SERVIDOR_POR_DEFECTO, prepararPermiso, configurado, desconectar,
 } from '../rs.js'
@@ -136,6 +137,20 @@ function entrar() {
       <p class="text-sm" :class="rs.retorno.ok ? 'text-exito' : 'text-peligro'" role="status">
         <strong>{{ rs.retorno.ok ? $t('Hecho:') : $t('Atención:') }}</strong> {{ rs.retorno.mensaje }}
       </p>
+    </div>
+
+    <div v-if="rs.cuentas.length" class="caja">
+      <h2 class="text-lg font-bold">{{ $t('Cuentas conectadas') }}</h2>
+      <p class="ayuda mt-1">{{ $t('Elige cuál quieres usar o añade otra.') }}</p>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <SelectorCuenta />
+        <button
+          type="button"
+          class="boton-suave px-3 py-1.5 text-xs"
+          :disabled="generandoFacil"
+          @click="conectarFacil"
+        >{{ $t('Añadir otra cuenta') }}</button>
+      </div>
     </div>
 
     <div v-if="!conectadoServidor && !conectadoUsuario && modo === 'facil'" class="caja">
