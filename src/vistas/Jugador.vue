@@ -318,11 +318,11 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
               <button
                 type="button"
                 class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="tengoEnMi(x.id) ? 'text-acento' : 'text-tenue'"
-                :aria-label="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
-                :title="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
+                :class="tengoEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
+                :aria-label="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
+                :title="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
                 @click="alternarMia('tengo', x)"
-              ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+              ><i :class="tengoEnMi(x.id) ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i></button>
               <button
                 type="button"
                 class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
@@ -350,11 +350,11 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
               <button
                 type="button"
                 class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="tengoEnMi(x.id) ? 'text-acento' : 'text-tenue'"
-                :aria-label="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
-                :title="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
+                :class="tengoEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
+                :aria-label="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
+                :title="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
                 @click="alternarMia('tengo', x)"
-              ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+              ><i :class="tengoEnMi(x.id) ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i></button>
               <button
                 type="button"
                 class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
@@ -380,11 +380,11 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
               <button
                 type="button"
                 class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="tengoEnMi(x.id) ? 'text-acento' : 'text-tenue'"
-                :aria-label="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
-                :title="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
+                :class="tengoEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
+                :aria-label="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
+                :title="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
                 @click="alternarMia('tengo', x)"
-              ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+              ><i :class="tengoEnMi(x.id) ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i></button>
               <button
                 type="button"
                 class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
