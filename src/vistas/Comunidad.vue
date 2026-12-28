@@ -550,10 +550,18 @@ onBeforeUnmount(() => {
           <li v-for="g in grupos" :key="g.id">
             <RouterLink
               :to="`/grupo/${g.id}`"
-              class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-3 py-2 hover:border-acento"
+              class="caja tarjeta-perfil relative flex items-center gap-3 overflow-hidden !p-3 transition hover:border-acento"
+              :class="[claseFondoPerfil(g.fondo), claseDibujoPerfil(g.fondoImagen)]"
             >
-              <span class="min-w-0 truncate font-semibold text-texto"><span aria-hidden="true">{{ g.icono || '👥' }}</span> {{ g.nombre }}</span>
-              <span class="shrink-0 text-xs text-tenue">{{ (g.miembros || []).length }} {{ $t('miembros') }}</span>
+              <span
+                class="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border border-borde bg-superficie text-2xl"
+                aria-hidden="true"
+              >{{ g.icono || '👥' }}</span>
+              <span class="relative z-10 min-w-0 flex-1">
+                <span class="block truncate font-titulo text-base font-bold text-texto">{{ g.nombre }}</span>
+                <span v-if="g.descripcion" class="mt-0.5 line-clamp-2 block text-xs text-texto break-words">{{ g.descripcion }}</span>
+                <span class="mt-1 block text-xs text-tenue">{{ (g.miembros || []).length }} {{ $t('miembros') }}</span>
+              </span>
             </RouterLink>
           </li>
         </ul>
