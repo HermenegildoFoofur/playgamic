@@ -316,5 +316,10 @@ export default { idioma: 'en', mensajes: {
   'No tienes la clave de este grupo.': 'You do not have this group key.',
   'Solo quien creó el grupo puede añadir miembros.': 'Only the creator can add members.',
   'Cualquier miembro puede añadir personas.': 'Any member can add people.',
+  'Añade amistades': 'Add friends',
+  'Solo se pueden añadir amistades (seguir mutuo).': 'Only friends can be added (mutual follow).',
+  'Solo se pueden añadir amistades al grupo.': 'Only friends can be added to the group.',
+  'Cualquier miembro puede añadir amistades.': 'Any member can add friends.',
+  'No hay amistades nuevas que añadir.': 'There are no new friends to add.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

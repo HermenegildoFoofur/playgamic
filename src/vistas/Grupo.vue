@@ -81,10 +81,13 @@ async function cargarConocidas() {
   try {
     await cargarSiguiendo()
     const seg = await leerSeguidores(mi.value).catch(() => [])
+    const sigoSet = new Set(siguiendo.map((x) => String(x.direccion || '').toLowerCase()))
     const map = new Map()
-    for (const s of [...siguiendo, ...seg]) {
+    // Solo amistades: me siguen y les sigo.
+    for (const s of seg) {
       const d = String(s.direccion || '').toLowerCase()
       if (!d || d === mi.value || miembros.value.includes(d)) continue
+      if (!sigoSet.has(d)) continue
       map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || s.alias || d.split('@')[0] })
     }
     conocidas.value = [...map.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
@@ -220,7 +223,7 @@ onBeforeUnmount(() => {
 
       <article v-if="esMiembro" class="caja">
         <h2 class="text-lg font-bold">{{ $t('Añadir miembros') }}</h2>
-        <p class="ayuda mt-1">{{ $t('Cualquier miembro puede añadir personas.') }}</p>
+        <p class="ayuda mt-1">{{ $t('Cualquier miembro puede añadir amistades.') }}</p>
         <ul v-if="conocidas.length" class="mt-3 grid max-h-56 gap-1 overflow-y-auto">
           <li v-for="p in conocidas" :key="p.direccion">
             <label class="flex items-center gap-2 text-sm">
@@ -229,7 +232,7 @@ onBeforeUnmount(() => {
             </label>
           </li>
         </ul>
-        <p v-else class="mt-2 text-sm text-tenue">{{ $t('No hay personas nuevas que añadir.') }}</p>
+        <p v-else class="mt-2 text-sm text-tenue">{{ $t('No hay amistades nuevas que añadir.') }}</p>
         <button
           v-if="conocidas.length"
           type="button"

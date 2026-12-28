@@ -31,20 +31,16 @@ const nuevoGrupoNombre = ref('')
 const seleccionMiembros = ref([])
 const creandoGrupo = ref(false)
 const errorGrupo = ref('')
-const conocidas = computed(() => {
-  const map = new Map()
-  for (const s of seguidores.value) {
-    const d = String(s.direccion || '').toLowerCase()
-    if (!d || d === mi.value) continue
-    if (!map.has(d)) map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || s.alias || d.split('@')[0] })
-  }
-  for (const x of siguiendo) {
-    const d = String(x.direccion || '').toLowerCase()
-    if (!d || d === mi.value) continue
-    if (!map.has(d)) map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || x.alias || d.split('@')[0] })
-  }
-  return [...map.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
-})
+// Solo se pueden añadir a un grupo las amistades (seguir mutuo).
+const conocidas = computed(() =>
+  amigos.value
+    .map((s) => {
+      const d = String(s.direccion || '').toLowerCase()
+      return { direccion: d, nombre: jugadorDe(d)?.nombre || s.alias || d.split('@')[0] }
+    })
+    .filter((x) => x.direccion && x.direccion !== mi.value)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre))
+)
 
 async function cargarGrupos() {
   cargandoGrupos.value = true
@@ -523,7 +519,7 @@ onBeforeUnmount(() => {
             :placeholder="$t('Nombre del grupo')"
             autocomplete="off"
           />
-          <p class="etiqueta">{{ $t('Añade personas que conoces') }}</p>
+          <p class="etiqueta">{{ $t('Añade amistades') }}</p>
           <ul v-if="conocidas.length" class="grid max-h-56 gap-1 overflow-y-auto">
             <li v-for="p in conocidas" :key="p.direccion">
               <label class="flex items-center gap-2 text-sm">
@@ -532,7 +528,7 @@ onBeforeUnmount(() => {
               </label>
             </li>
           </ul>
-          <p v-else class="text-sm text-tenue">{{ $t('Aún no sigues ni te sigue nadie para añadir.') }}</p>
+          <p v-else class="text-sm text-tenue">{{ $t('Solo se pueden añadir amistades (seguir mutuo).') }}</p>
           <p v-if="errorGrupo" class="text-sm text-peligro">{{ errorGrupo }}</p>
           <button
             type="submit"

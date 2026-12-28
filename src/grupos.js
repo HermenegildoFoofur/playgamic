@@ -1,9 +1,10 @@
-import { rs, escribirJson, SERVIDOR_POR_DEFECTO } from './rs.js'
+import { rs, escribirJson, leerJson, SERVIDOR_POR_DEFECTO } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import {
   asegurarIdentidad, cifrarParaConFirma, descifrarSobre, cifrarBloque, descifrarBloque,
   firmar, verificar,
 } from './claves.js'
+import { leerSeguidores } from './siguiendo.js'
 import { t } from './i18n.js'
 
 // Grupos de personas: la ficha del grupo y sus mensajes viven en la parte
@@ -19,12 +20,37 @@ function idNuevo() {
   return `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+// Amistades = personas a las que sigo y que también me siguen. Solo esas se
+// pueden añadir a un grupo.
+async function amistadesSet() {
+  const mi = miDireccion()
+  let siguiendo = []
+  try {
+    const { documento } = await leerJson('usuario', 'playgamic/siguiendo.json')
+    siguiendo = (documento && Array.isArray(documento.siguiendo) ? documento.siguiendo : [])
+      .map((x) => String(x && x.direccion ? x.direccion : '').toLowerCase())
+      .filter(Boolean)
+  } catch (e) { /* sin lista */ }
+  const sigoSet = new Set(siguiendo)
+  const seguidores = await leerSeguidores(mi).catch(() => [])
+  const amigos = new Set()
+  for (const s of seguidores) {
+    const d = String(s && s.direccion ? s.direccion : '').toLowerCase()
+    if (sigoSet.has(d)) amigos.add(d)
+  }
+  return amigos
+}
+
 export async function crearGrupo(nombre, miembros) {
   const id = idNuevo()
   const clave = crypto.getRandomValues(new Uint8Array(32))
   const mi = miDireccion()
   const lista = [...new Set([mi, ...miembros.map((d) => String(d || '').toLowerCase())])]
     .filter(Boolean)
+  const amigos = await amistadesSet()
+  if (lista.some((d) => d !== mi && !amigos.has(d))) {
+    throw new Error(t('Solo se pueden añadir amistades al grupo.'))
+  }
   const llaves = []
   for (const d of lista) llaves.push(await cifrarParaConFirma(d, clave))
   const doc = {
@@ -75,6 +101,10 @@ export async function anadirMiembrosGrupo(doc, nuevos) {
     throw new Error(t('No perteneces a este grupo.'))
   }
   const clave = await claveDeGrupo(doc)
+  const amigos = await amistadesSet()
+  for (const d of nuevos.map((x) => String(x || '').toLowerCase())) {
+    if (d && !amigos.has(d)) throw new Error(t('Solo se pueden añadir amistades al grupo.'))
+  }
   const miembros = new Set((doc.miembros || []).map((d) => String(d).toLowerCase()))
   const llaves = [...(doc.llaves || [])]
   for (const d of nuevos.map((x) => String(x || '').toLowerCase())) {
