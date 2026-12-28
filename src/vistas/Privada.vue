@@ -18,6 +18,7 @@ import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import CategoriaPastilla from '../componentes/CategoriaPastilla.vue'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
+import AccionesJuego from '../componentes/AccionesJuego.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -320,7 +321,10 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
 
       <div class="mt-3 flex flex-wrap items-center gap-1.5">
         <span v-if="p.juegos && p.juegos.length" class="text-sm text-tenue">{{ $t('Jugamos a') }}</span>
-        <span v-for="j in p.juegos" :key="j.id" class="pastilla">{{ j.nombre }}</span>
+        <span v-for="j in p.juegos" :key="j.id" class="pastilla inline-flex items-center gap-1.5">
+          {{ j.nombre }}
+          <AccionesJuego :juego="j" />
+        </span>
         <CategoriaPastilla v-for="c in p.categorias" :key="c" :nombre="c" />
       </div>
 

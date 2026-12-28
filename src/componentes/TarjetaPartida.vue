@@ -6,6 +6,7 @@ import { fechaConEtiqueta } from '../estado.js'
 import AvatarUsuario from './AvatarUsuario.vue'
 import CategoriaPastilla from './CategoriaPastilla.vue'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
+import AccionesJuego from './AccionesJuego.vue'
 
 const props = defineProps({
   p: { type: Object, required: true },
@@ -72,7 +73,10 @@ const km = computed(() => {
     <p class="text-sm text-tenue break-words">{{ p.lugar }}</p>
 
     <div v-if="(p.juegos && p.juegos.length) || (p.categorias && p.categorias.length) || noQuerido" class="mt-2 flex flex-wrap gap-1.5">
-      <span v-for="j in p.juegos || []" :key="j.id" class="pastilla">{{ j.nombre }}</span>
+      <span v-for="j in p.juegos || []" :key="j.id" class="pastilla inline-flex items-center gap-1.5">
+        {{ j.nombre }}
+        <AccionesJuego :juego="j" />
+      </span>
       <CategoriaPastilla v-for="c in p.categorias || []" :key="c" :nombre="c" />
       <span v-if="noQuerido" class="pastilla pastilla-mal">{{ $t('tiene juegos que no quieres') }}</span>
     </div>

@@ -19,6 +19,7 @@ import { registrarUsuario } from '../partidas.js'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
 import HistorialJugadas from '../componentes/HistorialJugadas.vue'
 import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
+import AccionesJuego from '../componentes/AccionesJuego.vue'
 import { buscarLugares } from '../lugares.js'
 import {
   leerPerfilUbicaciones, guardarPerfilUbicaciones, nuevoIdUbicacion, claveLugar,
@@ -122,6 +123,7 @@ async function guardarJuegos() {
       actualizado: new Date().toISOString(),
     })
     juegosError.value = ''
+    try { window.dispatchEvent(new CustomEvent('playgamic:misjuegos')) } catch (e) { /* nada */ }
   } catch (e) {
     juegosError.value = t('perfil.errorGuardarJuegos', { error: e.message || t('error desconocido') })
   }
@@ -474,12 +476,25 @@ async function anyadirSitio(r) {
   }
 }
 
+async function recargarJuegosDesdeAlmacen() {
+  try {
+    const docJuegos = await leerJuegos()
+    if (docJuegos) {
+      juegos.tengo = limpiarLista(docJuegos.tengo)
+      juegos.quieroJugar = limpiarLista(docJuegos.quieroJugar)
+      juegos.noQuieroJugar = limpiarLista(docJuegos.noQuieroJugar)
+    }
+  } catch (e) { /* sin lista */ }
+}
+
 onMounted(() => {
   cargarPerfil()
   cargarCredencial()
   cargarSitios()
+  window.addEventListener('playgamic:misjuegos', recargarJuegosDesdeAlmacen)
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('playgamic:misjuegos', recargarJuegosDesdeAlmacen)
   if (avatarUrl.value) URL.revokeObjectURL(avatarUrl.value)
   if (avatarNuevoUrl.value) URL.revokeObjectURL(avatarNuevoUrl.value)
 })
@@ -835,6 +850,7 @@ onBeforeUnmount(() => {
             <i v-if="enQuiero(j.id)" class="fa-solid fa-star" aria-hidden="true"></i>
             <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
           </button>
+          <AccionesJuego :juego="j" ocultar="tengo,quieroJugar" />
         </span>
       </div>
     </div>
@@ -870,6 +886,7 @@ onBeforeUnmount(() => {
             :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('quieroJugar', j.id)"
           >×</button>
+          <AccionesJuego :juego="j" ocultar="quieroJugar" />
         </span>
       </div>
     </div>
@@ -889,6 +906,7 @@ onBeforeUnmount(() => {
             :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('noQuieroJugar', j.id)"
           >×</button>
+          <AccionesJuego :juego="j" ocultar="noQuieroJugar" />
         </span>
       </div>
     </div>

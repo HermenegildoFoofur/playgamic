@@ -20,6 +20,7 @@ import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PART
 import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 import { leerPublicoJson } from '../publico.js'
 import { normalizar } from '../partidas.js'
+import AccionesJuego from '../componentes/AccionesJuego.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -264,7 +265,10 @@ onMounted(async () => {
 
       <div class="mt-3 flex flex-wrap items-center gap-1.5">
         <span v-if="p.juegos && p.juegos.length" class="text-sm text-tenue">{{ $t('Jugamos a') }}</span>
-        <span v-for="j in p.juegos" :key="j.id" class="pastilla">{{ j.nombre }}</span>
+        <span v-for="j in p.juegos" :key="j.id" class="pastilla inline-flex items-center gap-1.5">
+          {{ j.nombre }}
+          <AccionesJuego :juego="j" />
+        </span>
         <CategoriaPastilla v-for="c in p.categorias" :key="c" :nombre="c" />
       </div>
 

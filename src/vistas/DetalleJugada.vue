@@ -8,6 +8,7 @@ import { leerJugadaDe, borrarJugada, rutaHistorialDeJugador, claveJugador } from
 import { formatearFecha } from '../estado.js'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+import AccionesJuego from '../componentes/AccionesJuego.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -102,7 +103,10 @@ watch(() => [ruta.params.host, ruta.params.usuario, ruta.params.id], cargar)
           <i class="fa-solid fa-location-dot mr-1" aria-hidden="true"></i>{{ jugada.lugar }}
         </p>
         <div v-if="jugada.juegos?.length" class="mt-3 flex flex-wrap gap-1.5">
-          <span v-for="(g, i) in jugada.juegos" :key="g.id + '-' + i" class="pastilla">{{ g.nombre }}</span>
+          <span v-for="(g, i) in jugada.juegos" :key="g.id + '-' + i" class="pastilla inline-flex items-center gap-1.5">
+            {{ g.nombre }}
+            <AccionesJuego :juego="g" />
+          </span>
         </div>
         <div v-if="jugada.notas" class="mt-3 whitespace-pre-line text-sm text-texto break-words">{{ jugada.notas }}</div>
       </article>

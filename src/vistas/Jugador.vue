@@ -11,6 +11,7 @@ import BotonCompartir from '../componentes/BotonCompartir.vue'
 import PartidasJugador from '../componentes/PartidasJugador.vue'
 import HistorialJugadas from '../componentes/HistorialJugadas.vue'
 import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
+import AccionesJuego from '../componentes/AccionesJuego.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, leerJuegos, guardarJuegos as guardarJuegosNube, RUTA_JUEGOS } from '../publico.js'
 
@@ -315,35 +316,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
         <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
           <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla inline-flex items-center gap-1.5">
             {{ x.nombre }}
-            <template v-if="conectado && !esYo && x.id">
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="tengoEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
-                :aria-label="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
-                :title="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
-                @click="alternarMia('tengo', x)"
-              ><i :class="tengoEnMi(x.id) ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i></button>
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="quieroEnMi(x.id) ? 'text-acento' : 'text-tenue'"
-                :aria-label="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
-                :title="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
-                @click="alternarMia('quieroJugar', x)"
-              >
-                <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
-                <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
-              </button>
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="noQuieroEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
-                :aria-label="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
-                :title="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
-                @click="alternarMia('noQuieroJugar', x)"
-              ><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
-            </template>
+            <AccionesJuego v-if="conectado && !esYo && x.id" :juego="x" />
           </span>
         </div>
         <p v-if="juegosError" class="mt-2 text-sm text-peligro">{{ juegosError }}</p>
@@ -355,35 +328,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
         <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
           <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla inline-flex items-center gap-1.5">
             {{ x.nombre }}
-            <template v-if="conectado && !esYo && x.id">
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="tengoEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
-                :aria-label="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
-                :title="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
-                @click="alternarMia('tengo', x)"
-              ><i :class="tengoEnMi(x.id) ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i></button>
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="quieroEnMi(x.id) ? 'text-acento' : 'text-tenue'"
-                :aria-label="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
-                :title="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
-                @click="alternarMia('quieroJugar', x)"
-              >
-                <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
-                <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
-              </button>
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="noQuieroEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
-                :aria-label="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
-                :title="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
-                @click="alternarMia('noQuieroJugar', x)"
-              ><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
-            </template>
+            <AccionesJuego v-if="conectado && !esYo && x.id" :juego="x" />
           </span>
         </div>
       </article>
@@ -393,35 +338,7 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
         <div class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
           <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal inline-flex items-center gap-1.5">
             {{ x.nombre }}
-            <template v-if="conectado && !esYo && x.id">
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="tengoEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
-                :aria-label="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
-                :title="tengoEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ Lo tengo')"
-                @click="alternarMia('tengo', x)"
-              ><i :class="tengoEnMi(x.id) ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i></button>
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="quieroEnMi(x.id) ? 'text-acento' : 'text-tenue'"
-                :aria-label="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
-                :title="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
-                @click="alternarMia('quieroJugar', x)"
-              >
-                <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
-                <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
-              </button>
-              <button
-                type="button"
-                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
-                :class="noQuieroEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
-                :aria-label="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
-                :title="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
-                @click="alternarMia('noQuieroJugar', x)"
-              ><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
-            </template>
+            <AccionesJuego v-if="conectado && !esYo && x.id" :juego="x" />
           </span>
         </div>
       </article>
