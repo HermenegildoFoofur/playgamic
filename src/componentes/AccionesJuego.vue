@@ -32,11 +32,24 @@ async function cargar() {
   } catch (e) { /* sin lista */ }
 }
 
+function alCambiarListas(e) {
+  const d = e && e.detail
+  if (d && Array.isArray(d.tengo)) {
+    listas.value = {
+      tengo: limpiar(d.tengo),
+      quieroJugar: limpiar(d.quieroJugar),
+      noQuieroJugar: limpiar(d.noQuieroJugar),
+    }
+  } else {
+    cargar()
+  }
+}
+
 onMounted(() => {
   cargar()
-  window.addEventListener('playgamic:misjuegos', cargar)
+  window.addEventListener('playgamic:misjuegos', alCambiarListas)
 })
-onBeforeUnmount(() => window.removeEventListener('playgamic:misjuegos', cargar))
+onBeforeUnmount(() => window.removeEventListener('playgamic:misjuegos', alCambiarListas))
 
 const oculto = (lista) => String(props.ocultar || '').split(',').map((x) => x.trim()).includes(lista)
 const en = (lista) => listas.value[lista].some((x) => x.id === Number(props.juego?.id))
@@ -63,7 +76,7 @@ async function alternar(lista) {
       actualizado: new Date().toISOString(),
     })
     listas.value = base
-    window.dispatchEvent(new CustomEvent('playgamic:misjuegos'))
+    window.dispatchEvent(new CustomEvent('playgamic:misjuegos', { detail: base }))
   } catch (e) { /* no se ha podido guardar */ }
 }
 </script>
@@ -73,7 +86,7 @@ async function alternar(lista) {
     <button
       v-if="!oculto('tengo')"
       type="button"
-      class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-sm leading-none sm:size-9"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none"
       :class="en('tengo') ? 'text-peligro' : 'text-tenue'"
       :aria-label="en('tengo') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ Lo tengo')"
       :title="en('tengo') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ Lo tengo')"
@@ -82,7 +95,7 @@ async function alternar(lista) {
     <button
       v-if="!oculto('quieroJugar')"
       type="button"
-      class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-sm leading-none sm:size-9"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none"
       :class="en('quieroJugar') ? 'text-acento' : 'text-tenue'"
       :aria-label="en('quieroJugar') ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
       :title="en('quieroJugar') ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
@@ -94,7 +107,7 @@ async function alternar(lista) {
     <button
       v-if="!oculto('noQuieroJugar')"
       type="button"
-      class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-sm leading-none sm:size-9"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none"
       :class="en('noQuieroJugar') ? 'text-peligro' : 'text-tenue'"
       :aria-label="en('noQuieroJugar') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ No quiero')"
       :title="en('noQuieroJugar') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ No quiero')"

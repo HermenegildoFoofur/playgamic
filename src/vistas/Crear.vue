@@ -464,14 +464,25 @@ watch(editandoId, async () => {
   }
 })
 
+function alCambiarListas(e) {
+  const d = e && e.detail
+  if (d && Array.isArray(d.tengo)) {
+    misJuegos.tengo = limpiarLista(d.tengo)
+    misJuegos.quieroJugar = limpiarLista(d.quieroJugar)
+    misJuegos.noQuieroJugar = limpiarLista(d.noQuieroJugar)
+  } else {
+    cargarListas()
+  }
+}
+
 onMounted(async () => {
   cargarListas()
   cargarCredencial()
   cargarSitios()
-  window.addEventListener('playgamic:misjuegos', cargarListas)
+  window.addEventListener('playgamic:misjuegos', alCambiarListas)
   await cargarParaEditar()
 })
-onBeforeUnmount(() => window.removeEventListener('playgamic:misjuegos', cargarListas))
+onBeforeUnmount(() => window.removeEventListener('playgamic:misjuegos', alCambiarListas))
 </script>
 
 <template>

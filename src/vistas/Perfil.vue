@@ -123,7 +123,7 @@ async function guardarJuegos() {
       actualizado: new Date().toISOString(),
     })
     juegosError.value = ''
-    try { window.dispatchEvent(new CustomEvent('playgamic:misjuegos')) } catch (e) { /* nada */ }
+    try { window.dispatchEvent(new CustomEvent('playgamic:misjuegos', { detail: { tengo: juegos.tengo, quieroJugar: juegos.quieroJugar, noQuieroJugar: juegos.noQuieroJugar } })) } catch (e) { /* nada */ }
   } catch (e) {
     juegosError.value = t('perfil.errorGuardarJuegos', { error: e.message || t('error desconocido') })
   }
@@ -476,7 +476,14 @@ async function anyadirSitio(r) {
   }
 }
 
-async function recargarJuegosDesdeAlmacen() {
+async function recargarJuegosDesdeAlmacen(ev) {
+  const d = ev && ev.detail
+  if (d && Array.isArray(d.tengo)) {
+    juegos.tengo = limpiarLista(d.tengo)
+    juegos.quieroJugar = limpiarLista(d.quieroJugar)
+    juegos.noQuieroJugar = limpiarLista(d.noQuieroJugar)
+    return
+  }
   try {
     const docJuegos = await leerJuegos()
     if (docJuegos) {
@@ -800,31 +807,31 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
-        <span v-for="(j, idx) in tengoOrdenado" :key="j.id" class="pastilla">
-          {{ j.nombre }}
+        <span v-for="(j, idx) in tengoOrdenado" :key="j.id" class="pastilla max-w-full flex-wrap !rounded-xl py-1">
+          <span class="min-w-0 break-words">{{ j.nombre }}</span>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
+            class="boton-pastilla text-tenue disabled:opacity-30"
             :disabled="idx === 0"
             :aria-label="$t('perfil.ariaSubir', { nombre: j.nombre })"
             @click="mover('tengo', j.id, -1)"
           >↑</button>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
+            class="boton-pastilla text-tenue disabled:opacity-30"
             :disabled="idx === tengoOrdenado.length - 1"
             :aria-label="$t('perfil.ariaBajar', { nombre: j.nombre })"
             @click="mover('tengo', j.id, 1)"
           >↓</button>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
+            class="boton-pastilla text-peligro"
             :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('tengo', j.id)"
           >×</button>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+            class="boton-pastilla"
             :class="enQuiero(j.id) ? 'text-acento' : 'text-tenue'"
             :aria-label="enQuiero(j.id) ? $t('perfil.ariaQuitarQuiero', { nombre: j.nombre }) : $t('perfil.ariaPonerQuiero', { nombre: j.nombre })"
             :title="enQuiero(j.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
@@ -847,25 +854,25 @@ onBeforeUnmount(() => {
         {{ $t('Todavía no has añadido ninguno.') }}
       </p>
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
-        <span v-for="(j, idx) in quieroOrdenado" :key="j.id" class="pastilla">
-          {{ j.nombre }}
+        <span v-for="(j, idx) in quieroOrdenado" :key="j.id" class="pastilla max-w-full flex-wrap !rounded-xl py-1">
+          <span class="min-w-0 break-words">{{ j.nombre }}</span>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
+            class="boton-pastilla text-tenue disabled:opacity-30"
             :disabled="idx === 0"
             :aria-label="$t('perfil.ariaSubir', { nombre: j.nombre })"
             @click="mover('quieroJugar', j.id, -1)"
           >↑</button>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-tenue disabled:opacity-30"
+            class="boton-pastilla text-tenue disabled:opacity-30"
             :disabled="idx === quieroOrdenado.length - 1"
             :aria-label="$t('perfil.ariaBajar', { nombre: j.nombre })"
             @click="mover('quieroJugar', j.id, 1)"
           >↓</button>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
+            class="boton-pastilla text-peligro"
             :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('quieroJugar', j.id)"
           >×</button>
@@ -881,11 +888,11 @@ onBeforeUnmount(() => {
       </p>
       <p v-if="!juegos.noQuieroJugar.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
-        <span v-for="j in juegos.noQuieroJugar" :key="j.id" class="pastilla pastilla-mal">
-          {{ j.nombre }}
+        <span v-for="j in juegos.noQuieroJugar" :key="j.id" class="pastilla pastilla-mal max-w-full flex-wrap !rounded-xl py-1">
+          <span class="min-w-0 break-words">{{ j.nombre }}</span>
           <button
             type="button"
-            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none text-peligro"
+            class="boton-pastilla text-peligro"
             :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
             @click="quitar('noQuieroJugar', j.id)"
           >×</button>
