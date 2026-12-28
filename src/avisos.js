@@ -18,6 +18,7 @@ export const avisos = reactive({
   invitaciones: [],
   eventos: [],
   grupos: [],
+  todos: [],
   historial: [],
   total: 0,
   permiso: (typeof Notification !== 'undefined' ? Notification.permission : 'no'),
@@ -49,6 +50,37 @@ function idNotificacion(a) {
 
 function guardarHistorial() {
   try { localStorage.setItem(`${prefijo()}:historial`, JSON.stringify(avisos.historial)) } catch (e) { /* nada */ }
+  refrescarHistorialTodos()
+}
+
+// Historial de todas las cuentas conectadas, con la cuenta en cada aviso.
+export function refrescarHistorialTodos() {
+  const cuentas = []
+  for (const c of (rs.cuentas || [])) {
+    const d = String(c && c.direccion ? c.direccion : '').toLowerCase()
+    if (d && !cuentas.includes(d)) cuentas.push(d)
+  }
+  const act = miDireccion()
+  if (act && !cuentas.includes(act)) cuentas.push(act)
+  const todos = []
+  for (const d of cuentas) {
+    let lista = []
+    if (d === act) {
+      lista = avisos.historial
+    } else {
+      try {
+        const crudo = JSON.parse(localStorage.getItem(`playgamic:avisos:${d}:historial`) || '[]')
+        if (Array.isArray(crudo)) lista = crudo.filter((x) => x && typeof x === 'object' && x.id)
+      } catch (e) { lista = [] }
+    }
+    for (const h of lista || []) {
+      if (!h || typeof h !== 'object' || !h.id) continue
+      todos.push({ ...h, cuenta: d, idGlobal: `${d}::${h.id}` })
+    }
+  }
+  todos.sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || '')))
+  avisos.todos = todos
+  recalcular()
 }
 
 export function cargarHistorialAvisos() {
@@ -71,6 +103,7 @@ export function cargarHistorialAvisos() {
     restaurado = true
   }
   if (restaurado) recalcular()
+  refrescarHistorialTodos()
 }
 
 function registrarHistorial(a) {
@@ -201,8 +234,52 @@ export function borrarNotificaciones(ids = null) {
 }
 
 
+export function borrarNotificacionDeCuenta(id, cuenta) {
+  const claveId = String(id || '')
+  const d = String(cuenta || '').trim().toLowerCase()
+  if (!claveId) return
+  if (!d || d === miDireccion()) { borrarNotificacion(claveId); return }
+  try {
+    const clave = `playgamic:avisos:${d}:historial`
+    const crudo = JSON.parse(localStorage.getItem(clave) || '[]')
+    const filtrada = Array.isArray(crudo) ? crudo.filter((x) => String(x && x.id) !== claveId) : []
+    localStorage.setItem(clave, JSON.stringify(filtrada))
+    let desc = {}
+    try { desc = JSON.parse(localStorage.getItem(`playgamic:avisos:${d}:descartadas`) || '{}') || {} } catch (e) { desc = {} }
+    desc[claveId] = Date.now()
+    localStorage.setItem(`playgamic:avisos:${d}:descartadas`, JSON.stringify(desc))
+  } catch (e) { /* sin almacenamiento */ }
+  refrescarHistorialTodos()
+}
+
+export function borrarNotificacionesDeCuenta(ids, cuenta) {
+  const d = String(cuenta || '').trim().toLowerCase()
+  const lista = Array.isArray(ids) ? ids.map(String) : []
+  if (!d || !lista.length) return
+  if (d === miDireccion()) { borrarNotificaciones(lista); return }
+  try {
+    const clave = `playgamic:avisos:${d}:historial`
+    const crudo = JSON.parse(localStorage.getItem(clave) || '[]')
+    const set = new Set(lista)
+    const filtrada = Array.isArray(crudo) ? crudo.filter((x) => !set.has(String(x && x.id))) : []
+    localStorage.setItem(clave, JSON.stringify(filtrada))
+    let desc = {}
+    try { desc = JSON.parse(localStorage.getItem(`playgamic:avisos:${d}:descartadas`) || '{}') || {} } catch (e) { desc = {} }
+    for (const id of lista) desc[id] = Date.now()
+    localStorage.setItem(`playgamic:avisos:${d}:descartadas`, JSON.stringify(desc))
+  } catch (e) { /* sin almacenamiento */ }
+  refrescarHistorialTodos()
+}
+
 function recalcular() {
-  const total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
+  let total
+  if (avisos.todos.length) {
+    // Todas las cuentas: cada aviso del historial sin leer suma sus pendientes.
+    total = avisos.todos.reduce((n, a) => n + (a.leido ? 0 : (Number(a.noLeidos) || 1)), 0)
+  } else {
+    total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
+      .reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
+  }
   avisos.total = total
   actualizarBadgeApp(total)
 }
@@ -614,6 +691,7 @@ export function refrescarAvisosCuenta() {
   revisandoDesde = 0
   actualizarBadgeApp(0)
   cargarHistorialAvisos()
+  refrescarHistorialTodos()
   return revisarAvisos()
 }
 

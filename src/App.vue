@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { configurado, rs } from './rs.js'
+import { configurado, rs, activarCuenta } from './rs.js'
 import { miniaturaAvatar } from './avatar.js'
 import { tarjetaDe } from './publico.js'
 import { presetPorId } from './avatares.js'
@@ -35,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.53'
+const version = '0.36.54'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -71,7 +71,7 @@ router.afterEach((to) => {
 const avisosAbiertos = ref(false)
 const soportaNotificaciones = computed(() => typeof Notification !== 'undefined')
 const puedeNotificar = computed(() => soportaNotificaciones.value && avisos.permiso !== 'granted' && avisos.permiso !== 'denied' && avisos.permiso !== 'no')
-const listaAvisos = computed(() => [...avisos.historial].sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))).slice(0, 5))
+const listaAvisos = computed(() => [...avisos.todos].slice(0, 5))
 
 function irABuscar() {
   if (route.path === '/') {
@@ -87,10 +87,15 @@ function alternarAvisos() {
   if (avisosAbiertos.value) revisarAvisos()
 }
 
-function abrirAviso(a) {
+async function abrirAviso(a) {
   avisosAbiertos.value = false
-  if (a) marcarAvisoVisto(a)
-  if (a?.ruta) router.push(a.ruta)
+  if (!a) return
+  if (a.cuenta && a.cuenta !== String(rs.cuentaActiva || '').toLowerCase()) {
+    activarCuenta(a.cuenta)
+    await refrescarAvisosCuenta()
+  }
+  marcarAvisoVisto(a)
+  if (a.ruta) router.push(a.ruta)
 }
 
 async function activarNotificaciones() {
@@ -344,7 +349,7 @@ onMounted(() => {
             </div>
             <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">{{ $t('No tienes notificaciones.') }}</p>
             <ul v-else class="max-h-80 overflow-y-auto">
-              <li v-for="a in listaAvisos" :key="a.id || a.clave">
+              <li v-for="a in listaAvisos" :key="a.idGlobal || a.id || a.clave">
                 <button
                   type="button"
                   class="flex w-full flex-col rounded-lg px-2 py-2 text-left hover:bg-superficie-2"
@@ -357,6 +362,7 @@ onMounted(() => {
                     <span v-if="!a.leido" class="pastilla-mal shrink-0">{{ a.noLeidos || 1 }}</span>
                   </span>
                   <span class="line-clamp-2 text-xs text-tenue">{{ a.tipo === 'evento' ? a.titulo : (a.tipo === 'grupo-alta' ? a.nombre : a.texto) }}</span>
+                  <span v-if="a.cuenta" class="mt-0.5 block text-[0.65rem] text-tenue break-all">{{ a.cuenta }}</span>
                 </button>
               </li>
             </ul>

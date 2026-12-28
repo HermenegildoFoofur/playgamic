@@ -4,42 +4,62 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   avisos, cargarHistorialAvisos, marcarAvisoVisto, borrarNotificacion, borrarNotificaciones,
+  refrescarAvisosCuenta, borrarNotificacionDeCuenta, borrarNotificacionesDeCuenta,
 } from '../avisos.js'
+import { rs, activarCuenta } from '../rs.js'
 
 const { t, locale } = useI18n()
 const router = useRouter()
 cargarHistorialAvisos()
 
 const seleccionadas = ref([])
-const lista = computed(() => [...avisos.historial]
-  .sort((a, b) => String(b.enviado || '').localeCompare(String(a.enviado || ''))))
+const lista = computed(() => [...avisos.todos])
 const todas = computed(() => lista.value.length > 0 && seleccionadas.value.length === lista.value.length)
 
 function alternarTodas() {
-  seleccionadas.value = todas.value ? [] : lista.value.map((n) => n.id)
+  seleccionadas.value = todas.value ? [] : lista.value.map((n) => n.idGlobal || n.id)
 }
 
-function abrir(n) {
+async function abrir(n) {
+  if (n.cuenta && n.cuenta !== String(rs.cuentaActiva || '').toLowerCase()) {
+    activarCuenta(n.cuenta)
+    await refrescarAvisosCuenta()
+  }
   marcarAvisoVisto(n)
   if (n.ruta) router.push(n.ruta)
 }
 
 function borrarUna(n) {
-  borrarNotificacion(n.id)
-  seleccionadas.value = seleccionadas.value.filter((id) => id !== n.id)
+  borrarNotificacionDeCuenta(n.id, n.cuenta)
+  const clave = n.idGlobal || n.id
+  seleccionadas.value = seleccionadas.value.filter((id) => id !== clave && id !== n.id)
 }
 
 function borrarSeleccionadas() {
   if (!seleccionadas.value.length) return
   if (!window.confirm(t('¿Borrar las notificaciones seleccionadas?'))) return
-  borrarNotificaciones(seleccionadas.value)
+  const elegidas = new Set(seleccionadas.value)
+  const porCuenta = new Map()
+  for (const n of lista.value) {
+    if (!elegidas.has(n.idGlobal || n.id)) continue
+    const c = n.cuenta || String(rs.cuentaActiva || '').toLowerCase()
+    if (!porCuenta.has(c)) porCuenta.set(c, [])
+    porCuenta.get(c).push(n.id)
+  }
+  for (const [cuenta, ids] of porCuenta.entries()) borrarNotificacionesDeCuenta(ids, cuenta)
   seleccionadas.value = []
 }
 
 function borrarTodas() {
   if (!lista.value.length) return
   if (!window.confirm(t('¿Borrar todas las notificaciones?'))) return
-  borrarNotificaciones(null)
+  const porCuenta = new Map()
+  for (const n of lista.value) {
+    const c = n.cuenta || String(rs.cuentaActiva || '').toLowerCase()
+    if (!porCuenta.has(c)) porCuenta.set(c, [])
+    porCuenta.get(c).push(n.id)
+  }
+  for (const [cuenta, ids] of porCuenta.entries()) borrarNotificacionesDeCuenta(ids, cuenta)
   seleccionadas.value = []
 }
 
@@ -91,14 +111,14 @@ function fechaHora(iso) {
     <ul v-else class="grid gap-2">
       <li
         v-for="n in lista"
-        :key="n.id"
+        :key="n.idGlobal || n.id"
         class="caja flex items-start gap-3"
         :class="{ 'opacity-70': n.leido }"
       >
         <input
           v-model="seleccionadas"
           type="checkbox"
-          :value="n.id"
+          :value="n.idGlobal || n.id"
           class="mt-1 accent-[var(--tono-acento)]"
           :aria-label="$t('Seleccionar notificación')"
         />
@@ -111,6 +131,7 @@ function fechaHora(iso) {
           </span>
           <span v-if="n.tipo === 'evento' ? n.titulo : (n.tipo === 'grupo-alta' ? n.nombre : n.texto)" class="mt-0.5 block whitespace-pre-wrap text-xs text-tenue break-words">{{ n.tipo === 'evento' ? n.titulo : (n.tipo === 'grupo-alta' ? n.nombre : n.texto) }}</span>
           <span v-if="n.enviado" class="mt-1 block text-[0.7rem] text-tenue">{{ fechaHora(n.enviado) }}</span>
+          <span v-if="n.cuenta" class="mt-0.5 block text-[0.65rem] text-tenue break-all">{{ n.cuenta }}</span>
         </button>
         <button
           type="button"
