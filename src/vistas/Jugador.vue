@@ -314,8 +314,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
         <h2 class="text-lg font-bold">{{ $t('Juegos que tiene') }} ({{ listas.tengo.length }})</h2>
         <p v-if="!listas.tengo.length" class="ayuda">{{ $t('No ha publicado juegos que tenga.') }}</p>
         <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
-          <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla flex max-w-full flex-wrap items-center gap-1 !rounded-xl py-1">
-            <span class="min-w-0 max-w-full shrink-0 break-words">{{ x.nombre }}</span>
+          <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla flex w-full max-w-full flex-wrap items-center gap-1 !rounded-xl py-1 sm:w-auto">
+            <span class="w-full min-w-0 max-w-full break-words sm:w-auto sm:shrink-0">{{ x.nombre }}</span>
             <span class="ml-auto flex shrink-0 items-center gap-1">
               <AccionesJuego v-if="conectado && !esYo && x.id" :juego="x" />
             </span>
@@ -328,8 +328,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
         <h2 class="text-lg font-bold">{{ $t('Juegos a los que quiere jugar') }} ({{ listas.quieroJugar.length }})</h2>
         <p v-if="!listas.quieroJugar.length" class="ayuda">{{ $t('No ha publicado juegos a los que quiera jugar.') }}</p>
         <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
-          <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla flex max-w-full flex-wrap items-center gap-1 !rounded-xl py-1">
-            <span class="min-w-0 max-w-full shrink-0 break-words">{{ x.nombre }}</span>
+          <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla flex w-full max-w-full flex-wrap items-center gap-1 !rounded-xl py-1 sm:w-auto">
+            <span class="w-full min-w-0 max-w-full break-words sm:w-auto sm:shrink-0">{{ x.nombre }}</span>
             <span class="ml-auto flex shrink-0 items-center gap-1">
               <AccionesJuego v-if="conectado && !esYo && x.id" :juego="x" />
             </span>
@@ -340,8 +340,8 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
       <article v-if="listas.noQuieroJugar.length" class="caja">
         <h2 class="text-lg font-bold">{{ $t('Juegos que no quiere jugar') }} ({{ listas.noQuieroJugar.length }})</h2>
         <div class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
-          <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal flex max-w-full flex-wrap items-center gap-1 !rounded-xl py-1">
-            <span class="min-w-0 max-w-full shrink-0 break-words">{{ x.nombre }}</span>
+          <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal flex w-full max-w-full flex-wrap items-center gap-1 !rounded-xl py-1 sm:w-auto">
+            <span class="w-full min-w-0 max-w-full break-words sm:w-auto sm:shrink-0">{{ x.nombre }}</span>
             <span class="ml-auto flex shrink-0 items-center gap-1">
               <AccionesJuego v-if="conectado && !esYo && x.id" :juego="x" />
             </span>
