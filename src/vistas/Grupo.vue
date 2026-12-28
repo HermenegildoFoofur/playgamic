@@ -30,6 +30,7 @@ const esCreador = computed(() =>
   Boolean(grupo.value && String(grupo.value.creador || '').toLowerCase() === mi.value)
 )
 const miembros = computed(() => (grupo.value?.miembros || []).map((d) => String(d).toLowerCase()))
+const esMiembro = computed(() => miembros.value.includes(mi.value))
 const conocidas = ref([])
 const elegidos = ref([])
 const anadiendo = ref(false)
@@ -140,7 +141,7 @@ function alDesplazar() {
 onMounted(async () => {
   await asegurarIdentidad().catch(() => {})
   await cargar()
-  if (esCreador.value) cargarConocidas()
+  if (esMiembro.value || esCreador.value) cargarConocidas()
   temporizador = setInterval(() => cargar(), 3000)
 })
 
@@ -217,9 +218,9 @@ onBeforeUnmount(() => {
         </template>
       </article>
 
-      <article v-if="esCreador" class="caja">
+      <article v-if="esMiembro" class="caja">
         <h2 class="text-lg font-bold">{{ $t('Añadir miembros') }}</h2>
-        <p class="ayuda mt-1">{{ $t('Solo quien creó el grupo puede añadir personas.') }}</p>
+        <p class="ayuda mt-1">{{ $t('Cualquier miembro puede añadir personas.') }}</p>
         <ul v-if="conocidas.length" class="mt-3 grid max-h-56 gap-1 overflow-y-auto">
           <li v-for="p in conocidas" :key="p.direccion">
             <label class="flex items-center gap-2 text-sm">

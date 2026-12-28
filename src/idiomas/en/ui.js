@@ -315,5 +315,6 @@ export default { idioma: 'en', mensajes: {
   'No se ha podido crear el grupo.': 'Could not create the group.',
   'No tienes la clave de este grupo.': 'You do not have this group key.',
   'Solo quien creó el grupo puede añadir miembros.': 'Only the creator can add members.',
+  'Cualquier miembro puede añadir personas.': 'Any member can add people.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

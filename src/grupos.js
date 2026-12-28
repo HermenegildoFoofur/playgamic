@@ -69,8 +69,10 @@ export async function claveDeGrupo(doc) {
 }
 
 export async function anadirMiembrosGrupo(doc, nuevos) {
-  if (miDireccion() !== String(doc.creador || '').toLowerCase()) {
-    throw new Error(t('Solo quien creó el grupo puede añadir miembros.'))
+  const mi = miDireccion()
+  const actuales = (doc.miembros || []).map((d) => String(d).toLowerCase())
+  if (!actuales.includes(mi)) {
+    throw new Error(t('No perteneces a este grupo.'))
   }
   const clave = await claveDeGrupo(doc)
   const miembros = new Set((doc.miembros || []).map((d) => String(d).toLowerCase()))
