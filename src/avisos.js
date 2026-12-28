@@ -942,6 +942,7 @@ export async function revisarAvisos() {
         const autor = String(ultimo.autor || '').toLowerCase()
         try { await cargarJugador(autor) } catch (e) { /* nada */ }
         const nombre = jugadorDe(autor)?.nombre || autor.split('@')[0]
+        const esInvitacion = ultimo.tipo === 'invitacion-partida' && ultimo.invitacion
         const entrada = {
           tipo: 'grupo',
           clave: `grupo:${gid}`,
@@ -958,8 +959,12 @@ export async function revisarAvisos() {
         if (entrada.enviado >= limite) {
           notificarNavegador(
             `grupo:${gid}:${ultimo.id || entrada.enviado}`,
-            t('avisosMensajeEnGrupo', { nombre, titulo }),
-            `${nombre}: ${entrada.texto}`,
+            esInvitacion
+              ? t('avisosTituloInvitacionPartidaGrupo', { nombre, titulo })
+              : t('avisosMensajeEnGrupo', { nombre, titulo }),
+            esInvitacion
+              ? String(ultimo.invitacion.titulo || entrada.texto)
+              : `${nombre}: ${entrada.texto}`,
             entrada.ruta
           )
         }

@@ -19,6 +19,7 @@ import CategoriaPastilla from '../componentes/CategoriaPastilla.vue'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 import AccionesJuego from '../componentes/AccionesJuego.vue'
+import { listarMisGrupos, leerGrupo, enviarMensajeGrupo, textoInvitacionPartida } from '../grupos.js'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -94,15 +95,75 @@ const invitadosAbierto = ref(false)
 const invitandoSeguidoA = ref('')
 const invitadosHechos = ref([])
 const invitacionesEnviadas = ref([])
+const misGrupos = ref([])
+const cargandoGrupos = ref(false)
+const gruposInvitados = ref([])
+const invitandoGrupo = ref('')
 const seguidosDisponibles = computed(() => siguiendo.filter((x) => x.direccion && x.direccion !== miDireccion.value && !participantes.value.includes(x.direccion)))
 
 async function abrirInvitados() {
   invitadosAbierto.value = !invitadosAbierto.value
   if (!invitadosAbierto.value) return
+  cargandoGrupos.value = true
+  listarMisGrupos().then((g) => { misGrupos.value = g }).catch(() => { misGrupos.value = [] }).finally(() => { cargandoGrupos.value = false })
   try {
     await cargarSiguiendo()
     await Promise.all(siguiendo.map((x) => cargarJugador(x.direccion).catch(() => {})))
   } catch (e) { /* sin seguidos */ }
+}
+
+function enlacePartidaPrivada(id) {
+  const base = `${location.origin}${import.meta.env.BASE_URL || '/'}`.replace(/\/+$/, '')
+  return `${base}${rutaPrivada(id, p.value?.anfitrion || p.value?.autor || miDireccion.value)}`
+}
+
+async function invitarGrupo(grupo) {
+  if (!p.value || !grupo || invitandoGrupo.value) return
+  invitandoGrupo.value = grupo.id
+  mensaje.value = ''
+  errorAccion.value = ''
+  try {
+    const doc = (await leerGrupo(grupo.id)) || grupo
+    await cargarInvitacionesEnviadasDe()
+    const ya = new Set(invitacionesEnviadas.value.map((x) => String(x.para || '').toLowerCase()))
+    let enviadas = 0
+    for (const m of (doc.miembros || [])) {
+      const d = String(m || '').toLowerCase()
+      if (!d || d === miDireccion.value || participantes.value.includes(d) || ya.has(d)) continue
+      if (estaExpulsado(p.value, d)) continue
+      try {
+        await invitarPrivada(p.value.id, d)
+        ya.add(d)
+        enviadas++
+      } catch (e) { /* se sigue con el resto */ }
+    }
+    const cuando = [p.value.fecha ? formatearFecha(p.value.fecha) : '', p.value.hora || ''].filter(Boolean).join(' · ')
+    const texto = textoInvitacionPartida(p.value, cuando)
+    let chatOk = true
+    try {
+      await enviarMensajeGrupo(doc.id, texto, doc, {
+        tipo: 'invitacion-partida',
+        invitacion: {
+          partida: p.value.id,
+          titulo: p.value.titulo || t('Partida'),
+          cuando,
+          lugar: p.value.lugar || '',
+          ruta: rutaPrivada(p.value.id, p.value.anfitrion || p.value.autor || miDireccion.value),
+        },
+      })
+    } catch (e) { chatOk = false }
+    if (!gruposInvitados.value.includes(grupo.id)) gruposInvitados.value.push(grupo.id)
+    if (enviadas > 0) {
+      mensaje.value = t('partida.grupoInvitado', { grupo: grupo.nombre, n: enviadas })
+      if (!chatOk) mensaje.value += ' ' + t('No se ha podido escribir en el chat del grupo.')
+    } else {
+      mensaje.value = chatOk ? t('Invitación publicada en el chat del grupo.') : t('No se ha podido escribir en el chat del grupo.')
+    }
+  } catch (e) {
+    errorAccion.value = e.message || t('No se ha podido invitar al grupo.')
+  } finally {
+    invitandoGrupo.value = ''
+  }
 }
 
 async function invitarSeguido(direccion) {
@@ -397,6 +458,26 @@ watch(() => ruta.fullPath, (nuevo, viejo) => {
               >{{ invitadosHechos.includes(s.direccion) ? $t('Invitado ✓') : (invitandoSeguidoA === s.direccion ? $t('Invitando…') : $t('Invitar')) }}</button>
             </li>
           </ul>
+          <div class="mt-3 border-t border-borde pt-3">
+            <p class="text-xs text-tenue">{{ $t('Tus grupos:') }}</p>
+            <p v-if="cargandoGrupos" class="mt-2 text-sm text-tenue">{{ $t('Cargando…') }}</p>
+            <p v-else-if="!misGrupos.length" class="mt-2 text-sm text-tenue">{{ $t('No perteneces a ningún grupo.') }}</p>
+            <ul v-else class="mt-2 pila">
+              <li
+                v-for="g in misGrupos"
+                :key="g.id"
+                class="flex flex-wrap items-center gap-2 border-t border-borde pt-2"
+              >
+                <span class="min-w-0 flex-1 text-sm text-texto break-words">{{ g.nombre }}</span>
+                <button
+                  type="button"
+                  class="boton-principal px-3 py-1 text-xs"
+                  :disabled="!!invitandoGrupo || gruposInvitados.includes(g.id)"
+                  @click="invitarGrupo(g)"
+                >{{ gruposInvitados.includes(g.id) ? $t('Invitado ✓') : (invitandoGrupo === g.id ? $t('Invitando…') : $t('Invitar al grupo')) }}</button>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
       <div v-if="conectado && invitacionesEnviadas.length" class="mt-3 rounded-lg border border-borde bg-superficie-2 p-3">

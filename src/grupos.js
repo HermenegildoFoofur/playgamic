@@ -187,7 +187,7 @@ export async function actualizarGrupo(id, campos = {}) {
   return nuevo
 }
 
-export async function enviarMensajeGrupo(id, texto, doc) {
+export async function enviarMensajeGrupo(id, texto, doc, extra = null) {
   const iden = await asegurarIdentidad()
   const autor = String(iden.direccion || '').toLowerCase()
   const mi = miDireccion()
@@ -198,7 +198,14 @@ export async function enviarMensajeGrupo(id, texto, doc) {
   if (!limpio) throw new Error(t('Escribe un mensaje.'))
   const clave = await claveDeGrupo(doc)
   const enviado = new Date().toISOString()
-  const contenido = { v: 1, grupo: id, autor, texto: limpio.slice(0, 2000), enviado }
+  const contenido = {
+    v: 1,
+    grupo: id,
+    autor,
+    texto: limpio.slice(0, 2000),
+    enviado,
+    ...(extra && typeof extra === 'object' ? { tipo: String(extra.tipo || ''), invitacion: extra.invitacion || null } : {}),
+  }
   const bloque = await cifrarBloque(
     clave,
     new TextEncoder().encode(JSON.stringify(contenido)),
@@ -247,9 +254,20 @@ export async function cargarMensajesGrupo(id, doc) {
         texto: String(contenido.texto || ''),
         enviado: String(contenido.enviado || m.enviado || ''),
         mio: autor === mi,
+        ...(contenido.tipo ? { tipo: String(contenido.tipo) } : {}),
+        ...(contenido.invitacion && typeof contenido.invitacion === 'object' ? { invitacion: contenido.invitacion } : {}),
       })
     } catch (e) { /* mensaje ilegible */ }
   }
   out.sort((a, b) => String(a.enviado).localeCompare(String(b.enviado)))
   return out
+}
+
+
+// Texto legible de una invitación a partida para el chat de un grupo.
+export function textoInvitacionPartida(partida, cuando = '') {
+  const partes = [`🎲 ${t('Invitación a partida')}: ${String(partida?.titulo || t('Partida'))}`]
+  if (cuando) partes.push(String(cuando))
+  if (partida?.lugar) partes.push(String(partida.lugar))
+  return partes.join('\n')
 }

@@ -440,6 +440,20 @@ onBeforeUnmount(() => {
                   >
                     <p v-if="!m.mio" class="mb-0.5 text-xs font-semibold opacity-80">{{ nombreDe(m.autor) }}</p>
                     <p class="whitespace-pre-wrap break-words"><TextoEnlaces :texto="m.texto" /></p>
+                    <div
+                      v-if="m.tipo === 'invitacion-partida' && m.invitacion"
+                      class="mt-2 rounded-lg border border-borde bg-superficie p-2 text-xs text-texto"
+                    >
+                      <p class="font-semibold">🎲 {{ $t('Invitación a partida') }}</p>
+                      <p class="mt-0.5 break-words font-medium">{{ m.invitacion.titulo }}</p>
+                      <p v-if="m.invitacion.cuando" class="mt-0.5 text-tenue">{{ m.invitacion.cuando }}</p>
+                      <p v-if="m.invitacion.lugar" class="break-words text-tenue">{{ m.invitacion.lugar }}</p>
+                      <RouterLink
+                        v-if="m.invitacion.ruta"
+                        :to="m.invitacion.ruta"
+                        class="boton-principal mt-2 inline-flex px-2.5 py-1 text-xs"
+                      >{{ $t('Ver la partida') }}</RouterLink>
+                    </div>
                     <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
                   </div>
                 </li>

@@ -1,6 +1,17 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Invitación a partida': 'Invitación a partida',
+    'Tus grupos:': 'Tus grupos:',
+    'Invitar al grupo': 'Invitar al grupo',
+    'Invitando…': 'Invitando…',
+    'No perteneces a ningún grupo.': 'No perteneces a ningún grupo.',
+    'No se ha podido escribir en el chat del grupo.': 'No se ha podido escribir en el chat del grupo.',
+    'No se ha podido invitar al grupo.': 'No se ha podido invitar al grupo.',
+    'Invitación publicada en el chat del grupo.': 'Invitación publicada en el chat del grupo.',
+    'partida.grupoInvitado': 'Invitación enviada al grupo {grupo} ({n} personas).',
+    'Ver la partida': 'Ver la partida',
+    'avisosTituloInvitacionPartidaGrupo': '{nombre} ha invitado al grupo a una partida',
     'Idioma': 'Idioma',
     'Elige el idioma de la interfaz.': 'Elige el idioma de la interfaz.',
     'Hoy': 'Hoy',
