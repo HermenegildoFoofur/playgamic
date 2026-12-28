@@ -9,6 +9,7 @@ import {
   recogerBienvenidaChat, leerChatsMios, registrarChatMio,
 } from './chats.js'
 import { descifrarSobre } from './claves.js'
+import { listarMisGrupos, cargarMensajesGrupo } from './grupos.js'
 import { t } from './i18n.js'
 
 export const avisos = reactive({
@@ -16,6 +17,7 @@ export const avisos = reactive({
   chats: [],
   invitaciones: [],
   eventos: [],
+  grupos: [],
   historial: [],
   total: 0,
   permiso: (typeof Notification !== 'undefined' ? Notification.permission : 'no'),
@@ -154,6 +156,13 @@ function silenciarActivo(a) {
     avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== a.clave)
   } else if (a.tipo === 'evento') {
     avisos.eventos = avisos.eventos.filter((x) => x.clave !== a.clave)
+  } else if (a.tipo === 'grupo') {
+    if (a.otro) marcarGrupoLeido(a.otro, [{ enviado: a.enviado }])
+  } else if (a.tipo === 'grupo-alta') {
+    const vistos = leerMapa('vistos')
+    vistos[a.clave] = Date.now()
+    guardarMapa('vistos', vistos)
+    avisos.grupos = avisos.grupos.filter((x) => x.clave !== a.clave)
   }
 }
 
@@ -161,7 +170,7 @@ export function borrarNotificacion(id) {
   cargarHistorialAvisos()
   const claveId = String(id || '')
   if (!claveId) return
-  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
+  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
     .filter((a) => idNotificacion(a) === claveId)
   registrarDescartadas([claveId])
   avisos.historial = avisos.historial.filter((x) => x.id !== claveId)
@@ -180,7 +189,7 @@ export function borrarNotificaciones(ids = null) {
   registrarDescartadas(elegidos)
   avisos.historial = avisos.historial.filter((x) => !set.has(x.id))
   guardarHistorial()
-  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
+  const activos = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
     .filter((a) => set.has(idNotificacion(a)))
   for (const a of activos) silenciarActivo(a)
   recalcular()
@@ -188,7 +197,7 @@ export function borrarNotificaciones(ids = null) {
 
 
 function recalcular() {
-  const total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
+  const total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos].reduce((n, a) => n + (Number(a.noLeidos) || 0), 0)
   avisos.total = total
   actualizarBadgeApp(total)
 }
@@ -251,7 +260,7 @@ export function marcarAvisoVisto(a) {
   if (!a) return
   cargarHistorialAvisos()
   const id = idNotificacion(a)
-  const activo = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
+  const activo = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
     .find((x) => idNotificacion(x) === id)
   if (activo) {
     if (activo.tipo === 'dm') {
@@ -267,10 +276,17 @@ export function marcarAvisoVisto(a) {
       avisos.invitaciones = avisos.invitaciones.filter((x) => x.clave !== activo.clave)
     } else if (activo.tipo === 'evento') {
       avisos.eventos = avisos.eventos.filter((x) => x.clave !== activo.clave)
+    } else if (activo.tipo === 'grupo') {
+      if (activo.otro) marcarGrupoLeido(activo.otro, [{ enviado: activo.enviado }])
+    } else if (activo.tipo === 'grupo-alta') {
+      const vistos = leerMapa('vistos')
+      vistos[activo.clave] = Date.now()
+      guardarMapa('vistos', vistos)
+      avisos.grupos = avisos.grupos.filter((x) => x.clave !== activo.clave)
     }
     activo.noLeidos = 0
   }
-  if (a.tipo === 'dm' || a.tipo === 'chat' || a.tipo === 'invitacion' || a.tipo === 'evento') a.noLeidos = 0
+  if (['dm', 'chat', 'invitacion', 'evento', 'grupo', 'grupo-alta'].includes(a.tipo)) a.noLeidos = 0
   marcarHistorialLeidoPorId(id)
   recalcular()
 }
@@ -282,7 +298,7 @@ export function marcarRutaVista(ruta) {
   for (const h of avisos.historial) {
     if (h.ruta === r && !h.leido) marcarHistorialLeidoPorId(h.id)
   }
-  const items = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos]
+  const items = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
   for (const a of items) {
     if (a.ruta && a.ruta === r) marcarAvisoVisto(a)
   }
@@ -331,6 +347,27 @@ export function marcarChatLeido(partidaId, mensajes = []) {
   }
   cargarHistorialAvisos()
   marcarHistorialLeidoHasta(`chat:${id}`, max)
+}
+
+export function marcarGrupoLeido(id, mensajes = []) {
+  const gid = String(id || '')
+  if (!gid) return
+  const max = mensajes.reduce((m, x) => String(x.enviado || '') > m ? String(x.enviado || '') : m, '') || new Date().toISOString()
+  const leido = leerMapa('leidoGrupo')
+  if (!leido[gid] || max > leido[gid]) {
+    leido[gid] = max
+    guardarMapa('leidoGrupo', leido)
+  }
+  const vistos = leerMapa('vistos')
+  vistos[`grupo-alta:${gid}`] = Date.now()
+  guardarMapa('vistos', vistos)
+  if (avisos.grupos.some((a) => a.otro === gid || a.clave === `grupo:${gid}`)) {
+    avisos.grupos = avisos.grupos.filter((a) => a.otro !== gid && a.clave !== `grupo:${gid}`)
+    recalcular()
+  }
+  cargarHistorialAvisos()
+  marcarHistorialLeidoHasta(`grupo:${gid}`, max)
+  marcarHistorialLeidoHasta(`grupo-alta:${gid}`, '')
 }
 
 export function refrescarPermisoNotificaciones() {
@@ -709,6 +746,78 @@ export async function revisarAvisos() {
         }
       } catch (e) { /* chat no disponible */ }
     }
+    // ---- Grupos: te añaden a uno o hay mensajes nuevos ----
+    const listaGrupos = []
+    try {
+      const misGrupos = await listarMisGrupos()
+      const conocidos = leerMapa('gruposConocidos')
+      const leidoGrupo = leerMapa('leidoGrupo')
+      const vistos = leerMapa('vistos')
+      let conocidosCambio = false
+      for (const doc of misGrupos) {
+        const gid = String(doc && doc.id ? doc.id : '')
+        if (!gid) continue
+        const creador = String(doc.creador || '').toLowerCase()
+        const titulo = String(doc.nombre || t('Grupo'))
+        const claveAlta = `grupo-alta:${gid}`
+        if (!conocidos[gid]) {
+          conocidos[gid] = true
+          conocidosCambio = true
+          // Solo avisa de alta si el grupo es reciente y no lo creé yo.
+          if (creador && creador !== mi && String(doc.creado || '') >= limite && !vistos[claveAlta]) {
+            try { await cargarJugador(creador) } catch (e) { /* nada */ }
+            const nombre = jugadorDe(creador)?.nombre || creador.split('@')[0]
+            const entrada = {
+              tipo: 'grupo-alta',
+              clave: claveAlta,
+              otro: gid,
+              titulo,
+              nombre,
+              texto: t('Te ha añadido al grupo.'),
+              enviado: String(doc.creado || new Date().toISOString()),
+              noLeidos: 1,
+              ruta: `/grupo/${gid}`,
+            }
+            listaGrupos.push(entrada)
+            registrarHistorial(entrada)
+            notificarNavegador(claveAlta, t('avisosTituloGrupo'), `${nombre}: ${titulo}`, entrada.ruta)
+          }
+        }
+        let mensajes = []
+        try { mensajes = await cargarMensajesGrupo(gid, doc) } catch (e) { mensajes = [] }
+        const ajenos = mensajes.filter((m) => String(m.autor || '').toLowerCase() !== mi)
+        const desde = leidoGrupo[gid] || limite
+        const noLeidos = ajenos.filter((m) => String(m.enviado || '') > desde)
+        if (!noLeidos.length) continue
+        const ultimo = noLeidos[noLeidos.length - 1]
+        const autor = String(ultimo.autor || '').toLowerCase()
+        try { await cargarJugador(autor) } catch (e) { /* nada */ }
+        const nombre = jugadorDe(autor)?.nombre || autor.split('@')[0]
+        const entrada = {
+          tipo: 'grupo',
+          clave: `grupo:${gid}`,
+          otro: gid,
+          titulo,
+          nombre,
+          texto: String(ultimo.texto || ''),
+          enviado: String(ultimo.enviado || ''),
+          noLeidos: noLeidos.length,
+          ruta: `/grupo/${gid}`,
+        }
+        listaGrupos.push(entrada)
+        registrarHistorial(entrada)
+        if (entrada.enviado >= limite) {
+          notificarNavegador(
+            `grupo:${gid}:${ultimo.id || entrada.enviado}`,
+            t('avisosMensajeEnGrupo', { nombre, titulo }),
+            `${nombre}: ${entrada.texto}`,
+            entrada.ruta
+          )
+        }
+      }
+      if (conocidosCambio) guardarMapa('gruposConocidos', conocidos)
+    } catch (e) { /* sin grupos */ }
+
     // Invitaciones pendientes dirigidas a mí: se descifran en cargarInvitaciones
     // (el aviso solo se anuncia con el contenido ya verificado y descifrado).
     try {
@@ -723,6 +832,7 @@ export async function revisarAvisos() {
     await revisarEventos(mi)
     avisos.dm = dm.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.chats = listaChats.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
+    avisos.grupos = listaGrupos.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.ultimaRevision = new Date().toISOString()
     avisos.permiso = (typeof Notification !== 'undefined' ? Notification.permission : 'no')
     recalcular()

@@ -7,6 +7,7 @@ import { siguiendo, cargarSiguiendo, leerSeguidores } from '../siguiendo.js'
 import { cargarJugador, jugadorDe } from '../jugadores.js'
 import { leerGrupo, anadirMiembrosGrupo, enviarMensajeGrupo, cargarMensajesGrupo } from '../grupos.js'
 import { asegurarIdentidad } from '../claves.js'
+import { marcarGrupoLeido } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import TextoEnlaces from '../componentes/TextoEnlaces.vue'
 
@@ -67,6 +68,7 @@ async function cargar() {
     grupo.value = doc
     await Promise.all(misMiembros.map((d) => cargarJugador(d).catch(() => {})))
     mensajes.value = await cargarMensajesGrupo(id.value, doc)
+    if (document.visibilityState === 'visible') marcarGrupoLeido(id.value, mensajes.value)
     error.value = ''
     await siguienteCuadro()
   } catch (e) {
@@ -120,6 +122,7 @@ async function enviar() {
     await enviarMensajeGrupo(id.value, contenido, grupo.value)
     texto.value = ''
     mensajes.value = await cargarMensajesGrupo(id.value, grupo.value)
+    marcarGrupoLeido(id.value, mensajes.value)
     alFinal.value = true
     await siguienteCuadro()
   } catch (e) {

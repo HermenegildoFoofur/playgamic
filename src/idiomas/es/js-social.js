@@ -6,5 +6,9 @@ export default {
     lugaresErrorRespuesta: 'OpenStreetMap ha respondido {codigo}.',
     avisosNuevoMensajeDe: 'Nuevo mensaje de {nombre}',
     avisosMensajeEnChat: '{nombre} en {titulo}',
+    avisosMensajeEnGrupo: '{nombre} en {titulo}',
+    avisosTituloGrupo: 'Nuevo grupo',
+    avisosTeHaAnadidoAlGrupo: 'Te ha añadido al grupo {titulo}',
+    'Te ha añadido al grupo.': 'Te ha añadido al grupo.',
   },
 }

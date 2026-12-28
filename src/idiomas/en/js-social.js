@@ -22,5 +22,9 @@ export default {
     lugaresErrorRespuesta: 'OpenStreetMap responded with {codigo}.',
     avisosNuevoMensajeDe: 'New message from {nombre}',
     avisosMensajeEnChat: '{nombre} in {titulo}',
+    avisosMensajeEnGrupo: '{nombre} in {titulo}',
+    avisosTituloGrupo: 'New group',
+    avisosTeHaAnadidoAlGrupo: 'Added you to the group {titulo}',
+    'Te ha añadido al grupo.': 'Added you to the group.',
   },
 }

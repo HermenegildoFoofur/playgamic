@@ -35,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.47'
+const version = '0.36.48'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -349,11 +349,11 @@ onMounted(() => {
                 >
                   <span class="flex items-center justify-between gap-2 text-sm font-semibold text-texto">
                     <span class="min-w-0 truncate">
-                      {{ a.tipo === 'evento' ? a.texto : (a.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: a.nombre }) : (a.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: a.nombre }) : $t('{nombre} en {titulo}', { nombre: a.nombre, titulo: a.titulo }))) }}
+                      {{ a.tipo === 'evento' ? a.texto : (a.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: a.nombre }) : (a.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: a.nombre }) : (a.tipo === 'grupo-alta' ? $t('avisosTeHaAnadidoAlGrupo', { titulo: a.titulo }) : $t('{nombre} en {titulo}', { nombre: a.nombre, titulo: a.titulo })))) }}
                     </span>
                     <span v-if="!a.leido" class="pastilla-mal shrink-0">{{ a.noLeidos || 1 }}</span>
                   </span>
-                  <span class="line-clamp-2 text-xs text-tenue">{{ a.tipo === 'evento' ? a.titulo : a.texto }}</span>
+                  <span class="line-clamp-2 text-xs text-tenue">{{ a.tipo === 'evento' ? a.titulo : (a.tipo === 'grupo-alta' ? a.nombre : a.texto) }}</span>
                 </button>
               </li>
             </ul>
