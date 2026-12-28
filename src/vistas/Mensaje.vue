@@ -1,9 +1,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { cargarConversacion, enviarMensaje } from '../mensajes.js'
+import { rs } from '../rs.js'
 import { asegurarIdentidad } from '../claves.js'
 import { registrarContactoDM, marcarDMLeido, revisarAvisos } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
@@ -11,6 +12,7 @@ import TextoEnlaces from '../componentes/TextoEnlaces.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
+const router = useRouter()
 const host = computed(() => String(ruta.params.host || '').trim().toLowerCase())
 const usuario = computed(() => String(ruta.params.usuario || '').trim().toLowerCase())
 const direccion = computed(() => `${usuario.value}@${host.value}`)
@@ -26,6 +28,10 @@ let temporizador = null
 let mensajeEnfocado = ''
 
 async function cargar() {
+  if (direccion.value === String(rs.almacenes.usuario?.direccion || '').toLowerCase()) {
+    router.replace({ name: 'perfil' })
+    return
+  }
   try {
     await cargarJugador(direccion.value)
     registrarContactoDM(direccion.value)

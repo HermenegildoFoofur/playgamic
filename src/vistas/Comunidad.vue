@@ -1,15 +1,17 @@
 <script setup>
 import iconoComunidad from '../assets/iconos/comunidad.svg?raw'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs, listar, leerJson } from '../rs.js'
 import { siguiendo, sigo, cargarSiguiendo, alternarSeguir, leerSeguidores, leerSiguiendo } from '../siguiendo.js'
 import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.js'
 import { leerPublicoJson, leerJuegos, RUTA_JUEGOS } from '../publico.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
+import { listarMisGrupos, crearGrupo } from '../grupos.js'
 
 const { t } = useI18n()
+const router = useRouter()
 const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 const cargando = ref(true)
 const error = ref('')
@@ -22,6 +24,57 @@ const cargandoSugeridos = ref(false)
 const slideRef = ref(null)
 const puedeIzq = ref(false)
 const puedeDer = ref(false)
+const grupos = ref([])
+const cargandoGrupos = ref(false)
+const crearAbierto = ref(false)
+const nuevoGrupoNombre = ref('')
+const seleccionMiembros = ref([])
+const creandoGrupo = ref(false)
+const errorGrupo = ref('')
+const conocidas = computed(() => {
+  const map = new Map()
+  for (const s of seguidores.value) {
+    const d = String(s.direccion || '').toLowerCase()
+    if (!d || d === mi.value) continue
+    if (!map.has(d)) map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || s.alias || d.split('@')[0] })
+  }
+  for (const x of siguiendo) {
+    const d = String(x.direccion || '').toLowerCase()
+    if (!d || d === mi.value) continue
+    if (!map.has(d)) map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || x.alias || d.split('@')[0] })
+  }
+  return [...map.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
+})
+
+async function cargarGrupos() {
+  cargandoGrupos.value = true
+  try {
+    grupos.value = await listarMisGrupos()
+  } catch (e) {
+    grupos.value = []
+  } finally {
+    cargandoGrupos.value = false
+  }
+}
+
+async function crearGrupoNuevo() {
+  errorGrupo.value = ''
+  const nombre = nuevoGrupoNombre.value.trim()
+  if (!nombre || !seleccionMiembros.value.length) return
+  creandoGrupo.value = true
+  try {
+    const doc = await crearGrupo(nombre, seleccionMiembros.value)
+    nuevoGrupoNombre.value = ''
+    seleccionMiembros.value = []
+    crearAbierto.value = false
+    await cargarGrupos()
+    router.push(`/grupo/${doc.id}`)
+  } catch (e) {
+    errorGrupo.value = e.message || t('No se ha podido crear el grupo.')
+  } finally {
+    creandoGrupo.value = false
+  }
+}
 
 const amigos = computed(() => seguidores.value.filter((s) => sigo(s.direccion)))
 const amigosSet = computed(() => new Set(amigos.value.map((x) => x.direccion)))
@@ -188,6 +241,7 @@ async function cargar() {
     ])]
     await Promise.all(direcciones.map((d) => cargarJugador(d).catch(() => {})))
     await cargarCercanos()
+    cargarGrupos()
     cargarSugeridos()
   } catch (e) {
     error.value = e.message || t('No se ha podido cargar la comunidad.')
@@ -434,6 +488,59 @@ onBeforeUnmount(() => {
           ><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
         </div>
       </section>
+
+      <div class="caja">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">{{ $t('Grupos') }}</h2>
+          <button
+            type="button"
+            class="boton-principal px-3 py-1.5 text-xs"
+            @click="crearAbierto = !crearAbierto"
+          >{{ crearAbierto ? $t('Cerrar') : $t('Crear grupo') }}</button>
+        </div>
+        <p class="ayuda mt-1">{{ $t('Crea grupos con personas que conoces y hablad en su chat cifrado.') }}</p>
+        <p v-if="cargandoGrupos" class="mt-2 text-sm text-tenue">{{ $t('Cargando grupos…') }}</p>
+        <p v-else-if="!grupos.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no tienes grupos.') }}</p>
+        <ul v-else class="mt-3 grid gap-2">
+          <li v-for="g in grupos" :key="g.id">
+            <RouterLink
+              :to="`/grupo/${g.id}`"
+              class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-3 py-2 hover:border-acento"
+            >
+              <span class="min-w-0 truncate font-semibold text-texto">{{ g.nombre }}</span>
+              <span class="shrink-0 text-xs text-tenue">{{ (g.miembros || []).length }} {{ $t('miembros') }}</span>
+            </RouterLink>
+          </li>
+        </ul>
+        <form v-if="crearAbierto" class="mt-3 pila border-t border-borde pt-3" @submit.prevent="crearGrupoNuevo">
+          <label class="etiqueta" for="grupo-nombre">{{ $t('Nombre del grupo') }}</label>
+          <input
+            id="grupo-nombre"
+            v-model="nuevoGrupoNombre"
+            class="campo"
+            type="text"
+            maxlength="80"
+            :placeholder="$t('Nombre del grupo')"
+            autocomplete="off"
+          />
+          <p class="etiqueta">{{ $t('Añade personas que conoces') }}</p>
+          <ul v-if="conocidas.length" class="grid max-h-56 gap-1 overflow-y-auto">
+            <li v-for="p in conocidas" :key="p.direccion">
+              <label class="flex items-center gap-2 text-sm">
+                <input v-model="seleccionMiembros" type="checkbox" :value="p.direccion" />
+                <span class="min-w-0 truncate">{{ p.nombre }}</span>
+              </label>
+            </li>
+          </ul>
+          <p v-else class="text-sm text-tenue">{{ $t('Aún no sigues ni te sigue nadie para añadir.') }}</p>
+          <p v-if="errorGrupo" class="text-sm text-peligro">{{ errorGrupo }}</p>
+          <button
+            type="submit"
+            class="boton-principal self-start"
+            :disabled="creandoGrupo || !nuevoGrupoNombre.trim() || !seleccionMiembros.length"
+          >{{ creandoGrupo ? $t('Creando…') : $t('Crear grupo') }}</button>
+        </form>
+      </div>
     </template>
   </section>
 </template>

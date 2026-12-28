@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { configurado } from './rs.js'
+import { configurado, rs } from './rs.js'
 import Buscar from './vistas/Buscar.vue'
 import Partida from './vistas/Partida.vue'
 import Crear from './vistas/Crear.vue'
@@ -17,6 +17,7 @@ import HistorialJugador from './vistas/HistorialJugador.vue'
 import RegistrarJugada from './vistas/RegistrarJugada.vue'
 import DetalleJugada from './vistas/DetalleJugada.vue'
 import Logros from './vistas/Logros.vue'
+import Grupo from './vistas/Grupo.vue'
 
 // Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
 // la misma app para que recargar o entrar por un enlace directo no rompa.
@@ -39,6 +40,7 @@ const router = createRouter({
     { path: '/privada/:host/:usuario/:id', name: 'privada', component: Privada },
     { path: '/mensaje/:host/:usuario', name: 'mensaje', component: Mensaje },
     { path: '/comunidad', name: 'comunidad', component: Comunidad },
+    { path: '/grupo/:id', name: 'grupo', component: Grupo },
     { path: '/logros', name: 'logros', component: Logros },
     { path: '/acerca', name: 'acerca', component: Acerca },
     { path: '/notificaciones', name: 'notificaciones', component: Notificaciones },
@@ -53,6 +55,11 @@ const router = createRouter({
 // El perfil público (lectura anónima de public/playgamic/…) sí se abre sin conectar.
 router.beforeEach((to) => {
   if (!configurado() && !['conectar', 'conectar-otro', 'jugador', 'jugador-partidas', 'historial-jugador', 'historial-jugada', 'partida', 'privada', 'acerca'].includes(to.name)) return { name: 'conectar' }
+  // Un mensaje a uno mismo no tiene sentido: al perfil privado.
+  if (to.name === 'mensaje' && configurado()) {
+    const destino = `${String(to.params.usuario || '').toLowerCase()}@${String(to.params.host || '').toLowerCase()}`
+    if (destino === String(rs.almacenes.usuario?.direccion || '').toLowerCase()) return { name: 'perfil' }
+  }
   return true
 })
 
