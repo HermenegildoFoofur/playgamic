@@ -1,6 +1,9 @@
 # Playgamic
 
-**Aplicación web:** https://hermenegildofoofur.github.io/playgamic/
+**🎲 Playgamic — busca y crea partidas de juegos de mesa cerca de ti:** fecha, hora, lugar en OpenStreetMap y número de jugadores; tu perfil y tus juegos (de BoardGameGeek) en tu remoteStorage y las partidas en el almacén del servidor que elijas.
+
+🌐 **Aplicación web:** https://hermenegildofoofur.github.io/playgamic/  
+💾 **Código:** https://github.com/HermenegildoFoofur/playgamic (público, AGPL-3.0)
 
 Buscar y crear partidas de juegos de mesa cerca de ti, al estilo de Playtomic,
 pero sin base de datos central: el perfil de cada persona vive en su propio
