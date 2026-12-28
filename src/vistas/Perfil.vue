@@ -852,7 +852,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="boton-pastilla text-tenue disabled:opacity-30"
-              :disabled="idx === quieroJugarOrdenado.length - 1"
+              :disabled="idx === quieroOrdenado.length - 1"
               :aria-label="$t('perfil.ariaBajar', { nombre: j.nombre })"
               @click="mover('quieroJugar', j.id, 1)"
             >↓</button>
