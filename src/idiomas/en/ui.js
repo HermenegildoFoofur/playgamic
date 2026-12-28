@@ -321,5 +321,9 @@ export default { idioma: 'en', mensajes: {
   'Solo se pueden añadir amistades al grupo.': 'Only friends can be added to the group.',
   'Cualquier miembro puede añadir amistades.': 'Any member can add friends.',
   'No hay amistades nuevas que añadir.': 'There are no new friends to add.',
+  '¿Seguro que quieres abandonar el grupo?': 'Are you sure you want to leave the group?',
+  'Abandonando…': 'Leaving…',
+  'Abandonar grupo': 'Leave group',
+  'No se ha podido abandonar el grupo.': 'Could not leave the group.',
   'pie.version': 'Playgamic v{version} Beta · free software (AGPL-3.0)',
 } }

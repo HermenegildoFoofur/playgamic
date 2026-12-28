@@ -155,6 +155,21 @@ export async function rechazarInvitacionGrupo(id) {
   return nuevo
 }
 
+export async function salirDelGrupo(id) {
+  const mi = miDireccion()
+  const doc = await leerGrupo(id)
+  if (!doc) throw new Error(t('Este grupo no existe.'))
+  if (!doc.miembros.includes(mi)) throw new Error(t('No perteneces a este grupo.'))
+  const nuevo = {
+    ...doc,
+    miembros: doc.miembros.filter((d) => d !== mi),
+    invitaciones: doc.invitaciones.filter((i) => i.para !== mi),
+    llaves: (doc.llaves || []).filter((e) => String(e.para || '').toLowerCase() !== mi),
+  }
+  await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  return nuevo
+}
+
 export async function actualizarGrupo(id, campos = {}) {
   const mi = miDireccion()
   const doc = await leerGrupo(id)

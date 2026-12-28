@@ -4,10 +4,10 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs } from '../rs.js'
 import { siguiendo, cargarSiguiendo, leerSeguidores, normalizar as normalizarDir } from '../siguiendo.js'
-import { cargarJugador, jugadorDe } from '../jugadores.js'
+import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
 import {
   leerGrupo, invitarAGrupo, aceptarInvitacionGrupo, rechazarInvitacionGrupo,
-  actualizarGrupo, enviarMensajeGrupo, cargarMensajesGrupo,
+  actualizarGrupo, salirDelGrupo, enviarMensajeGrupo, cargarMensajesGrupo,
 } from '../grupos.js'
 import {
   FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
@@ -42,6 +42,7 @@ const esMiembro = computed(() => miembros.value.includes(mi.value))
 const invitado = computed(() => !esMiembro.value && invitaciones.value.some((i) => i.para === mi.value))
 const aceptando = ref(false)
 const rechazando = ref(false)
+const saliendo = ref(false)
 
 function nombreDe(d) {
   return jugadorDe(d)?.nombre || String(d || '').split('@')[0]
@@ -211,6 +212,21 @@ async function guardarEdicion() {
   }
 }
 
+async function abandonar() {
+  if (!grupo.value) return
+  if (!window.confirm(t('¿Seguro que quieres abandonar el grupo?'))) return
+  saliendo.value = true
+  error.value = ''
+  try {
+    await salirDelGrupo(id.value)
+    router.push('/comunidad')
+  } catch (e) {
+    error.value = e.message || t('No se ha podido abandonar el grupo.')
+  } finally {
+    saliendo.value = false
+  }
+}
+
 // ---- Chat ----
 async function enviar() {
   const contenido = texto.value.trim()
@@ -319,11 +335,24 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <ul class="mt-3 flex flex-wrap gap-2">
-            <li v-for="d in miembros" :key="d" class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs">
-              <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
-              <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
+            <li v-for="d in miembros" :key="d">
+              <RouterLink
+                :to="rutaPerfil(d)"
+                class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs hover:border-acento"
+              >
+                <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
+                <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
+              </RouterLink>
             </li>
           </ul>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="boton-peligro px-3 py-1.5 text-xs"
+              :disabled="saliendo"
+              @click="abandonar"
+            >{{ saliendo ? $t('Abandonando…') : $t('Abandonar grupo') }}</button>
+          </div>
         </article>
 
         <article
