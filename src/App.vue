@@ -35,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.58'
+const version = '0.36.59'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -181,6 +181,16 @@ watch(() => [rs.cuentaActiva, listo.value], () => {
 })
 
 onMounted(() => {
+  // Si se abre desde una notificación del sistema de otra cuenta, cambia a ella.
+  try {
+    const u = new URL(location.href)
+    const c = String(u.searchParams.get('cuenta') || '').trim().toLowerCase()
+    if (c && c !== String(rs.cuentaActiva || '').toLowerCase()) activarCuenta(c)
+    if (c) {
+      u.searchParams.delete('cuenta')
+      history.replaceState(null, '', u.pathname + u.search + u.hash)
+    }
+  } catch (e) { /* sin cuenta en la URL */ }
   window.addEventListener('playgamic:avatar', () => cargarAvatar())
   window.addEventListener('playgamic:toast', (e) => { if (e.detail) mostrarToast(String(e.detail)) })
   window.addEventListener('beforeinstallprompt', capturarInstalacion)
@@ -206,14 +216,24 @@ onMounted(() => {
   }
   cargarAvatar()
   window.addEventListener('playgamic:datos', () => refrescarMisPuntos())
-  window.addEventListener('playgamic:ir', (e) => {
+  window.addEventListener('playgamic:ir', async (e) => {
     avisosAbiertos.value = false
+    const c = String(e.detail?.cuenta || '').toLowerCase()
+    if (c && c !== String(rs.cuentaActiva || '').toLowerCase()) {
+      activarCuenta(c)
+      await refrescarAvisosCuenta()
+    }
     if (e.detail?.ruta) router.push(e.detail.ruta)
   })
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.addEventListener('message', (e) => {
+    navigator.serviceWorker.addEventListener('message', async (e) => {
       if (e.data?.tipo === 'playgamic:ir' && e.data.ruta) {
         avisosAbiertos.value = false
+        const c = String(e.data.cuenta || '').toLowerCase()
+        if (c && c !== String(rs.cuentaActiva || '').toLowerCase()) {
+          activarCuenta(c)
+          await refrescarAvisosCuenta()
+        }
         router.push(e.data.ruta)
       }
     })
@@ -362,7 +382,6 @@ onMounted(() => {
                     <span v-if="!a.leido" class="pastilla-mal shrink-0">{{ a.noLeidos || 1 }}</span>
                   </span>
                   <span class="line-clamp-2 text-xs text-tenue">{{ a.tipo === 'evento' ? a.titulo : (a.tipo === 'grupo-alta' ? a.nombre : a.texto) }}</span>
-                  <span v-if="a.cuenta" class="mt-0.5 block text-[0.65rem] text-tenue break-all">{{ a.cuenta }}</span>
                 </button>
               </li>
             </ul>

@@ -108,13 +108,16 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const data = event.notification.data || {}
   const ruta = String(data.ruta || '/').replace(/^\/+/, '')
-  const url = new URL(BASE + ruta, self.location.origin).href
+  const cuenta = String(data.cuenta || '').toLowerCase()
+  const destino = new URL(BASE + ruta, self.location.origin)
+  if (cuenta) destino.searchParams.set('cuenta', cuenta)
+  const url = destino.href
   event.waitUntil((async () => {
     const clientes = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     for (const c of clientes) {
       if (c.url.startsWith(self.location.origin + BASE)) {
         try {
-          c.postMessage({ tipo: 'playgamic:ir', ruta: '/' + ruta })
+          c.postMessage({ tipo: 'playgamic:ir', ruta: '/' + ruta, cuenta })
           if ('focus' in c) await c.focus()
           return
         } catch (e) { /* siguiente cliente */ }

@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { rs, listar, leerJson, borrar } from './rs.js'
+import { rs, listar, leerJson, borrar, activarCuenta } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import { claveUsuario, leerPartidaPublica } from './partidas.js'
 import { cargarConversacion } from './mensajes.js'
@@ -274,7 +274,6 @@ export function borrarNotificacionesDeCuenta(ids, cuenta) {
 function recalcular() {
   let total
   if (avisos.todos.length) {
-    // Todas las cuentas: cada aviso del historial sin leer suma sus pendientes.
     total = avisos.todos.reduce((n, a) => n + (a.leido ? 0 : (Number(a.noLeidos) || 1)), 0)
   } else {
     total = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
@@ -503,14 +502,15 @@ export function irARuta(ruta) {
   }
 }
 
-async function mostrarNotificacion(titulo, cuerpo, ruta, clave) {
+async function mostrarNotificacion(titulo, cuerpo, ruta, clave, cuenta) {
   const base = import.meta.env.BASE_URL || '/'
+  const deCuenta = String(cuenta || '').toLowerCase()
   const opciones = {
-    body: cuerpo,
+    body: deCuenta ? `${deCuenta} · ${cuerpo}` : cuerpo,
     icon: `${base}notificacion.png`,
     badge: `${base}notificacion.png`,
     tag: clave,
-    data: { ruta },
+    data: { ruta, cuenta: deCuenta },
   }
   // En Android/PWA new Notification() no vale: hay que usar el service worker.
   if ('serviceWorker' in navigator) {
@@ -532,6 +532,9 @@ async function mostrarNotificacion(titulo, cuerpo, ruta, clave) {
     const n = new Notification(titulo, opciones)
     n.onclick = () => {
       try { window.focus() } catch (e) { /* nada */ }
+      if (deCuenta && deCuenta !== String(rs.cuentaActiva || '').toLowerCase() && activarCuenta(deCuenta)) {
+        refrescarAvisosCuenta()
+      }
       irARuta(ruta)
       try { n.close() } catch (e) { /* nada */ }
     }
@@ -552,7 +555,8 @@ function notificarNavegador(clave, titulo, cuerpo, ruta) {
   }
   guardarMapa('notificados', notificados)
 
-  const mostrar = () => mostrarNotificacion(titulo, cuerpo, ruta, clave).catch(() => {})
+  const cuenta = miDireccion()
+  const mostrar = () => mostrarNotificacion(titulo, cuerpo, ruta, clave, cuenta).catch(() => {})
   if (Notification.permission === 'granted') {
     mostrar()
     return

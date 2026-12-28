@@ -131,7 +131,6 @@ function fechaHora(iso) {
           </span>
           <span v-if="n.tipo === 'evento' ? n.titulo : (n.tipo === 'grupo-alta' ? n.nombre : n.texto)" class="mt-0.5 block whitespace-pre-wrap text-xs text-tenue break-words">{{ n.tipo === 'evento' ? n.titulo : (n.tipo === 'grupo-alta' ? n.nombre : n.texto) }}</span>
           <span v-if="n.enviado" class="mt-1 block text-[0.7rem] text-tenue">{{ fechaHora(n.enviado) }}</span>
-          <span v-if="n.cuenta" class="mt-0.5 block text-[0.65rem] text-tenue break-all">{{ n.cuenta }}</span>
         </button>
         <button
           type="button"
