@@ -4,7 +4,7 @@ import {
   asegurarIdentidad, cifrarParaConFirma, descifrarSobre, cifrarBloque, descifrarBloque,
   firmar, verificar,
 } from './claves.js'
-import { FONDO_PERFIL_DEFECTO, esFondoPerfilValido } from './avatares.js'
+import { FONDO_PERFIL_DEFECTO, esFondoPerfilValido, FONDO_IMAGEN_DEFECTO, esFondoImagenValido } from './avatares.js'
 import { t } from './i18n.js'
 
 // Grupos de personas: la ficha del grupo y sus mensajes viven en la parte
@@ -30,6 +30,7 @@ function normalizarGrupo(doc) {
     nombre: String(doc.nombre || t('Grupo')),
     descripcion: String(doc.descripcion || ''),
     fondo: esFondoPerfilValido(doc.fondo) ? String(doc.fondo) : FONDO_PERFIL_DEFECTO,
+    fondoImagen: esFondoImagenValido(doc.fondoImagen) ? String(doc.fondoImagen) : FONDO_IMAGEN_DEFECTO,
     icono: String(doc.icono || ''),
     miembros: Array.isArray(doc.miembros) ? doc.miembros.map((d) => String(d).toLowerCase()) : [],
     invitaciones: Array.isArray(doc.invitaciones)
@@ -54,6 +55,7 @@ export async function crearGrupo(nombre, invitados = [], datos = {}) {
     nombre: String(nombre || '').trim().slice(0, 80) || t('Grupo'),
     descripcion: String(datos.descripcion || '').trim().slice(0, 400),
     fondo: esFondoPerfilValido(datos.fondo) ? String(datos.fondo) : FONDO_PERFIL_DEFECTO,
+    fondoImagen: esFondoImagenValido(datos.fondoImagen) ? String(datos.fondoImagen) : FONDO_IMAGEN_DEFECTO,
     icono: String(datos.icono || '').slice(0, 8),
     creador: mi,
     miembros: [mi],
@@ -162,6 +164,7 @@ export async function actualizarGrupo(id, campos = {}) {
     nombre: campos.nombre !== undefined ? (String(campos.nombre || '').trim().slice(0, 80) || doc.nombre) : doc.nombre,
     descripcion: campos.descripcion !== undefined ? String(campos.descripcion || '').trim().slice(0, 400) : doc.descripcion,
     fondo: campos.fondo !== undefined && esFondoPerfilValido(campos.fondo) ? String(campos.fondo) : doc.fondo,
+    fondoImagen: campos.fondoImagen !== undefined && esFondoImagenValido(campos.fondoImagen) ? String(campos.fondoImagen) : doc.fondoImagen,
     icono: campos.icono !== undefined ? String(campos.icono || '').slice(0, 8) : doc.icono,
     actualizado: new Date().toISOString(),
   }

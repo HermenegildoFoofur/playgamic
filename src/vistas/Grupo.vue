@@ -9,7 +9,10 @@ import {
   leerGrupo, invitarAGrupo, aceptarInvitacionGrupo, rechazarInvitacionGrupo,
   actualizarGrupo, enviarMensajeGrupo, cargarMensajesGrupo,
 } from '../grupos.js'
-import { FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil } from '../avatares.js'
+import {
+  FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
+  claseFondoPerfil, claseDibujoPerfil,
+} from '../avatares.js'
 import { asegurarIdentidad } from '../claves.js'
 import { marcarGrupoLeido, quitarAvisoInvitacionGrupo } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
@@ -176,7 +179,7 @@ async function rechazar() {
 
 // ---- Editar ficha del grupo ----
 const editando = ref(false)
-const forma = ref({ nombre: '', descripcion: '', fondo: FONDO_PERFIL_DEFECTO, icono: '' })
+const forma = ref({ nombre: '', descripcion: '', fondo: FONDO_PERFIL_DEFECTO, fondoImagen: FONDO_IMAGEN_DEFECTO, icono: '' })
 const guardando = ref(false)
 const ICONOS = ['👥', '🎲', '🃏', '🎯', '🏰', '🐉', '🎭', '🧩', '♟️', '🎨', '🍕', '🎉']
 
@@ -187,6 +190,7 @@ function abrirEdicion() {
     nombre: g.nombre || '',
     descripcion: g.descripcion || '',
     fondo: g.fondo || FONDO_PERFIL_DEFECTO,
+    fondoImagen: g.fondoImagen || FONDO_IMAGEN_DEFECTO,
     icono: g.icono || '',
   }
   editando.value = true
@@ -299,7 +303,7 @@ onBeforeUnmount(() => {
       </article>
 
       <template v-else>
-        <article class="caja tarjeta-perfil overflow-hidden" :class="claseFondoPerfil(grupo.fondo)">
+        <article class="caja tarjeta-perfil overflow-hidden" :class="[claseFondoPerfil(grupo.fondo), claseDibujoPerfil(grupo.fondoImagen)]">
           <div class="flex items-start gap-3">
             <span
               class="flex size-12 shrink-0 items-center justify-center rounded-full border border-borde bg-superficie text-2xl"
@@ -322,7 +326,11 @@ onBeforeUnmount(() => {
           </ul>
         </article>
 
-        <article v-if="editando" class="caja">
+        <article
+          v-if="editando"
+          class="caja tarjeta-perfil overflow-hidden"
+          :class="[claseFondoPerfil(forma.fondo), claseDibujoPerfil(forma.fondoImagen)]"
+        >
           <h2 class="text-lg font-bold">{{ $t('Editar grupo') }}</h2>
           <form class="pila mt-3" @submit.prevent="guardarEdicion">
             <label class="etiqueta" for="grupo-nombre">{{ $t('Nombre del grupo') }}</label>
@@ -337,10 +345,24 @@ onBeforeUnmount(() => {
                 type="button"
                 class="muestra-fondo h-10 w-16 rounded-lg border-2 text-xs"
                 :class="[claseFondoPerfil(f.id), forma.fondo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde']"
-                :title="f.nombre"
-                :aria-label="f.nombre"
+                :title="$t(f.nombre)"
+                :aria-label="$t(f.nombre)"
                 @click="forma.fondo = f.id"
               >{{ forma.fondo === f.id ? '✓' : '' }}</button>
+            </div>
+            <p class="etiqueta">{{ $t('Imagen de fondo') }}</p>
+            <div class="grid grid-cols-4 gap-2">
+              <button
+                v-for="d in FONDOS_IMAGEN_PERFIL"
+                :key="d.id"
+                type="button"
+                class="tarjeta-perfil muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 px-1 text-xs transition"
+                :class="[claseDibujoPerfil(d.id), forma.fondoImagen === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+                :title="$t(d.nombre)"
+                :aria-label="$t(d.nombre)"
+                :aria-pressed="forma.fondoImagen === d.id"
+                @click="forma.fondoImagen = d.id"
+              ><span class="relative z-10 rounded bg-black/40 px-1 text-white">{{ $t(d.nombre) }}</span></button>
             </div>
             <p class="etiqueta">{{ $t('Icono') }}</p>
             <div class="flex flex-wrap items-center gap-2">

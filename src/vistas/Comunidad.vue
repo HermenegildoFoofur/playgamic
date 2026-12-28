@@ -9,7 +9,10 @@ import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.
 import { leerPublicoJson, leerJuegos, RUTA_JUEGOS } from '../publico.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import { listarMisGrupos, crearGrupo } from '../grupos.js'
-import { FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil } from '../avatares.js'
+import {
+  FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
+  claseFondoPerfil, claseDibujoPerfil,
+} from '../avatares.js'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -31,6 +34,7 @@ const crearAbierto = ref(false)
 const nuevoGrupoNombre = ref('')
 const descripcionGrupo = ref('')
 const fondoGrupo = ref(FONDO_PERFIL_DEFECTO)
+const fondoImagenGrupo = ref(FONDO_IMAGEN_DEFECTO)
 const iconoGrupo = ref('')
 const invitadosGrupo = ref([])
 const busquedaInvitados = ref('')
@@ -96,11 +100,13 @@ async function crearGrupoNuevo() {
     const doc = await crearGrupo(nombre, invitadosGrupo.value, {
       descripcion: descripcionGrupo.value,
       fondo: fondoGrupo.value,
+      fondoImagen: fondoImagenGrupo.value,
       icono: iconoGrupo.value,
     })
     nuevoGrupoNombre.value = ''
     descripcionGrupo.value = ''
     fondoGrupo.value = FONDO_PERFIL_DEFECTO
+    fondoImagenGrupo.value = FONDO_IMAGEN_DEFECTO
     iconoGrupo.value = ''
     invitadosGrupo.value = []
     busquedaInvitados.value = ''
@@ -576,6 +582,20 @@ onBeforeUnmount(() => {
               :aria-label="$t(f.nombre)"
               @click="fondoGrupo = f.id"
             ></button>
+          </div>
+          <p class="etiqueta">{{ $t('Imagen de fondo') }}</p>
+          <div class="grid grid-cols-4 gap-2">
+            <button
+              v-for="d in FONDOS_IMAGEN_PERFIL"
+              :key="d.id"
+              type="button"
+              class="tarjeta-perfil muestra-dibujo relative flex h-14 items-center justify-center rounded-xl border-2 px-1 text-xs transition"
+              :class="[claseDibujoPerfil(d.id), fondoImagenGrupo === d.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde hover:border-acento/60']"
+              :title="$t(d.nombre)"
+              :aria-label="$t(d.nombre)"
+              :aria-pressed="fondoImagenGrupo === d.id"
+              @click="fondoImagenGrupo = d.id"
+            ><span class="relative z-10 rounded bg-black/40 px-1 text-white">{{ $t(d.nombre) }}</span></button>
           </div>
           <p class="etiqueta">{{ $t('Icono') }}</p>
           <div class="flex flex-wrap items-center gap-2">
