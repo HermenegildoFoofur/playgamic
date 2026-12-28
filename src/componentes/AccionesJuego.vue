@@ -1,8 +1,8 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rs } from '../rs.js'
-import { leerJuegos, guardarJuegos } from '../publico.js'
+import { misJuegosEstado, cargarMisJuegos, alternarMiLista, estaEnMiLista } from '../misJuegos.js'
 
 const { t } = useI18n()
 const props = defineProps({
@@ -11,74 +11,20 @@ const props = defineProps({
   ocultar: { type: String, default: '' },
 })
 
-const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
 const pendiente = ref('')
 
-function limpiar(l) {
-  if (!Array.isArray(l)) return []
-  return l
-    .filter((x) => x && Number.isFinite(Number(x.id)) && Number(x.id) > 0 && typeof x.nombre === 'string' && x.nombre)
-    .map((x) => ({ id: Number(x.id), nombre: String(x.nombre), prioridad: Number(x.prioridad) || 0 }))
-}
-
-async function cargar() {
-  if (!rs.almacenes.usuario?.token) return
-  try {
-    const doc = await leerJuegos()
-    listas.value = {
-      tengo: limpiar(doc && doc.tengo),
-      quieroJugar: limpiar(doc && doc.quieroJugar),
-      noQuieroJugar: limpiar(doc && doc.noQuieroJugar),
-    }
-  } catch (e) { /* sin lista */ }
-}
-
-function alCambiarListas(e) {
-  const d = e && e.detail
-  if (d && Array.isArray(d.tengo)) {
-    listas.value = {
-      tengo: limpiar(d.tengo),
-      quieroJugar: limpiar(d.quieroJugar),
-      noQuieroJugar: limpiar(d.noQuieroJugar),
-    }
-  } else {
-    cargar()
-  }
-}
-
 onMounted(() => {
-  cargar()
-  window.addEventListener('playgamic:misjuegos', alCambiarListas)
+  if (rs.almacenes.usuario?.token) cargarMisJuegos()
 })
-onBeforeUnmount(() => window.removeEventListener('playgamic:misjuegos', alCambiarListas))
 
 const oculto = (lista) => String(props.ocultar || '').split(',').map((x) => x.trim()).includes(lista)
-const en = (lista) => listas.value[lista].some((x) => x.id === Number(props.juego?.id))
+const en = (lista) => estaEnMiLista(lista, props.juego?.id)
 
 async function alternar(lista) {
-  const id = Number(props.juego?.id)
-  if (!id || !props.juego?.nombre || pendiente.value) return
+  if (!props.juego?.id || !props.juego?.nombre || pendiente.value) return
   pendiente.value = lista
   try {
-    const doc = await leerJuegos()
-    const base = {
-      tengo: limpiar(doc && doc.tengo),
-      quieroJugar: limpiar(doc && doc.quieroJugar),
-      noQuieroJugar: limpiar(doc && doc.noQuieroJugar),
-    }
-    const arr = base[lista]
-    const i = arr.findIndex((x) => x.id === id)
-    if (i >= 0) arr.splice(i, 1)
-    else arr.push({ id, nombre: String(props.juego.nombre), prioridad: 0 })
-    await guardarJuegos({
-      v: 1,
-      tengo: base.tengo,
-      quieroJugar: base.quieroJugar,
-      noQuieroJugar: base.noQuieroJugar,
-      actualizado: new Date().toISOString(),
-    })
-    listas.value = base
-    window.dispatchEvent(new CustomEvent('playgamic:misjuegos', { detail: base }))
+    await alternarMiLista(lista, props.juego)
   } catch (e) { /* no se ha podido guardar */ }
   finally {
     pendiente.value = ''
