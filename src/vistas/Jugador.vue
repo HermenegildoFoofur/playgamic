@@ -68,6 +68,7 @@ function limpiarMia(lista) {
 
 const tengoEnMi = (id) => misJuegos.tengo.some((x) => x.id === Number(id))
 const quieroEnMi = (id) => misJuegos.quieroJugar.some((x) => x.id === Number(id))
+const noQuieroEnMi = (id) => misJuegos.noQuieroJugar.some((x) => x.id === Number(id))
 
 async function guardarMisJuegos() {
   try {
@@ -334,6 +335,14 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
                 <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
                 <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
               </button>
+              <button
+                type="button"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="noQuieroEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
+                :aria-label="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
+                :title="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
+                @click="alternarMia('noQuieroJugar', x)"
+              ><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
             </template>
           </span>
         </div>
@@ -366,6 +375,14 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
                 <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
                 <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
               </button>
+              <button
+                type="button"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="noQuieroEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
+                :aria-label="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
+                :title="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
+                @click="alternarMia('noQuieroJugar', x)"
+              ><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
             </template>
           </span>
         </div>
@@ -396,6 +413,14 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
                 <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
                 <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
               </button>
+              <button
+                type="button"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="noQuieroEnMi(x.id) ? 'text-peligro' : 'text-tenue'"
+                :aria-label="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
+                :title="noQuieroEnMi(x.id) ? $t('perfil.ariaQuitar', { nombre: x.nombre }) : $t('+ No quiero')"
+                @click="alternarMia('noQuieroJugar', x)"
+              ><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
             </template>
           </span>
         </div>
