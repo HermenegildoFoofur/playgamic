@@ -823,24 +823,7 @@ onBeforeUnmount(() => {
             :aria-label="$t('perfil.ariaBajar', { nombre: j.nombre })"
             @click="mover('tengo', j.id, 1)"
           >↓</button>
-          <button
-            type="button"
-            class="boton-pastilla text-peligro"
-            :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
-            @click="quitar('tengo', j.id)"
-          >×</button>
-          <button
-            type="button"
-            class="boton-pastilla"
-            :class="enQuiero(j.id) ? 'text-acento' : 'text-tenue'"
-            :aria-label="enQuiero(j.id) ? $t('perfil.ariaQuitarQuiero', { nombre: j.nombre }) : $t('perfil.ariaPonerQuiero', { nombre: j.nombre })"
-            :title="enQuiero(j.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
-            @click="alternarQuiero(j)"
-          >
-            <i v-if="enQuiero(j.id)" class="fa-solid fa-star" aria-hidden="true"></i>
-            <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
-          </button>
-          <AccionesJuego :juego="j" ocultar="tengo,quieroJugar" />
+          <AccionesJuego :juego="j" />
         </span>
       </div>
     </div>
@@ -870,13 +853,7 @@ onBeforeUnmount(() => {
             :aria-label="$t('perfil.ariaBajar', { nombre: j.nombre })"
             @click="mover('quieroJugar', j.id, 1)"
           >↓</button>
-          <button
-            type="button"
-            class="boton-pastilla text-peligro"
-            :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
-            @click="quitar('quieroJugar', j.id)"
-          >×</button>
-          <AccionesJuego :juego="j" ocultar="quieroJugar" />
+          <AccionesJuego :juego="j" />
         </span>
       </div>
     </div>
@@ -890,13 +867,7 @@ onBeforeUnmount(() => {
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="j in juegos.noQuieroJugar" :key="j.id" class="pastilla pastilla-mal max-w-full flex-wrap !rounded-xl py-1">
           <span class="min-w-0 break-words">{{ j.nombre }}</span>
-          <button
-            type="button"
-            class="boton-pastilla text-peligro"
-            :aria-label="$t('perfil.ariaQuitar', { nombre: j.nombre })"
-            @click="quitar('noQuieroJugar', j.id)"
-          >×</button>
-          <AccionesJuego :juego="j" ocultar="noQuieroJugar" />
+          <AccionesJuego :juego="j" />
         </span>
       </div>
     </div>
