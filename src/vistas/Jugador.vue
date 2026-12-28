@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.js'
@@ -12,7 +12,7 @@ import PartidasJugador from '../componentes/PartidasJugador.vue'
 import HistorialJugadas from '../componentes/HistorialJugadas.vue'
 import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
-import { leerPublicoJson, RUTA_JUEGOS } from '../publico.js'
+import { leerPublicoJson, leerJuegos, guardarJuegos as guardarJuegosNube, RUTA_JUEGOS } from '../publico.js'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -26,6 +26,8 @@ const j = computed(() => jugadorDe(direccion.value))
 const cargando = ref(true)
 const errorSeguir = ref('')
 const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
+const misJuegos = reactive({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
+const juegosError = ref('')
 const sigueA = ref([])
 const leSiguen = ref([])
 const enComun = ref([])
@@ -55,6 +57,41 @@ function limpiarLista(lista) {
   return lista
     .filter((x) => x && typeof x.nombre === 'string' && x.nombre)
     .map((x) => ({ id: Number(x.id) || 0, nombre: String(x.nombre) }))
+}
+
+function limpiarMia(lista) {
+  if (!Array.isArray(lista)) return []
+  return lista
+    .filter((x) => x && Number.isFinite(Number(x.id)) && Number(x.id) > 0 && typeof x.nombre === 'string' && x.nombre)
+    .map((x) => ({ id: Number(x.id), nombre: String(x.nombre), prioridad: Number(x.prioridad) || 0 }))
+}
+
+const tengoEnMi = (id) => misJuegos.tengo.some((x) => x.id === Number(id))
+const quieroEnMi = (id) => misJuegos.quieroJugar.some((x) => x.id === Number(id))
+
+async function guardarMisJuegos() {
+  try {
+    await guardarJuegosNube({
+      v: 1,
+      tengo: misJuegos.tengo,
+      quieroJugar: misJuegos.quieroJugar,
+      noQuieroJugar: misJuegos.noQuieroJugar,
+      actualizado: new Date().toISOString(),
+    })
+    juegosError.value = ''
+  } catch (e) {
+    juegosError.value = e.message || t('No se ha podido guardar.')
+  }
+}
+
+async function alternarMia(lista, juego) {
+  const id = Number(juego && juego.id)
+  if (!id || !juego || !juego.nombre) return
+  const arr = misJuegos[lista]
+  const i = arr.findIndex((x) => x.id === id)
+  if (i >= 0) arr.splice(i, 1)
+  else arr.push({ id, nombre: String(juego.nombre), prioridad: 0 })
+  await guardarMisJuegos()
 }
 
 async function cargar() {
@@ -88,6 +125,14 @@ async function cargar() {
       quieroJugar: limpiarLista(doc.quieroJugar),
       noQuieroJugar: limpiarLista(doc.noQuieroJugar),
     }
+  }
+  if (conectado.value && !esYo.value) {
+    try {
+      const mios = await leerJuegos()
+      misJuegos.tengo = limpiarMia(mios && mios.tengo)
+      misJuegos.quieroJugar = limpiarMia(mios && mios.quieroJugar)
+      misJuegos.noQuieroJugar = limpiarMia(mios && mios.noQuieroJugar)
+    } catch (e) { /* sin lista propia */ }
   }
   cargando.value = false
 }
@@ -267,22 +312,65 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
         <h2 class="text-lg font-bold">{{ $t('Juegos que tiene') }} ({{ listas.tengo.length }})</h2>
         <p v-if="!listas.tengo.length" class="ayuda">{{ $t('No ha publicado juegos que tenga.') }}</p>
         <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
-          <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla">{{ x.nombre }}</span>
+          <span v-for="x in listas.tengo" :key="'t' + x.id" class="pastilla inline-flex items-center gap-1.5">
+            {{ x.nombre }}
+            <template v-if="conectado && !esYo && x.id">
+              <button
+                type="button"
+                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                @click="alternarMia('tengo', x)"
+              >{{ tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
+              <button
+                type="button"
+                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                @click="alternarMia('quieroJugar', x)"
+              >{{ quieroEnMi(x.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
+            </template>
+          </span>
         </div>
+        <p v-if="juegosError" class="mt-2 text-sm text-peligro">{{ juegosError }}</p>
       </article>
 
       <article class="caja">
         <h2 class="text-lg font-bold">{{ $t('Juegos a los que quiere jugar') }} ({{ listas.quieroJugar.length }})</h2>
         <p v-if="!listas.quieroJugar.length" class="ayuda">{{ $t('No ha publicado juegos a los que quiera jugar.') }}</p>
         <div v-else class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
-          <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla">{{ x.nombre }}</span>
+          <span v-for="x in listas.quieroJugar" :key="'q' + x.id" class="pastilla inline-flex items-center gap-1.5">
+            {{ x.nombre }}
+            <template v-if="conectado && !esYo && x.id">
+              <button
+                type="button"
+                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                @click="alternarMia('tengo', x)"
+              >{{ tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
+              <button
+                type="button"
+                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                @click="alternarMia('quieroJugar', x)"
+              >{{ quieroEnMi(x.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
+            </template>
+          </span>
         </div>
       </article>
 
       <article v-if="listas.noQuieroJugar.length" class="caja">
         <h2 class="text-lg font-bold">{{ $t('Juegos que no quiere jugar') }} ({{ listas.noQuieroJugar.length }})</h2>
         <div class="mt-3 flex h-44 flex-wrap content-start gap-1.5 overflow-y-auto pr-1">
-          <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal">{{ x.nombre }}</span>
+          <span v-for="x in listas.noQuieroJugar" :key="'n' + x.id" class="pastilla pastilla-mal inline-flex items-center gap-1.5">
+            {{ x.nombre }}
+            <template v-if="conectado && !esYo && x.id">
+              <button
+                type="button"
+                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                @click="alternarMia('tengo', x)"
+              >{{ tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
+              <button
+                type="button"
+                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                @click="alternarMia('quieroJugar', x)"
+              >{{ quieroEnMi(x.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
+            </template>
+          </span>
         </div>
       </article>
 
