@@ -580,7 +580,74 @@ export async function leerJson(ambito, ruta) {
   return { documento, etag }
 }
 
-export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMatch } = {}) {
+// ---- Réplica pública para almacenes que no sirven /public sin token ----
+// Algunos servidores remoteStorage antiguos (p. ej. 5apps) exigen token incluso
+// para /public. Ahí lo público se guarda también en la parte pública del
+// indexador, bajo public/playgamic/reflejo/<clave-del-almacen>/...
+const cachePublicoDirecto = new Map()
+
+function claveReplica(direccion) {
+  return String(direccion || '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+}
+
+function rutaReplica(direccion, ruta) {
+  const limpia = String(ruta || '').replace(/^\/+/, '')
+  if (!limpia.startsWith('public/playgamic/')) return ''
+  const resto = limpia.slice('public/playgamic/'.length)
+  return `public/playgamic/reflejo/${claveReplica(direccion)}/${resto}`
+}
+
+async function publicoSoportado() {
+  const a = rs.almacenes.usuario
+  if (!a || !a.href || !a.token) return true
+  if (cachePublicoDirecto.has(a.href)) return cachePublicoDirecto.get(a.href)
+  let ok = true
+  try {
+    const ctl = new AbortController()
+    const alarma = setTimeout(() => ctl.abort(), 6000)
+    try {
+      const r = await fetch(`${a.href}/public/playgamic/`, { signal: ctl.signal, cache: 'no-store' })
+      ok = !(r.status === 401 || r.status === 403)
+    } finally {
+      clearTimeout(alarma)
+    }
+  } catch (e) {
+    // Si desde el navegador no se puede leer sin token (CORS, 401...), la
+    // parte pública de este almacén no sirve: se usa la réplica.
+    ok = false
+  }
+  cachePublicoDirecto.set(a.href, ok)
+  return ok
+}
+
+function esRutaPublica(ruta) {
+  return String(ruta || '').replace(/^\/+/, '').startsWith('public/playgamic/')
+}
+
+export async function escribirJson(ambito, ruta, documento, opciones = {}) {
+  if (ambito === 'usuario' && esRutaPublica(ruta) && !(await publicoSoportado())) {
+    let res = null
+    try {
+      res = await escribirJsonDirecto(ambito, ruta, documento, opciones)
+    } catch (e) { /* el almacén no acepta esa ruta pública */ }
+    const destino = rutaReplica(rs.almacenes.usuario?.direccion, ruta)
+    if (destino) {
+      try {
+        const rep = await escribirJsonDirecto('servidor', destino, documento, {})
+        return res || rep
+      } catch (e) {
+        if (res) return res
+        throw e
+      }
+    }
+    if (res) return res
+  }
+  return escribirJsonDirecto(ambito, ruta, documento, opciones)
+}
+
+async function escribirJsonDirecto(ambito, ruta, documento, { ifMatch, ifNoneMatch } = {}) {
   const r = await pedir(ambito, 'PUT', ruta, {
     cuerpo: JSON.stringify(documento, null, 2),
     tipo: 'application/json',
@@ -603,6 +670,19 @@ export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMat
 }
 
 export async function borrar(ambito, ruta) {
+  if (ambito === 'usuario' && esRutaPublica(ruta) && !(await publicoSoportado())) {
+    let res = { borrado: false }
+    try { res = await borrarDirecto(ambito, ruta) } catch (e) { /* nada */ }
+    const destino = rutaReplica(rs.almacenes.usuario?.direccion, ruta)
+    if (destino) {
+      try { await borrarDirecto('servidor', destino) } catch (e) { /* nada */ }
+    }
+    return res
+  }
+  return borrarDirecto(ambito, ruta)
+}
+
+async function borrarDirecto(ambito, ruta) {
   const r = await pedir(ambito, 'DELETE', ruta)
   if (r.status === 404) return { borrado: false }
   if (!r.ok) throw new Error(t('rsNoSePuedeBorrar', { ruta, estado: r.status }))
@@ -626,6 +706,27 @@ export async function leerBinario(ambito, ruta) {
 }
 
 export async function escribirBinario(ambito, ruta, blob) {
+  if (ambito === 'usuario' && esRutaPublica(ruta) && !(await publicoSoportado())) {
+    let res = null
+    try {
+      res = await escribirBinarioDirecto(ambito, ruta, blob)
+    } catch (e) { /* el almacén no acepta esa ruta pública */ }
+    const destino = rutaReplica(rs.almacenes.usuario?.direccion, ruta)
+    if (destino) {
+      try {
+        const rep = await escribirBinarioDirecto('servidor', destino, blob)
+        return res || rep
+      } catch (e) {
+        if (res) return res
+        throw e
+      }
+    }
+    if (res) return res
+  }
+  return escribirBinarioDirecto(ambito, ruta, blob)
+}
+
+async function escribirBinarioDirecto(ambito, ruta, blob) {
   const r = await pedir(ambito, 'PUT', ruta, { cuerpo: blob, tipo: blob.type || 'application/octet-stream' })
   if (r.status === 304) return { etag: r.headers.get('ETag') }
   if (!r.ok) {
