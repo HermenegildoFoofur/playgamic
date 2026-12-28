@@ -597,6 +597,25 @@ async function revisarEventos(mi) {
 }
 
 let revisandoDesde = 0
+let generacionAvisos = 0
+
+export function refrescarAvisosCuenta() {
+  generacionAvisos++
+  historialDe = null
+  avisos.dm = []
+  avisos.chats = []
+  avisos.invitaciones = []
+  avisos.eventos = []
+  avisos.grupos = []
+  avisos.total = 0
+  avisos.historial = []
+  avisos.ultimaRevision = ''
+  avisos.revisando = false
+  revisandoDesde = 0
+  actualizarBadgeApp(0)
+  cargarHistorialAvisos()
+  return revisarAvisos()
+}
 
 export async function revisarAvisos() {
   // Si una revisión se quedó colgada (una descarga sin respuesta), a los 25 s
@@ -604,7 +623,9 @@ export async function revisarAvisos() {
   if (avisos.revisando && Date.now() - revisandoDesde < 25000) return
   const mi = miDireccion()
   if (!mi || !rs.almacenes.usuario?.token || !rs.almacenes.servidor?.token) {
-; return }
+    return
+  }
+  const gen = generacionAvisos
   avisos.revisando = true
   revisandoDesde = Date.now()
   try {
@@ -876,6 +897,7 @@ export async function revisarAvisos() {
     } catch (e) { /* sin invitaciones */ }
 
     await revisarEventos(mi)
+    if (gen !== generacionAvisos) return
     avisos.dm = dm.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.chats = listaChats.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
     avisos.grupos = listaGrupos.sort((a, b) => String(b.enviado).localeCompare(String(a.enviado)))
@@ -885,7 +907,7 @@ export async function revisarAvisos() {
   } catch (e) {
     /* sin red o sin sesión */
   } finally {
-    avisos.revisando = false
+    if (gen === generacionAvisos) avisos.revisando = false
   }
 }
 

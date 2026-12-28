@@ -12,7 +12,7 @@ import { registrarUsuario, migrarIndicePropio } from './partidas.js'
 import { asegurarIdentidad } from './claves.js'
 import { cargarPrivadas, cargarInvitaciones } from './privadas.js'
 import { cargarSiguiendo } from './siguiendo.js'
-import { avisos, iniciarAvisos, revisarAvisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, marcarAvisoVisto, marcarRutaVista } from './avisos.js'
+import { avisos, iniciarAvisos, revisarAvisos, refrescarAvisosCuenta, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, marcarAvisoVisto, marcarRutaVista } from './avisos.js'
 import imgBuscar from './assets/buscar-partida.svg'
 import imgCrear from './assets/crear-partida.svg'
 import imgRegistrar from './assets/registrar-jugada.svg'
@@ -35,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.52'
+const version = '0.36.53'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -170,7 +170,10 @@ function mostrarToast(mensaje) {
   if (temporizadorToast) clearTimeout(temporizadorToast)
   temporizadorToast = setTimeout(() => { toast.value = null }, 2800)
 }
-watch(() => [rs.cuentaActiva, listo.value], cargarAvatar)
+watch(() => [rs.cuentaActiva, listo.value], () => {
+  cargarAvatar()
+  if (configurado()) refrescarAvisosCuenta()
+})
 
 onMounted(() => {
   window.addEventListener('playgamic:avatar', () => cargarAvatar())
