@@ -1,4 +1,4 @@
-import { rs, leerJson, listar, leerBinario, escribirJson, escribirBinario, borrar, descubrir, SERVIDOR_POR_DEFECTO } from './rs.js'
+import { leerJson, leerBinario, escribirJson, escribirBinario, borrar, descubrir } from './rs.js'
 import { esPresetValido, esFondoAvatarValido, esFondoPerfilValido, esFondoImagenValido } from './avatares.js'
 
 // Lo público de cada jugador vive en la carpeta public/ de SU almacén, que es
@@ -84,32 +84,11 @@ async function hrefDe(direccion) {
   return s.href
 }
 
-const almacenIndice = () => String(rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO).toLowerCase()
-
-// Réplica pública de almacenes que no sirven /public sin token (p. ej. 5apps):
-// viven en la parte pública del indexador, en public/playgamic/reflejo/<clave>/.
-function claveEspejo(direccion) {
-  return String(direccion || '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-}
-
-function rutaEspejo(direccion, ruta, esCarpeta = false) {
-  const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
-  if (!limpia.startsWith('public/playgamic/')) return ''
-  const resto = limpia.slice('public/playgamic/'.length).replace(/\/+$/, '')
-  const sufijo = esCarpeta ? '/' : ''
-  return `public/playgamic/reflejo/${claveEspejo(direccion)}/${resto}${sufijo}`
-}
-
-async function leerEspejoJson(direccion, ruta) {
+export async function leerPublicoJson(direccion, ruta) {
   try {
-    const d = String(direccion || '').trim().toLowerCase()
-    if (!d || d === almacenIndice()) return null
-    const esp = rutaEspejo(d, ruta)
-    if (!esp) return null
-    const href = await hrefDe(almacenIndice())
-    const r = await fetchPublico(`${href}/${esp}`)
+    const href = await hrefDe(direccion)
+    const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
+    const r = await fetchPublico(`${href}/${limpia}`)
     if (!r.ok) return null
     return await r.json()
   } catch (e) {
@@ -117,14 +96,11 @@ async function leerEspejoJson(direccion, ruta) {
   }
 }
 
-async function leerEspejoBlob(direccion, ruta) {
+export async function leerPublicoBlob(direccion, ruta) {
   try {
-    const d = String(direccion || '').trim().toLowerCase()
-    if (!d || d === almacenIndice()) return null
-    const esp = rutaEspejo(d, ruta)
-    if (!esp) return null
-    const href = await hrefDe(almacenIndice())
-    const r = await fetchPublico(`${href}/${esp}`)
+    const href = await hrefDe(direccion)
+    const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
+    const r = await fetchPublico(`${href}/${limpia}`)
     if (!r.ok) return null
     return await r.blob()
   } catch (e) {
@@ -132,72 +108,36 @@ async function leerEspejoBlob(direccion, ruta) {
   }
 }
 
-async function listarEspejo(direccion, carpeta) {
-  try {
-    const d = String(direccion || '').trim().toLowerCase()
-    if (!d || d === almacenIndice()) return {}
-    const esp = rutaEspejo(d, carpeta, true)
-    if (!esp) return {}
-    const href = await hrefDe(almacenIndice())
-    const r = await fetchPublico(`${href}/${esp}`, { headers: { Accept: 'application/ld+json' } })
-    if (!r.ok) return {}
-    const cuerpo = await r.json()
-    return { ...(cuerpo.items || {}), ...(cuerpo.folders || {}) }
-  } catch (e) {
-    return {}
-  }
-}
-
-export async function leerPublicoJson(direccion, ruta) {
-  const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
-  try {
-    const href = await hrefDe(direccion)
-    const r = await fetchPublico(`${href}/${limpia}`)
-    if (r.ok) return await r.json()
-  } catch (e) { /* se prueba la réplica */ }
-  // Si es mi propio almacén y no sirve /public sin token, puedo leerlo con mi token.
-  const d = String(direccion || '').trim().toLowerCase()
-  if (d && d === String(rs.almacenes.usuario?.direccion || '').toLowerCase()) {
-    try {
-      const { documento } = await leerJson('usuario', limpia)
-      if (documento) return documento
-    } catch (e) { /* seguimos con la réplica */ }
-  }
-  return leerEspejoJson(direccion, ruta)
-}
-
-export async function leerPublicoBlob(direccion, ruta) {
-  try {
-    const href = await hrefDe(direccion)
-    const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
-    const r = await fetchPublico(`${href}/${limpia}`)
-    if (r.ok) return await r.blob()
-  } catch (e) { /* se prueba la réplica */ }
-  return leerEspejoBlob(direccion, ruta)
-}
-
 // Listado anónimo de una carpeta pública: devuelve un mapa nombre → metadatos
-// (ficheros y subcarpetas; en carpetas el valor es '').
+// (ficheros y subcarpetas; en carpetas el valor es ''). Si el servidor no
+// permite listar la carpeta (p. ej. 5apps devuelve 401), se lee el índice
+// _indice.json que la app mantiene actualizado al escribir y borrar.
 export async function listarPublico(direccion, carpeta) {
-  let items = {}
+  const limpia = String(carpeta || '').replace(/^\/+/, '').replace(/\/+$/, '')
   try {
     const href = await hrefDe(direccion)
-    const limpia = String(carpeta || '').replace(/^\/+/, '').replace(/\/+$/, '')
     const r = await fetchPublico(`${href}/${limpia}/`, { headers: { Accept: 'application/ld+json' } })
     if (r.ok) {
-      const cuerpo = await r.json()
-      items = { ...(cuerpo.items || {}), ...(cuerpo.folders || {}) }
+      const cuerpo = await r.json().catch(() => ({}))
+      const items = { ...(cuerpo.items || {}), ...(cuerpo.folders || {}) }
+      delete items['_indice.json']
+      if (Object.keys(items).length) return items
     }
-  } catch (e) { /* se prueba la réplica */ }
-  if (Object.keys(items).length) return items
-  const d = String(direccion || '').trim().toLowerCase()
-  if (d && d === String(rs.almacenes.usuario?.direccion || '').toLowerCase()) {
-    try {
-      const conToken = await listar('usuario', carpeta)
-      if (Object.keys(conToken || {}).length) return conToken
-    } catch (e) { /* seguimos con la réplica */ }
-  }
-  return listarEspejo(direccion, carpeta)
+  } catch (e) { /* se prueba el índice */ }
+  try {
+    const href = await hrefDe(direccion)
+    const r = await fetchPublico(`${href}/${limpia}/_indice.json`)
+    if (r.ok) {
+      const j = await r.json().catch(() => null)
+      if (j && typeof j === 'object') {
+        return {
+          ...(j.items && typeof j.items === 'object' ? j.items : {}),
+          ...(j.folders && typeof j.folders === 'object' ? j.folders : {}),
+        }
+      }
+    }
+  } catch (e) { /* sin índice */ }
+  return {}
 }
 
 const tarjetas = new Map()

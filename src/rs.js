@@ -580,74 +580,68 @@ export async function leerJson(ambito, ruta) {
   return { documento, etag }
 }
 
-// ---- Réplica pública para almacenes que no sirven /public sin token ----
-// Algunos servidores remoteStorage antiguos (p. ej. 5apps) exigen token incluso
-// para /public. Ahí lo público se guarda también en la parte pública del
-// indexador, bajo public/playgamic/reflejo/<clave-del-almacen>/...
-const cachePublicoDirecto = new Map()
-
-function claveReplica(direccion) {
-  return String(direccion || '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-}
-
-function rutaReplica(direccion, ruta) {
+// ---- Índice de carpetas públicas ----
+// Algunos servidores (p. ej. 5apps) no dejan listar carpetas públicas sin token
+// aunque sí sirven sus archivos. Para no depender del listado, cada carpeta
+// pública de un almacén de usuario guarda un _indice.json con sus archivos y
+// subcarpetas, que se actualiza al escribir o borrar.
+function partesPublicas(ruta) {
   const limpia = String(ruta || '').replace(/^\/+/, '')
-  if (!limpia.startsWith('public/playgamic/')) return ''
-  const resto = limpia.slice('public/playgamic/'.length)
-  return `public/playgamic/reflejo/${claveReplica(direccion)}/${resto}`
+  if (!limpia.startsWith('public/playgamic/')) return null
+  const partes = limpia.slice('public/playgamic/'.length).split('/').filter(Boolean)
+  return partes.length ? partes : null
 }
 
-async function publicoSoportado() {
-  const a = rs.almacenes.usuario
-  if (!a || !a.href || !a.token) return true
-  if (cachePublicoDirecto.has(a.href)) return cachePublicoDirecto.get(a.href)
-  let ok = true
+async function escribirIndiceDirecto(ambito, rutaIndice, doc) {
+  const r = await pedir(ambito, 'PUT', rutaIndice, {
+    cuerpo: JSON.stringify(doc, null, 2),
+    tipo: 'application/json',
+  })
+  if (!r.ok && r.status !== 304) throw new Error('no se pudo guardar el índice')
+}
+
+async function cambiarIndice(ambito, dirRuta, fn) {
+  const rutaIndice = `${dirRuta}/_indice.json`
+  let doc = { v: 1, items: {}, folders: {} }
   try {
-    const ctl = new AbortController()
-    const alarma = setTimeout(() => ctl.abort(), 6000)
-    try {
-      const r = await fetch(`${a.href}/public/playgamic/`, { signal: ctl.signal, cache: 'no-store' })
-      ok = !(r.status === 401 || r.status === 403)
-    } finally {
-      clearTimeout(alarma)
-    }
-  } catch (e) {
-    // Si desde el navegador no se puede leer sin token (CORS, 401...), la
-    // parte pública de este almacén no sirve: se usa la réplica.
-    ok = false
-  }
-  cachePublicoDirecto.set(a.href, ok)
-  return ok
-}
-
-function esRutaPublica(ruta) {
-  return String(ruta || '').replace(/^\/+/, '').startsWith('public/playgamic/')
-}
-
-export async function escribirJson(ambito, ruta, documento, opciones = {}) {
-  if (ambito === 'usuario' && esRutaPublica(ruta) && !(await publicoSoportado())) {
-    let res = null
-    try {
-      res = await escribirJsonDirecto(ambito, ruta, documento, opciones)
-    } catch (e) { /* el almacén no acepta esa ruta pública */ }
-    const destino = rutaReplica(rs.almacenes.usuario?.direccion, ruta)
-    if (destino) {
-      try {
-        const rep = await escribirJsonDirecto('servidor', destino, documento, {})
-        return res || rep
-      } catch (e) {
-        if (res) return res
-        throw e
+    const r = await pedir(ambito, 'GET', rutaIndice)
+    if (r.ok) {
+      const j = await r.json().catch(() => null)
+      if (j && typeof j === 'object') {
+        doc = {
+          v: 1,
+          items: j.items && typeof j.items === 'object' ? { ...j.items } : {},
+          folders: j.folders && typeof j.folders === 'object' ? { ...j.folders } : {},
+        }
       }
     }
-    if (res) return res
-  }
-  return escribirJsonDirecto(ambito, ruta, documento, opciones)
+  } catch (e) { /* sin índice previo */ }
+  fn(doc)
+  doc.actualizado = new Date().toISOString()
+  await escribirIndiceDirecto(ambito, rutaIndice, doc)
 }
 
-async function escribirJsonDirecto(ambito, ruta, documento, { ifMatch, ifNoneMatch } = {}) {
+async function actualizarIndicePublico(ambito, ruta, { agregar = true } = {}) {
+  if (ambito !== 'usuario') return
+  const partes = partesPublicas(ruta)
+  if (!partes) return
+  const nombre = partes[partes.length - 1]
+  if (nombre === '_indice.json') return
+  const dirs = partes.slice(0, -1)
+  const dirRuta = 'public/playgamic' + (dirs.length ? '/' + dirs.join('/') : '')
+  if (agregar) {
+    await cambiarIndice(ambito, dirRuta, (doc) => { doc.items[nombre] = '' })
+    for (let i = dirs.length - 1; i >= 0; i--) {
+      const carpeta = dirs[i]
+      const rutaAncestro = 'public/playgamic' + (i ? '/' + dirs.slice(0, i).join('/') : '')
+      await cambiarIndice(ambito, rutaAncestro, (doc) => { doc.folders[carpeta] = '' })
+    }
+  } else {
+    await cambiarIndice(ambito, dirRuta, (doc) => { delete doc.items[nombre] })
+  }
+}
+
+export async function escribirJson(ambito, ruta, documento, { ifMatch, ifNoneMatch } = {}) {
   const r = await pedir(ambito, 'PUT', ruta, {
     cuerpo: JSON.stringify(documento, null, 2),
     tipo: 'application/json',
@@ -657,7 +651,10 @@ async function escribirJsonDirecto(ambito, ruta, documento, { ifMatch, ifNoneMat
   if (r.status === 412) throw new Error(t('el documento ha cambiado mientras tanto (412)'))
   // Algunos servidores remoteStorage responden 304 si el PUT no cambia el contenido:
   // para nosotros es un guardado correcto (ya está eso mismo).
-  if (r.status === 304) return { etag: r.headers.get('ETag') }
+  if (r.status === 304) {
+    try { await actualizarIndicePublico(ambito, ruta, { agregar: true }) } catch (e) { /* sin índice */ }
+    return { etag: r.headers.get('ETag') }
+  }
   if (!r.ok) {
     let detalle = ''
     try {
@@ -666,26 +663,15 @@ async function escribirJsonDirecto(ambito, ruta, documento, { ifMatch, ifNoneMat
     } catch (e) { /* sin cuerpo */ }
     throw new Error(t('rsNoSePuedeGuardar', { ruta, estado: r.status, detalle: detalle ? ': ' + detalle : '' }))
   }
+  try { await actualizarIndicePublico(ambito, ruta, { agregar: true }) } catch (e) { /* sin índice */ }
   return { etag: r.headers.get('ETag') }
 }
 
 export async function borrar(ambito, ruta) {
-  if (ambito === 'usuario' && esRutaPublica(ruta) && !(await publicoSoportado())) {
-    let res = { borrado: false }
-    try { res = await borrarDirecto(ambito, ruta) } catch (e) { /* nada */ }
-    const destino = rutaReplica(rs.almacenes.usuario?.direccion, ruta)
-    if (destino) {
-      try { await borrarDirecto('servidor', destino) } catch (e) { /* nada */ }
-    }
-    return res
-  }
-  return borrarDirecto(ambito, ruta)
-}
-
-async function borrarDirecto(ambito, ruta) {
   const r = await pedir(ambito, 'DELETE', ruta)
   if (r.status === 404) return { borrado: false }
   if (!r.ok) throw new Error(t('rsNoSePuedeBorrar', { ruta, estado: r.status }))
+  try { await actualizarIndicePublico(ambito, ruta, { agregar: false }) } catch (e) { /* sin índice */ }
   return { borrado: true }
 }
 
@@ -706,29 +692,11 @@ export async function leerBinario(ambito, ruta) {
 }
 
 export async function escribirBinario(ambito, ruta, blob) {
-  if (ambito === 'usuario' && esRutaPublica(ruta) && !(await publicoSoportado())) {
-    let res = null
-    try {
-      res = await escribirBinarioDirecto(ambito, ruta, blob)
-    } catch (e) { /* el almacén no acepta esa ruta pública */ }
-    const destino = rutaReplica(rs.almacenes.usuario?.direccion, ruta)
-    if (destino) {
-      try {
-        const rep = await escribirBinarioDirecto('servidor', destino, blob)
-        return res || rep
-      } catch (e) {
-        if (res) return res
-        throw e
-      }
-    }
-    if (res) return res
-  }
-  return escribirBinarioDirecto(ambito, ruta, blob)
-}
-
-async function escribirBinarioDirecto(ambito, ruta, blob) {
   const r = await pedir(ambito, 'PUT', ruta, { cuerpo: blob, tipo: blob.type || 'application/octet-stream' })
-  if (r.status === 304) return { etag: r.headers.get('ETag') }
+  if (r.status === 304) {
+    try { await actualizarIndicePublico(ambito, ruta, { agregar: true }) } catch (e) { /* sin índice */ }
+    return { etag: r.headers.get('ETag') }
+  }
   if (!r.ok) {
     let detalle = ''
     try {
@@ -737,5 +705,6 @@ async function escribirBinarioDirecto(ambito, ruta, blob) {
     } catch (e) { /* sin cuerpo */ }
     throw new Error(t('rsNoSePuedeGuardar', { ruta, estado: r.status, detalle: detalle ? ': ' + detalle : '' }))
   }
+  try { await actualizarIndicePublico(ambito, ruta, { agregar: true }) } catch (e) { /* sin índice */ }
   return { etag: r.headers.get('ETag') }
 }
