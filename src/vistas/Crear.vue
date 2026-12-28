@@ -11,10 +11,10 @@ import { leerJuegos, guardarJuegos } from '../publico.js'
 import { leerUbicaciones, guardarUbicaciones, claveLugar, nuevoIdUbicacion } from '../ubicaciones.js'
 import { CATEGORIAS } from '../categorias.js'
 import {
-import AccionesJuego from '../componentes/AccionesJuego.vue'
   FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil,
   DIBUJOS_PARTIDA, DIBUJO_PARTIDA_DEFECTO, claseDibujoPartida,
 } from '../avatares.js'
+import AccionesJuego from '../componentes/AccionesJuego.vue'
 
 const router = useRouter()
 const route = useRoute()
