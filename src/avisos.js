@@ -536,12 +536,17 @@ async function revisarEventos(mi) {
   }
 }
 
+let revisandoDesde = 0
+
 export async function revisarAvisos() {
-  if (avisos.revisando) return
+  // Si una revisión se quedó colgada (una descarga sin respuesta), a los 25 s
+  // se permite otra para que los avisos no dejen de refrescarse hasta recargar.
+  if (avisos.revisando && Date.now() - revisandoDesde < 25000) return
   const mi = miDireccion()
   if (!mi || !rs.almacenes.usuario?.token || !rs.almacenes.servidor?.token) {
 ; return }
   avisos.revisando = true
+  revisandoDesde = Date.now()
   try {
     const contactos = leerMapa('contactos')
     const leidoDM = leerMapa('leidoDM')
@@ -738,8 +743,8 @@ export function iniciarAvisos() {
   avisos.permiso = (typeof Notification !== 'undefined' ? Notification.permission : 'no')
   revisarAvisos()
   temporizador = setInterval(() => {
-    if (document.visibilityState === 'visible') revisarAvisos()
-  }, 8000)
+    revisarAvisos()
+  }, 6000)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') revisarAvisos()
   })

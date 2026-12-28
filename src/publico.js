@@ -65,6 +65,17 @@ export async function borrarAvatar() {
 
 const hrefs = new Map()
 
+// fetch con tiempo máximo para que una descarga colgada no bloquee los avisos.
+async function fetchPublico(url, opciones = {}, ms = 8000) {
+  const ctl = new AbortController()
+  const alarma = setTimeout(() => ctl.abort(), ms)
+  try {
+    return await fetch(url, { ...opciones, signal: ctl.signal })
+  } finally {
+    clearTimeout(alarma)
+  }
+}
+
 async function hrefDe(direccion) {
   const d = String(direccion || '').trim().toLowerCase()
   if (hrefs.has(d)) return hrefs.get(d)
@@ -77,7 +88,7 @@ export async function leerPublicoJson(direccion, ruta) {
   try {
     const href = await hrefDe(direccion)
     const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
-    const r = await fetch(`${href}/${limpia}`)
+    const r = await fetchPublico(`${href}/${limpia}`)
     if (!r.ok) return null
     return await r.json()
   } catch (e) {
@@ -89,7 +100,7 @@ export async function leerPublicoBlob(direccion, ruta) {
   try {
     const href = await hrefDe(direccion)
     const limpia = String(ruta || '').replace(/^\/+/, '').replace(/\/{2,}/g, '/')
-    const r = await fetch(`${href}/${limpia}`)
+    const r = await fetchPublico(`${href}/${limpia}`)
     if (!r.ok) return null
     return await r.blob()
   } catch (e) {
@@ -103,7 +114,7 @@ export async function listarPublico(direccion, carpeta) {
   try {
     const href = await hrefDe(direccion)
     const limpia = String(carpeta || '').replace(/^\/+/, '').replace(/\/+$/, '')
-    const r = await fetch(`${href}/${limpia}/`, { headers: { Accept: 'application/ld+json' } })
+    const r = await fetchPublico(`${href}/${limpia}/`, { headers: { Accept: 'application/ld+json' } })
     if (!r.ok) return {}
     const cuerpo = await r.json()
     return { ...(cuerpo.items || {}), ...(cuerpo.folders || {}) }
