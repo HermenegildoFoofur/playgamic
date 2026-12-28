@@ -9,6 +9,7 @@ import { cargarJugador, jugadorDe, rutaPerfil, rutaMensaje } from '../jugadores.
 import { leerPublicoJson, leerJuegos, RUTA_JUEGOS } from '../publico.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import { listarMisGrupos, crearGrupo } from '../grupos.js'
+import { FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil } from '../avatares.js'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -28,19 +29,52 @@ const grupos = ref([])
 const cargandoGrupos = ref(false)
 const crearAbierto = ref(false)
 const nuevoGrupoNombre = ref('')
-const seleccionMiembros = ref([])
+const descripcionGrupo = ref('')
+const fondoGrupo = ref(FONDO_PERFIL_DEFECTO)
+const iconoGrupo = ref('')
+const invitadosGrupo = ref([])
+const busquedaInvitados = ref('')
+const dirInvitado = ref('')
 const creandoGrupo = ref(false)
 const errorGrupo = ref('')
-// Solo se pueden añadir a un grupo las amistades (seguir mutuo).
-const conocidas = computed(() =>
-  amigos.value
-    .map((s) => {
-      const d = String(s.direccion || '').toLowerCase()
-      return { direccion: d, nombre: jugadorDe(d)?.nombre || s.alias || d.split('@')[0] }
-    })
-    .filter((x) => x.direccion && x.direccion !== mi.value)
-    .sort((a, b) => a.nombre.localeCompare(b.nombre))
-)
+const ICONOS_GRUPO = ['👥', '🎲', '🃏', '🎯', '🏰', '🐉', '🎭', '🧩', '♟️', '🎨', '🍕', '🎉']
+
+// Gente que sigo y mis seguidores, para buscarlos al invitar.
+const conocidas = computed(() => {
+  const map = new Map()
+  for (const x of [...siguiendo, ...seguidores.value]) {
+    const d = String(x.direccion || '').toLowerCase()
+    if (!d || d === mi.value) continue
+    if (!map.has(d)) map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || x.alias || d.split('@')[0] })
+  }
+  return [...map.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
+})
+
+const resultadosInvitados = computed(() => {
+  const q = String(busquedaInvitados.value || '').trim().toLowerCase()
+  const ya = new Set(invitadosGrupo.value)
+  return conocidas.value
+    .filter((p) => !ya.has(p.direccion))
+    .filter((p) => !q || p.nombre.toLowerCase().includes(q) || p.direccion.includes(q))
+    .slice(0, 12)
+})
+
+function anadirInvitado(direccion) {
+  const d = String(direccion || '').trim().toLowerCase()
+  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(d)) {
+    errorGrupo.value = t('Escribe la dirección como usuario@servidor.')
+    return
+  }
+  if (d === mi.value) return
+  if (!invitadosGrupo.value.includes(d)) invitadosGrupo.value = [...invitadosGrupo.value, d]
+  errorGrupo.value = ''
+  dirInvitado.value = ''
+  busquedaInvitados.value = ''
+}
+
+function quitarInvitado(d) {
+  invitadosGrupo.value = invitadosGrupo.value.filter((x) => x !== d)
+}
 
 async function cargarGrupos() {
   cargandoGrupos.value = true
@@ -56,12 +90,21 @@ async function cargarGrupos() {
 async function crearGrupoNuevo() {
   errorGrupo.value = ''
   const nombre = nuevoGrupoNombre.value.trim()
-  if (!nombre || !seleccionMiembros.value.length) return
+  if (!nombre) return
   creandoGrupo.value = true
   try {
-    const doc = await crearGrupo(nombre, seleccionMiembros.value)
+    const doc = await crearGrupo(nombre, invitadosGrupo.value, {
+      descripcion: descripcionGrupo.value,
+      fondo: fondoGrupo.value,
+      icono: iconoGrupo.value,
+    })
     nuevoGrupoNombre.value = ''
-    seleccionMiembros.value = []
+    descripcionGrupo.value = ''
+    fondoGrupo.value = FONDO_PERFIL_DEFECTO
+    iconoGrupo.value = ''
+    invitadosGrupo.value = []
+    busquedaInvitados.value = ''
+    dirInvitado.value = ''
     crearAbierto.value = false
     await cargarGrupos()
     router.push(`/grupo/${doc.id}`)
@@ -503,7 +546,7 @@ onBeforeUnmount(() => {
               :to="`/grupo/${g.id}`"
               class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-3 py-2 hover:border-acento"
             >
-              <span class="min-w-0 truncate font-semibold text-texto">{{ g.nombre }}</span>
+              <span class="min-w-0 truncate font-semibold text-texto"><span aria-hidden="true">{{ g.icono || '👥' }}</span> {{ g.nombre }}</span>
               <span class="shrink-0 text-xs text-tenue">{{ (g.miembros || []).length }} {{ $t('miembros') }}</span>
             </RouterLink>
           </li>
@@ -519,21 +562,86 @@ onBeforeUnmount(() => {
             :placeholder="$t('Nombre del grupo')"
             autocomplete="off"
           />
-          <p class="etiqueta">{{ $t('Añade amistades') }}</p>
-          <ul v-if="conocidas.length" class="grid max-h-56 gap-1 overflow-y-auto">
-            <li v-for="p in conocidas" :key="p.direccion">
-              <label class="flex items-center gap-2 text-sm">
-                <input v-model="seleccionMiembros" type="checkbox" :value="p.direccion" />
-                <span class="min-w-0 truncate">{{ p.nombre }}</span>
-              </label>
+          <label class="etiqueta" for="grupo-desc">{{ $t('Descripción') }}</label>
+          <textarea id="grupo-desc" v-model="descripcionGrupo" class="campo" rows="3" maxlength="400"></textarea>
+          <p class="etiqueta">{{ $t('Fondo') }}</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="f in FONDOS_PERFIL"
+              :key="f.id"
+              type="button"
+              class="muestra-fondo h-10 w-16 rounded-lg border-2"
+              :class="[claseFondoPerfil(f.id), fondoGrupo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde']"
+              :title="$t(f.nombre)"
+              :aria-label="$t(f.nombre)"
+              @click="fondoGrupo = f.id"
+            ></button>
+          </div>
+          <p class="etiqueta">{{ $t('Icono') }}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-for="ic in ICONOS_GRUPO"
+              :key="ic"
+              type="button"
+              class="flex size-10 items-center justify-center rounded-lg border text-xl"
+              :class="iconoGrupo === ic ? 'border-acento ring-2 ring-acento/40' : 'border-borde'"
+              @click="iconoGrupo = ic"
+            >{{ ic }}</button>
+            <input v-model="iconoGrupo" class="campo w-20 text-center" type="text" maxlength="4" :placeholder="$t('Otro')" />
+          </div>
+          <p class="etiqueta">{{ $t('Invitar al grupo') }}</p>
+          <p class="ayuda">{{ $t('Busca entre la gente que sigues y tus seguidores, o escribe una dirección.') }}</p>
+          <input
+            v-model="busquedaInvitados"
+            class="campo"
+            type="search"
+            :placeholder="$t('Buscar por nombre o dirección…')"
+            autocomplete="off"
+          />
+          <ul v-if="resultadosInvitados.length" class="grid max-h-40 gap-1 overflow-y-auto">
+            <li v-for="p in resultadosInvitados" :key="p.direccion">
+              <button
+                type="button"
+                class="flex w-full items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-2 py-1.5 text-left text-sm hover:border-acento"
+                @click="anadirInvitado(p.direccion)"
+              >
+                <span class="min-w-0">
+                  <span class="block truncate font-semibold">{{ p.nombre }}</span>
+                  <span class="block truncate text-xs text-tenue">{{ p.direccion }}</span>
+                </span>
+                <span class="boton-suave shrink-0 px-2 py-0.5 text-xs">{{ $t('Invitar') }}</span>
+              </button>
             </li>
           </ul>
-          <p v-else class="text-sm text-tenue">{{ $t('Solo se pueden añadir amistades (seguir mutuo).') }}</p>
+          <div class="flex flex-wrap items-end gap-2">
+            <div class="min-w-0 flex-1">
+              <label class="etiqueta" for="grupo-dir">{{ $t('O invitar por dirección') }}</label>
+              <input
+                id="grupo-dir"
+                v-model="dirInvitado"
+                class="campo w-full"
+                type="text"
+                inputmode="email"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="usuario@servidor"
+              />
+            </div>
+            <button type="button" class="boton-suave" :disabled="!dirInvitado.trim()" @click="anadirInvitado(dirInvitado)">
+              {{ $t('Añadir a la lista') }}
+            </button>
+          </div>
+          <ul v-if="invitadosGrupo.length" class="flex flex-wrap gap-2">
+            <li v-for="d in invitadosGrupo" :key="d" class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-2 pr-1 text-xs">
+              <span class="max-w-40 truncate">{{ d }}</span>
+              <button type="button" class="rounded-full px-1.5 text-tenue hover:text-peligro" :aria-label="$t('Quitar')" @click="quitarInvitado(d)">✕</button>
+            </li>
+          </ul>
           <p v-if="errorGrupo" class="text-sm text-peligro">{{ errorGrupo }}</p>
           <button
             type="submit"
             class="boton-principal self-start"
-            :disabled="creandoGrupo || !nuevoGrupoNombre.trim() || !seleccionMiembros.length"
+            :disabled="creandoGrupo || !nuevoGrupoNombre.trim()"
           >{{ creandoGrupo ? $t('Creando…') : $t('Crear grupo') }}</button>
         </form>
       </div>

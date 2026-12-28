@@ -105,7 +105,7 @@ function fechaHora(iso) {
         <button type="button" class="min-w-0 flex-1 text-left" @click="abrir(n)">
           <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="text-sm font-semibold text-texto break-words">
-              {{ n.tipo === 'evento' ? n.texto : (n.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: n.nombre }) : (n.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: n.nombre }) : (n.tipo === 'grupo-alta' ? $t('avisosTeHaAnadidoAlGrupo', { titulo: n.titulo }) : $t('{nombre} en {titulo}', { nombre: n.nombre, titulo: n.titulo })))) }}
+              {{ n.tipo === 'evento' ? n.texto : (n.tipo === 'dm' ? $t('Mensaje de {nombre}', { nombre: n.nombre }) : (n.tipo === 'invitacion' ? $t('avisos.invitacionDe', { nombre: n.nombre }) : (n.tipo === 'grupo-alta' ? $t('avisosTeHaAnadidoAlGrupo', { titulo: n.titulo }) : (n.tipo === 'grupo-invitacion' ? $t('avisosTeHaInvitadoAlGrupo', { nombre: n.nombre, titulo: n.titulo }) : $t('{nombre} en {titulo}', { nombre: n.nombre, titulo: n.titulo }))))) }}
             </span>
             <span v-if="!n.leido" class="pastilla-mal px-2 py-0.5 text-[0.65rem]">{{ $t('Nueva') }}</span>
           </span>

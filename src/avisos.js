@@ -9,7 +9,7 @@ import {
   recogerBienvenidaChat, leerChatsMios, registrarChatMio,
 } from './chats.js'
 import { descifrarSobre } from './claves.js'
-import { listarMisGrupos, cargarMensajesGrupo } from './grupos.js'
+import { listarTodosGrupos, cargarMensajesGrupo } from './grupos.js'
 import { t } from './i18n.js'
 
 export const avisos = reactive({
@@ -163,6 +163,11 @@ function silenciarActivo(a) {
     vistos[a.clave] = Date.now()
     guardarMapa('vistos', vistos)
     avisos.grupos = avisos.grupos.filter((x) => x.clave !== a.clave)
+  } else if (a.tipo === 'grupo-invitacion') {
+    const vistos = leerMapa('vistos')
+    vistos[a.clave] = Date.now()
+    guardarMapa('vistos', vistos)
+    avisos.grupos = avisos.grupos.filter((x) => x.clave !== a.clave)
   }
 }
 
@@ -258,6 +263,8 @@ export function quitarAvisoInvitacion(ruta) {
 
 export function marcarAvisoVisto(a) {
   if (!a) return
+  // Las invitaciones a grupos siguen pendientes hasta aceptarlas o rechazarlas.
+  if (a.tipo === 'grupo-invitacion') return
   cargarHistorialAvisos()
   const id = idNotificacion(a)
   const activo = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
@@ -300,6 +307,7 @@ export function marcarRutaVista(ruta) {
   }
   const items = [...avisos.dm, ...avisos.chats, ...avisos.invitaciones, ...avisos.eventos, ...avisos.grupos]
   for (const a of items) {
+    if (a.tipo === 'grupo-invitacion') continue
     if (a.ruta && a.ruta === r) marcarAvisoVisto(a)
   }
 }
@@ -368,6 +376,21 @@ export function marcarGrupoLeido(id, mensajes = []) {
   cargarHistorialAvisos()
   marcarHistorialLeidoHasta(`grupo:${gid}`, max)
   marcarHistorialLeidoHasta(`grupo-alta:${gid}`, '')
+}
+
+export function quitarAvisoInvitacionGrupo(id) {
+  const gid = String(id || '')
+  if (!gid) return
+  const clave = `grupo-invitacion:${gid}`
+  const vistos = leerMapa('vistos')
+  vistos[clave] = Date.now()
+  guardarMapa('vistos', vistos)
+  if (avisos.grupos.some((a) => a.clave === clave)) {
+    avisos.grupos = avisos.grupos.filter((a) => a.clave !== clave)
+    recalcular()
+  }
+  cargarHistorialAvisos()
+  marcarHistorialLeidoHasta(clave, '')
 }
 
 export function refrescarPermisoNotificaciones() {
@@ -749,16 +772,39 @@ export async function revisarAvisos() {
     // ---- Grupos: te añaden a uno o hay mensajes nuevos ----
     const listaGrupos = []
     try {
-      const misGrupos = await listarMisGrupos()
+      const todosGrupos = await listarTodosGrupos()
       const conocidos = leerMapa('gruposConocidos')
       const leidoGrupo = leerMapa('leidoGrupo')
       const vistos = leerMapa('vistos')
       let conocidosCambio = false
-      for (const doc of misGrupos) {
+      const misGrupos = todosGrupos.filter((d) => (d.miembros || []).includes(mi))
+      for (const doc of todosGrupos) {
         const gid = String(doc && doc.id ? doc.id : '')
         if (!gid) continue
         const creador = String(doc.creador || '').toLowerCase()
         const titulo = String(doc.nombre || t('Grupo'))
+        const clavInv = `grupo-invitacion:${gid}`
+        const invitacion = (doc.invitaciones || []).find((i) => i.para === mi)
+        if (!(doc.miembros || []).includes(mi) && invitacion && !vistos[clavInv]) {
+          const de = String(invitacion.de || creador || '').toLowerCase()
+          try { if (de) await cargarJugador(de) } catch (e) { /* nada */ }
+          const nombre = de ? (jugadorDe(de)?.nombre || de.split('@')[0]) : t('Alguien')
+          const entrada = {
+            tipo: 'grupo-invitacion',
+            clave: clavInv,
+            otro: gid,
+            titulo,
+            nombre,
+            texto: String(doc.descripcion || t('Te ha invitado a un grupo.')),
+            enviado: String(invitacion.fecha || doc.creado || ''),
+            noLeidos: 1,
+            ruta: `/grupo/${gid}`,
+          }
+          listaGrupos.push(entrada)
+          registrarHistorial(entrada)
+          notificarNavegador(clavInv, t('avisosTituloInvitacionGrupo'), `${nombre}: ${titulo}`, entrada.ruta)
+        }
+        if (!(doc.miembros || []).includes(mi)) continue
         const claveAlta = `grupo-alta:${gid}`
         if (!conocidos[gid]) {
           conocidos[gid] = true

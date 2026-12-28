@@ -1,24 +1,30 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs } from '../rs.js'
-import { siguiendo, cargarSiguiendo, leerSeguidores } from '../siguiendo.js'
+import { siguiendo, cargarSiguiendo, leerSeguidores, normalizar as normalizarDir } from '../siguiendo.js'
 import { cargarJugador, jugadorDe } from '../jugadores.js'
-import { leerGrupo, anadirMiembrosGrupo, enviarMensajeGrupo, cargarMensajesGrupo } from '../grupos.js'
+import {
+  leerGrupo, invitarAGrupo, aceptarInvitacionGrupo, rechazarInvitacionGrupo,
+  actualizarGrupo, enviarMensajeGrupo, cargarMensajesGrupo,
+} from '../grupos.js'
+import { FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil } from '../avatares.js'
 import { asegurarIdentidad } from '../claves.js'
-import { marcarGrupoLeido } from '../avisos.js'
+import { marcarGrupoLeido, quitarAvisoInvitacionGrupo } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import TextoEnlaces from '../componentes/TextoEnlaces.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
+const router = useRouter()
 const id = computed(() => String(ruta.params.id || ''))
 const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 
 const grupo = ref(null)
 const cargando = ref(true)
 const error = ref('')
+const aviso = ref('')
 const mensajes = ref([])
 const texto = ref('')
 const enviando = ref(false)
@@ -27,14 +33,12 @@ const alFinal = ref(true)
 let temporizador = null
 let cargandoAhora = false
 
-const esCreador = computed(() =>
-  Boolean(grupo.value && String(grupo.value.creador || '').toLowerCase() === mi.value)
-)
 const miembros = computed(() => (grupo.value?.miembros || []).map((d) => String(d).toLowerCase()))
+const invitaciones = computed(() => grupo.value?.invitaciones || [])
 const esMiembro = computed(() => miembros.value.includes(mi.value))
-const conocidas = ref([])
-const elegidos = ref([])
-const anadiendo = ref(false)
+const invitado = computed(() => !esMiembro.value && invitaciones.value.some((i) => i.para === mi.value))
+const aceptando = ref(false)
+const rechazando = ref(false)
 
 function nombreDe(d) {
   return jugadorDe(d)?.nombre || String(d || '').split('@')[0]
@@ -59,18 +63,24 @@ async function cargar() {
       grupo.value = null
       return
     }
-    const misMiembros = (doc.miembros || []).map((d) => String(d).toLowerCase())
-    if (!misMiembros.includes(mi.value)) {
+    const soyMiembro = doc.miembros.includes(mi.value)
+    const soyInvitado = !soyMiembro && (doc.invitaciones || []).some((i) => i.para === mi.value)
+    if (!soyMiembro && !soyInvitado) {
       error.value = t('No perteneces a este grupo.')
       grupo.value = null
       return
     }
     grupo.value = doc
-    await Promise.all(misMiembros.map((d) => cargarJugador(d).catch(() => {})))
-    mensajes.value = await cargarMensajesGrupo(id.value, doc)
-    if (document.visibilityState === 'visible') marcarGrupoLeido(id.value, mensajes.value)
+    const gente = new Set([...doc.miembros, ...(doc.invitaciones || []).flatMap((i) => [i.para, i.de])].filter(Boolean))
+    await Promise.all([...gente].map((d) => cargarJugador(d).catch(() => {})))
+    if (soyMiembro) {
+      mensajes.value = await cargarMensajesGrupo(id.value, doc)
+      if (document.visibilityState === 'visible') marcarGrupoLeido(id.value, mensajes.value)
+      await siguienteCuadro()
+    } else {
+      mensajes.value = []
+    }
     error.value = ''
-    await siguienteCuadro()
   } catch (e) {
     if (!grupo.value) error.value = e.message || t('No se ha podido abrir el grupo.')
   } finally {
@@ -79,39 +89,125 @@ async function cargar() {
   }
 }
 
+// ---- Gente conocida para invitar (los que sigo y mis seguidores) ----
+const conocidas = ref([])
+const busqueda = ref('')
+const dirDirecta = ref('')
+
 async function cargarConocidas() {
   try {
     await cargarSiguiendo()
     const seg = await leerSeguidores(mi.value).catch(() => [])
-    const sigoSet = new Set(siguiendo.map((x) => String(x.direccion || '').toLowerCase()))
     const map = new Map()
-    // Solo amistades: me siguen y les sigo.
-    for (const s of seg) {
-      const d = String(s.direccion || '').toLowerCase()
-      if (!d || d === mi.value || miembros.value.includes(d)) continue
-      if (!sigoSet.has(d)) continue
-      map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || s.alias || d.split('@')[0] })
+    for (const x of [...siguiendo, ...seg]) {
+      const d = normalizarDir(x.direccion)
+      if (!d || d === mi.value) continue
+      if (!map.has(d)) map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || x.alias || d.split('@')[0] })
     }
     conocidas.value = [...map.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
   } catch (e) { /* sin lista */ }
 }
 
-async function anadir() {
-  if (!elegidos.value.length || !grupo.value) return
-  anadiendo.value = true
+const yaEstan = computed(() => new Set([
+  ...miembros.value,
+  ...invitaciones.value.map((i) => i.para),
+]))
+
+const resultados = computed(() => {
+  const q = String(busqueda.value || '').trim().toLowerCase()
+  if (!q) return conocidas.value.filter((p) => !yaEstan.value.has(p.direccion)).slice(0, 20)
+  return conocidas.value
+    .filter((p) => !yaEstan.value.has(p.direccion))
+    .filter((p) => p.nombre.toLowerCase().includes(q) || p.direccion.includes(q))
+    .slice(0, 20)
+})
+
+const invitar = ref('')
+async function invitarA(direccion) {
+  const d = String(direccion || '').trim().toLowerCase()
+  if (!d || !grupo.value) return
+  invitar.value = d
   error.value = ''
+  aviso.value = ''
   try {
-    grupo.value = await anadirMiembrosGrupo(grupo.value, elegidos.value)
-    elegidos.value = []
-    await Promise.all(miembros.value.map((d) => cargarJugador(d).catch(() => {})))
-    await cargarConocidas()
+    grupo.value = await invitarAGrupo(grupo.value, d)
+    await Promise.all((grupo.value.invitaciones || []).map((i) => cargarJugador(i.para).catch(() => {})))
+    if (normalizarDir(dirDirecta.value) === d) dirDirecta.value = ''
+    aviso.value = t('Invitación enviada a {nombre}.', { nombre: nombreDe(d) })
   } catch (e) {
-    error.value = e.message || t('No se han podido añadir miembros.')
+    error.value = e.message || t('No se ha podido invitar.')
   } finally {
-    anadiendo.value = false
+    invitar.value = ''
   }
 }
 
+// ---- Aceptar o rechazar la invitación ----
+async function aceptar() {
+  if (!grupo.value) return
+  aceptando.value = true
+  error.value = ''
+  try {
+    grupo.value = await aceptarInvitacionGrupo(id.value)
+    quitarAvisoInvitacionGrupo(id.value)
+    await Promise.all(miembros.value.map((d) => cargarJugador(d).catch(() => {})))
+    await cargar()
+    await cargarConocidas()
+  } catch (e) {
+    error.value = e.message || t('No se ha podido aceptar la invitación.')
+  } finally {
+    aceptando.value = false
+  }
+}
+
+async function rechazar() {
+  if (!grupo.value) return
+  rechazando.value = true
+  error.value = ''
+  try {
+    await rechazarInvitacionGrupo(id.value)
+    quitarAvisoInvitacionGrupo(id.value)
+    router.push('/comunidad')
+  } catch (e) {
+    error.value = e.message || t('No se ha podido rechazar la invitación.')
+  } finally {
+    rechazando.value = false
+  }
+}
+
+// ---- Editar ficha del grupo ----
+const editando = ref(false)
+const forma = ref({ nombre: '', descripcion: '', fondo: FONDO_PERFIL_DEFECTO, icono: '' })
+const guardando = ref(false)
+const ICONOS = ['👥', '🎲', '🃏', '🎯', '🏰', '🐉', '🎭', '🧩', '♟️', '🎨', '🍕', '🎉']
+
+function abrirEdicion() {
+  const g = grupo.value
+  if (!g) return
+  forma.value = {
+    nombre: g.nombre || '',
+    descripcion: g.descripcion || '',
+    fondo: g.fondo || FONDO_PERFIL_DEFECTO,
+    icono: g.icono || '',
+  }
+  editando.value = true
+}
+
+async function guardarEdicion() {
+  if (!grupo.value) return
+  guardando.value = true
+  error.value = ''
+  try {
+    grupo.value = await actualizarGrupo(id.value, forma.value)
+    editando.value = false
+    aviso.value = t('Grupo actualizado.')
+  } catch (e) {
+    error.value = e.message || t('No se ha podido guardar el grupo.')
+  } finally {
+    guardando.value = false
+  }
+}
+
+// ---- Chat ----
 async function enviar() {
   const contenido = texto.value.trim()
   if (!contenido || enviando.value || !grupo.value) return
@@ -144,10 +240,21 @@ function alDesplazar() {
   alFinal.value = el.scrollHeight - el.scrollTop - el.clientHeight < 90
 }
 
+function cerrarMenus() {
+  editando.value = false
+}
+
+watch(() => ruta.params.id, async () => {
+  mensajes.value = []
+  grupo.value = null
+  editando.value = false
+  await cargar()
+})
+
 onMounted(async () => {
   await asegurarIdentidad().catch(() => {})
   await cargar()
-  if (esMiembro.value || esCreador.value) cargarConocidas()
+  if (esMiembro.value) cargarConocidas()
   temporizador = setInterval(() => cargar(), 3000)
 })
 
@@ -167,83 +274,204 @@ onBeforeUnmount(() => {
     </article>
 
     <template v-else-if="grupo">
-      <article class="caja">
-        <h1 class="text-xl font-bold break-words">{{ grupo.nombre }}</h1>
-        <p class="ayuda mt-1">{{ $t('Chat cifrado del grupo: solo lo leen sus miembros.') }}</p>
-        <ul class="mt-3 flex flex-wrap gap-2">
-          <li v-for="d in miembros" :key="d" class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs">
-            <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
-            <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
-          </li>
-        </ul>
+      <!-- Invitación pendiente: aún no soy miembro -->
+      <article v-if="invitado" class="caja">
+        <div class="flex items-start gap-3">
+          <span
+            class="flex size-12 shrink-0 items-center justify-center rounded-full border border-borde bg-superficie-2 text-2xl"
+            aria-hidden="true"
+          >{{ grupo.icono || '👥' }}</span>
+          <div class="min-w-0 flex-1">
+            <h1 class="text-xl font-bold break-words">{{ grupo.nombre }}</h1>
+            <p v-if="grupo.descripcion" class="mt-1 text-sm text-texto break-words">{{ grupo.descripcion }}</p>
+            <p class="ayuda mt-1">{{ $t('Te han invitado a este grupo.') }}</p>
+          </div>
+        </div>
+        <p v-if="error" class="mt-2 text-sm text-peligro">{{ error }}</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button type="button" class="boton-principal" :disabled="aceptando || rechazando" @click="aceptar">
+            {{ aceptando ? $t('Aceptando…') : $t('Aceptar invitación') }}
+          </button>
+          <button type="button" class="boton-suave" :disabled="aceptando || rechazando" @click="rechazar">
+            {{ rechazando ? $t('Rechazando…') : $t('Rechazar') }}
+          </button>
+        </div>
       </article>
 
-      <article class="caja chat-partida chat-dm">
-        <div v-if="cargando" class="chat-mensajes" aria-busy="true">
-          <span class="sr-only">{{ $t('Cargando el chat…') }}</span>
-          <div class="flex justify-start"><div class="esqueleto h-10 w-48 max-w-[85%]"></div></div>
-          <div class="mt-2 flex justify-end"><div class="esqueleto h-10 w-40 max-w-[85%]"></div></div>
-        </div>
-        <template v-else>
-          <div ref="lista" class="chat-mensajes" @scroll="alDesplazar">
-            <p v-if="!mensajes.length" class="text-sm text-tenue">{{ $t('Todavía no hay mensajes. Escribe el primero.') }}</p>
-            <ul v-else class="pila">
-              <li
-                v-for="(m, i) in mensajes"
-                :key="m.id || i"
-                class="flex"
-                :class="m.mio ? 'justify-end' : 'justify-start'"
-              >
-                <div
-                  class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
-                  :class="m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+      <template v-else>
+        <article class="caja tarjeta-perfil overflow-hidden" :class="claseFondoPerfil(grupo.fondo)">
+          <div class="flex items-start gap-3">
+            <span
+              class="flex size-12 shrink-0 items-center justify-center rounded-full border border-borde bg-superficie text-2xl"
+              aria-hidden="true"
+            >{{ grupo.icono || '👥' }}</span>
+            <div class="min-w-0 flex-1">
+              <h1 class="text-xl font-bold break-words">{{ grupo.nombre }}</h1>
+              <p v-if="grupo.descripcion" class="mt-1 text-sm text-texto break-words">{{ grupo.descripcion }}</p>
+              <p class="ayuda mt-1">{{ $t('Chat cifrado del grupo: solo lo leen sus miembros.') }}</p>
+            </div>
+            <button type="button" class="boton-suave shrink-0 px-2.5 py-1 text-xs" @click="editando ? cerrarMenus() : abrirEdicion()">
+              {{ editando ? $t('Cerrar') : $t('Editar grupo') }}
+            </button>
+          </div>
+          <ul class="mt-3 flex flex-wrap gap-2">
+            <li v-for="d in miembros" :key="d" class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs">
+              <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
+              <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
+            </li>
+          </ul>
+        </article>
+
+        <article v-if="editando" class="caja">
+          <h2 class="text-lg font-bold">{{ $t('Editar grupo') }}</h2>
+          <form class="pila mt-3" @submit.prevent="guardarEdicion">
+            <label class="etiqueta" for="grupo-nombre">{{ $t('Nombre del grupo') }}</label>
+            <input id="grupo-nombre" v-model="forma.nombre" class="campo" maxlength="80" type="text" />
+            <label class="etiqueta" for="grupo-desc">{{ $t('Descripción') }}</label>
+            <textarea id="grupo-desc" v-model="forma.descripcion" class="campo" rows="3" maxlength="400"></textarea>
+            <p class="etiqueta">{{ $t('Fondo') }}</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="f in FONDOS_PERFIL"
+                :key="f.id"
+                type="button"
+                class="muestra-fondo h-10 w-16 rounded-lg border-2 text-xs"
+                :class="[claseFondoPerfil(f.id), forma.fondo === f.id ? 'border-acento ring-2 ring-acento/40' : 'border-borde']"
+                :title="f.nombre"
+                :aria-label="f.nombre"
+                @click="forma.fondo = f.id"
+              >{{ forma.fondo === f.id ? '✓' : '' }}</button>
+            </div>
+            <p class="etiqueta">{{ $t('Icono') }}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                v-for="ic in ICONOS"
+                :key="ic"
+                type="button"
+                class="flex size-10 items-center justify-center rounded-lg border text-xl"
+                :class="forma.icono === ic ? 'border-acento ring-2 ring-acento/40' : 'border-borde'"
+                @click="forma.icono = ic"
+              >{{ ic }}</button>
+              <input v-model="forma.icono" class="campo w-20 text-center" type="text" maxlength="4" :placeholder="$t('Otro')" />
+            </div>
+            <p v-if="error" class="text-sm text-peligro">{{ error }}</p>
+            <button class="boton-principal self-start" type="submit" :disabled="guardando || !forma.nombre.trim()">
+              {{ guardando ? $t('Guardando…') : $t('Guardar grupo') }}
+            </button>
+          </form>
+        </article>
+
+        <article class="caja chat-partida chat-dm">
+          <div v-if="cargando" class="chat-mensajes" aria-busy="true">
+            <span class="sr-only">{{ $t('Cargando el chat…') }}</span>
+            <div class="flex justify-start"><div class="esqueleto h-10 w-48 max-w-[85%]"></div></div>
+            <div class="mt-2 flex justify-end"><div class="esqueleto h-10 w-40 max-w-[85%]"></div></div>
+          </div>
+          <template v-else>
+            <div ref="lista" class="chat-mensajes" @scroll="alDesplazar">
+              <p v-if="!mensajes.length" class="text-sm text-tenue">{{ $t('Todavía no hay mensajes. Escribe el primero.') }}</p>
+              <ul v-else class="pila">
+                <li
+                  v-for="(m, i) in mensajes"
+                  :key="m.id || i"
+                  class="flex"
+                  :class="m.mio ? 'justify-end' : 'justify-start'"
                 >
-                  <p v-if="!m.mio" class="mb-0.5 text-xs font-semibold opacity-80">{{ nombreDe(m.autor) }}</p>
-                  <p class="whitespace-pre-wrap break-words"><TextoEnlaces :texto="m.texto" /></p>
-                  <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
-                </div>
+                  <div
+                    class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
+                    :class="m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+                  >
+                    <p v-if="!m.mio" class="mb-0.5 text-xs font-semibold opacity-80">{{ nombreDe(m.autor) }}</p>
+                    <p class="whitespace-pre-wrap break-words"><TextoEnlaces :texto="m.texto" /></p>
+                    <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="chat-pie">
+              <p v-if="error" class="mb-2 text-sm text-peligro">{{ error }}</p>
+              <form class="flex flex-wrap gap-3" @submit.prevent="enviar">
+                <input
+                  v-model="texto"
+                  class="campo min-w-0 flex-1"
+                  type="text"
+                  :placeholder="$t('Escribe un mensaje…')"
+                  maxlength="2000"
+                  autocomplete="off"
+                />
+                <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
+                  {{ enviando ? $t('Enviando…') : $t('Enviar') }}
+                </button>
+              </form>
+            </div>
+          </template>
+        </article>
+
+        <article class="caja">
+          <h2 class="text-lg font-bold">{{ $t('Invitar al grupo') }}</h2>
+          <p class="ayuda mt-1">{{ $t('Cualquier miembro puede invitar. La persona invitada decide si entra.') }}</p>
+          <p v-if="aviso" class="mt-2 text-sm text-exito">{{ aviso }}</p>
+          <p v-if="error && !editando" class="mt-2 text-sm text-peligro">{{ error }}</p>
+
+          <label class="etiqueta mt-3" for="buscar-invitado">{{ $t('Buscar entre personas que sigues y te siguen') }}</label>
+          <input
+            id="buscar-invitado"
+            v-model="busqueda"
+            class="campo"
+            type="search"
+            :placeholder="$t('Nombre o dirección…')"
+            autocomplete="off"
+          />
+          <ul v-if="resultados.length" class="mt-2 grid max-h-56 gap-1 overflow-y-auto">
+            <li v-for="p in resultados" :key="p.direccion" class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-2 py-1.5">
+              <span class="flex min-w-0 items-center gap-2 text-sm">
+                <AvatarUsuario :direccion="p.direccion" tamano="size-7" letra="text-[0.6rem]" :enlace="false" />
+                <span class="min-w-0">
+                  <span class="block truncate font-semibold">{{ p.nombre }}</span>
+                  <span class="block truncate text-xs text-tenue">{{ p.direccion }}</span>
+                </span>
+              </span>
+              <button
+                type="button"
+                class="boton-principal shrink-0 px-2.5 py-1 text-xs"
+                :disabled="invitar === p.direccion"
+                @click="invitarA(p.direccion)"
+              >{{ invitar === p.direccion ? $t('Invitando…') : $t('Invitar') }}</button>
+            </li>
+          </ul>
+
+          <form class="mt-3 flex flex-wrap items-end gap-2 border-t border-borde pt-3" @submit.prevent="invitarA(dirDirecta)">
+            <div class="min-w-0 flex-1">
+              <label class="etiqueta" for="invitar-direccion">{{ $t('O invitar por dirección') }}</label>
+              <input
+                id="invitar-direccion"
+                v-model="dirDirecta"
+                class="campo w-full"
+                type="text"
+                inputmode="email"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="usuario@servidor"
+              />
+            </div>
+            <button
+              class="boton-suave"
+              type="submit"
+              :disabled="!dirDirecta.trim() || invitar === dirDirecta.trim().toLowerCase()"
+            >{{ $t('Invitar por dirección') }}</button>
+          </form>
+
+          <div v-if="invitaciones.length" class="mt-3 border-t border-borde pt-3">
+            <p class="etiqueta">{{ $t('Invitaciones pendientes') }}</p>
+            <ul class="mt-1 flex flex-wrap gap-2">
+              <li v-for="i in invitaciones" :key="i.para" class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs">
+                <AvatarUsuario :direccion="i.para" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
+                <span class="max-w-32 truncate">{{ nombreDe(i.para) }}</span>
               </li>
             </ul>
           </div>
-          <div class="chat-pie">
-            <p v-if="error" class="mb-2 text-sm text-peligro">{{ error }}</p>
-            <form class="flex flex-wrap gap-3" @submit.prevent="enviar">
-              <input
-                v-model="texto"
-                class="campo min-w-0 flex-1"
-                type="text"
-                :placeholder="$t('Escribe un mensaje…')"
-                maxlength="2000"
-                autocomplete="off"
-              />
-              <button class="boton-principal" type="submit" :disabled="enviando || !texto.trim()">
-                {{ enviando ? $t('Enviando…') : $t('Enviar') }}
-              </button>
-            </form>
-          </div>
-        </template>
-      </article>
-
-      <article v-if="esMiembro" class="caja">
-        <h2 class="text-lg font-bold">{{ $t('Añadir miembros') }}</h2>
-        <p class="ayuda mt-1">{{ $t('Cualquier miembro puede añadir amistades.') }}</p>
-        <ul v-if="conocidas.length" class="mt-3 grid max-h-56 gap-1 overflow-y-auto">
-          <li v-for="p in conocidas" :key="p.direccion">
-            <label class="flex items-center gap-2 text-sm">
-              <input type="checkbox" :value="p.direccion" v-model="elegidos" />
-              <span>{{ p.nombre }}</span>
-            </label>
-          </li>
-        </ul>
-        <p v-else class="mt-2 text-sm text-tenue">{{ $t('No hay amistades nuevas que añadir.') }}</p>
-        <button
-          v-if="conocidas.length"
-          type="button"
-          class="boton-principal mt-3"
-          :disabled="anadiendo || !elegidos.length"
-          @click="anadir"
-        >{{ anadiendo ? $t('Añadiendo…') : $t('Añadir al grupo') }}</button>
-      </article>
+        </article>
+      </template>
     </template>
   </section>
 </template>

@@ -26,5 +26,8 @@ export default {
     avisosTituloGrupo: 'New group',
     avisosTeHaAnadidoAlGrupo: 'Added you to the group {titulo}',
     'Te ha añadido al grupo.': 'Added you to the group.',
+    avisosTituloInvitacionGrupo: 'Group invitation',
+    avisosTeHaInvitadoAlGrupo: '{nombre} invited you to the group {titulo}',
+    'Te ha invitado a un grupo.': 'Invited you to a group.',
   },
 }

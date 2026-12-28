@@ -1,90 +1,99 @@
-import { rs, escribirJson, leerJson, SERVIDOR_POR_DEFECTO } from './rs.js'
+import { rs, escribirJson, SERVIDOR_POR_DEFECTO } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import {
   asegurarIdentidad, cifrarParaConFirma, descifrarSobre, cifrarBloque, descifrarBloque,
   firmar, verificar,
 } from './claves.js'
-import { leerSeguidores } from './siguiendo.js'
+import { FONDO_PERFIL_DEFECTO, esFondoPerfilValido } from './avatares.js'
 import { t } from './i18n.js'
 
 // Grupos de personas: la ficha del grupo y sus mensajes viven en la parte
 // pública del almacén del indexador. La clave del grupo es aleatoria y se
-// reparte cifrada (ECDH) a cada miembro dentro de la ficha del grupo.
+// reparte cifrada (ECDH) a cada miembro o invitado dentro de la ficha.
+// A un grupo no se añade a nadie directamente: se invita y la otra persona
+// acepta o rechaza la invitación.
 
 const RAIZ = 'public/playgamic/grupos'
 const almacenIndice = () => String(rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO).toLowerCase()
 const miDireccion = () => String(rs.almacenes.usuario?.direccion || '').toLowerCase()
 const aadGrupo = (id) => `playgamic:grupo:${id}`
+const RE_DIRECCION = /^[a-z0-9._+-]+@[a-z0-9.-]+$/
 
 function idNuevo() {
   return `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-// Amistades = personas a las que sigo y que también me siguen. Solo esas se
-// pueden añadir a un grupo.
-async function amistadesSet() {
-  const mi = miDireccion()
-  let siguiendo = []
-  try {
-    const { documento } = await leerJson('usuario', 'playgamic/siguiendo.json')
-    siguiendo = (documento && Array.isArray(documento.siguiendo) ? documento.siguiendo : [])
-      .map((x) => String(x && x.direccion ? x.direccion : '').toLowerCase())
-      .filter(Boolean)
-  } catch (e) { /* sin lista */ }
-  const sigoSet = new Set(siguiendo)
-  const seguidores = await leerSeguidores(mi).catch(() => [])
-  const amigos = new Set()
-  for (const s of seguidores) {
-    const d = String(s && s.direccion ? s.direccion : '').toLowerCase()
-    if (sigoSet.has(d)) amigos.add(d)
+function normalizarGrupo(doc) {
+  if (!doc || !doc.id) return null
+  const out = {
+    ...doc,
+    nombre: String(doc.nombre || t('Grupo')),
+    descripcion: String(doc.descripcion || ''),
+    fondo: esFondoPerfilValido(doc.fondo) ? String(doc.fondo) : FONDO_PERFIL_DEFECTO,
+    icono: String(doc.icono || ''),
+    miembros: Array.isArray(doc.miembros) ? doc.miembros.map((d) => String(d).toLowerCase()) : [],
+    invitaciones: Array.isArray(doc.invitaciones)
+      ? doc.invitaciones.filter((i) => i && i.para).map((i) => ({
+          para: String(i.para).toLowerCase(),
+          de: String(i.de || '').toLowerCase(),
+          fecha: String(i.fecha || ''),
+        }))
+      : [],
+    llaves: Array.isArray(doc.llaves) ? doc.llaves : [],
   }
-  return amigos
+  return out
 }
 
-export async function crearGrupo(nombre, miembros) {
+export async function crearGrupo(nombre, invitados = [], datos = {}) {
   const id = idNuevo()
   const clave = crypto.getRandomValues(new Uint8Array(32))
   const mi = miDireccion()
-  const lista = [...new Set([mi, ...miembros.map((d) => String(d || '').toLowerCase())])]
-    .filter(Boolean)
-  const amigos = await amistadesSet()
-  if (lista.some((d) => d !== mi && !amigos.has(d))) {
-    throw new Error(t('Solo se pueden añadir amistades al grupo.'))
-  }
-  const llaves = []
-  for (const d of lista) llaves.push(await cifrarParaConFirma(d, clave))
   const doc = {
     v: 1,
     id,
     nombre: String(nombre || '').trim().slice(0, 80) || t('Grupo'),
+    descripcion: String(datos.descripcion || '').trim().slice(0, 400),
+    fondo: esFondoPerfilValido(datos.fondo) ? String(datos.fondo) : FONDO_PERFIL_DEFECTO,
+    icono: String(datos.icono || '').slice(0, 8),
     creador: mi,
-    miembros: lista,
-    llaves,
+    miembros: [mi],
+    invitaciones: [],
+    llaves: [await cifrarParaConFirma(mi, clave)],
     creado: new Date().toISOString(),
   }
   await escribirJson('servidor', `${RAIZ}/${id}.json`, doc)
-  return doc
+  let actual = normalizarGrupo(doc)
+  for (const d of invitados) {
+    try { actual = await invitarAGrupo(actual, d) } catch (e) { /* se ignora quien no se pueda invitar */ }
+  }
+  return actual
 }
 
 export async function leerGrupo(id) {
   const doc = await leerPublicoJson(almacenIndice(), `${RAIZ}/${id}.json`)
   if (!doc || !doc.id) return null
-  return doc
+  return normalizarGrupo(doc)
 }
 
-export async function listarMisGrupos() {
-  const mi = miDireccion()
+export async function listarTodosGrupos() {
   const items = await listarPublico(almacenIndice(), RAIZ)
   const docs = []
   for (const nombre of Object.keys(items || {})) {
     if (!nombre.endsWith('.json')) continue
     try {
       const doc = await leerPublicoJson(almacenIndice(), `${RAIZ}/${nombre}`)
-      if (doc && Array.isArray(doc.miembros) && doc.miembros.includes(mi)) docs.push(doc)
+      const g = normalizarGrupo(doc)
+      if (g) docs.push(g)
     } catch (e) { /* ficha ilegible */ }
   }
   docs.sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || '')))
   return docs
+}
+
+export async function listarMisGrupos() {
+  const mi = miDireccion()
+  const todos = await listarTodosGrupos()
+  return todos.filter((g) => g.miembros.includes(mi))
 }
 
 export async function claveDeGrupo(doc) {
@@ -94,28 +103,66 @@ export async function claveDeGrupo(doc) {
   return descifrarSobre(env)
 }
 
-export async function anadirMiembrosGrupo(doc, nuevos) {
+// Invita a una persona (cualquiera con cuenta remoteStorage) al grupo. Cualquier
+// miembro puede invitar. La clave le queda envuelta hasta que acepte.
+export async function invitarAGrupo(doc, direccion) {
+  if (!doc || !doc.id) throw new Error(t('Este grupo no existe.'))
   const mi = miDireccion()
-  const actuales = (doc.miembros || []).map((d) => String(d).toLowerCase())
-  if (!actuales.includes(mi)) {
-    throw new Error(t('No perteneces a este grupo.'))
+  const d = String(direccion || '').trim().toLowerCase()
+  if (!RE_DIRECCION.test(d)) throw new Error(t('Escribe la dirección como usuario@servidor.'))
+  const actual = normalizarGrupo(await leerGrupo(doc.id)) || normalizarGrupo(doc)
+  if (!actual.miembros.includes(mi)) throw new Error(t('No perteneces a este grupo.'))
+  if (actual.miembros.includes(d)) throw new Error(t('Ya está en el grupo.'))
+  if (actual.invitaciones.some((i) => i.para === d)) throw new Error(t('Ya está invitado.'))
+  const clave = await claveDeGrupo(actual)
+  const env = await cifrarParaConFirma(d, clave)
+  const nuevo = {
+    ...actual,
+    llaves: [...actual.llaves, env],
+    invitaciones: [...actual.invitaciones, { para: d, de: mi, fecha: new Date().toISOString() }],
   }
-  const clave = await claveDeGrupo(doc)
-  const amigos = await amistadesSet()
-  for (const d of nuevos.map((x) => String(x || '').toLowerCase())) {
-    if (d && !amigos.has(d)) throw new Error(t('Solo se pueden añadir amistades al grupo.'))
-  }
-  const miembros = new Set((doc.miembros || []).map((d) => String(d).toLowerCase()))
-  const llaves = [...(doc.llaves || [])]
-  for (const d of nuevos.map((x) => String(x || '').toLowerCase())) {
-    if (!d || miembros.has(d)) continue
-    miembros.add(d)
-    llaves.push(await cifrarParaConFirma(d, clave))
-  }
+  await escribirJson('servidor', `${RAIZ}/${actual.id}.json`, nuevo)
+  return nuevo
+}
+
+export async function aceptarInvitacionGrupo(id) {
+  const mi = miDireccion()
+  const doc = await leerGrupo(id)
+  if (!doc) throw new Error(t('Este grupo no existe.'))
+  if (!doc.invitaciones.some((i) => i.para === mi)) throw new Error(t('No tienes invitación a este grupo.'))
+  const miembros = doc.miembros.includes(mi) ? doc.miembros : [...doc.miembros, mi]
   const nuevo = {
     ...doc,
-    miembros: [...miembros],
-    llaves,
+    miembros,
+    invitaciones: doc.invitaciones.filter((i) => i.para !== mi),
+  }
+  await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  return nuevo
+}
+
+export async function rechazarInvitacionGrupo(id) {
+  const mi = miDireccion()
+  const doc = await leerGrupo(id)
+  if (!doc) throw new Error(t('Este grupo no existe.'))
+  const nuevo = {
+    ...doc,
+    invitaciones: doc.invitaciones.filter((i) => i.para !== mi),
+    llaves: (doc.llaves || []).filter((e) => String(e.para || '').toLowerCase() !== mi),
+  }
+  await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  return nuevo
+}
+
+export async function actualizarGrupo(id, campos = {}) {
+  const mi = miDireccion()
+  const doc = await leerGrupo(id)
+  if (!doc || !doc.miembros.includes(mi)) throw new Error(t('No perteneces a este grupo.'))
+  const nuevo = {
+    ...doc,
+    nombre: campos.nombre !== undefined ? (String(campos.nombre || '').trim().slice(0, 80) || doc.nombre) : doc.nombre,
+    descripcion: campos.descripcion !== undefined ? String(campos.descripcion || '').trim().slice(0, 400) : doc.descripcion,
+    fondo: campos.fondo !== undefined && esFondoPerfilValido(campos.fondo) ? String(campos.fondo) : doc.fondo,
+    icono: campos.icono !== undefined ? String(campos.icono || '').slice(0, 8) : doc.icono,
     actualizado: new Date().toISOString(),
   }
   await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
