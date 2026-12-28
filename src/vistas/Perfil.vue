@@ -750,25 +750,8 @@ onBeforeUnmount(() => {
             <p class="text-sm text-texto break-words">
               {{ j.nombre }}<span v-if="j.anio" class="text-tenue"> ({{ j.anio }})</span>
             </p>
-            <div class="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                class="boton-suave px-3 py-1 text-xs"
-                :disabled="tiene(juegos.tengo, j.id)"
-                @click="anyadir('tengo', j)"
-              >{{ tiene(juegos.tengo, j.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
-              <button
-                type="button"
-                class="boton-suave px-3 py-1 text-xs"
-                :disabled="tiene(juegos.quieroJugar, j.id)"
-                @click="anyadir('quieroJugar', j)"
-              >{{ tiene(juegos.quieroJugar, j.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
-              <button
-                type="button"
-                class="boton-suave px-3 py-1 text-xs"
-                :disabled="tiene(juegos.noQuieroJugar, j.id)"
-                @click="anyadir('noQuieroJugar', j)"
-              >{{ tiene(juegos.noQuieroJugar, j.id) ? $t('Ya está') : $t('+ No quiero') }}</button>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <AccionesJuego :juego="j" />
             </div>
           </li>
         </ul>

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref, computed, watch } from 'vue'
+import { onMounted, onBeforeUnmount, reactive, ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs } from '../rs.js'
@@ -11,6 +11,7 @@ import { leerJuegos, guardarJuegos } from '../publico.js'
 import { leerUbicaciones, guardarUbicaciones, claveLugar, nuevoIdUbicacion } from '../ubicaciones.js'
 import { CATEGORIAS } from '../categorias.js'
 import {
+import AccionesJuego from '../componentes/AccionesJuego.vue'
   FONDOS_PERFIL, FONDO_PERFIL_DEFECTO, claseFondoPerfil,
   DIBUJOS_PARTIDA, DIBUJO_PARTIDA_DEFECTO, claseDibujoPartida,
 } from '../avatares.js'
@@ -467,8 +468,10 @@ onMounted(async () => {
   cargarListas()
   cargarCredencial()
   cargarSitios()
+  window.addEventListener('playgamic:misjuegos', cargarListas)
   await cargarParaEditar()
 })
+onBeforeUnmount(() => window.removeEventListener('playgamic:misjuegos', cargarListas))
 </script>
 
 <template>
@@ -578,31 +581,14 @@ onMounted(async () => {
               <div v-if="listasDe(j.id).length" class="mt-1 flex flex-wrap gap-1.5">
                 <span v-for="l in listasDe(j.id)" :key="l" class="pastilla">{{ l }}</span>
               </div>
-              <div class="mt-2 flex flex-wrap gap-2">
+              <div class="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   class="boton-suave px-3 py-1 text-xs"
                   :class="{ 'boton-activo': seleccionado(j.id) }"
                   @click="alternar(j)"
                 >{{ seleccionado(j.id) ? $t('En la partida ✓') : $t('+ A la partida') }}</button>
-                <button
-                  type="button"
-                  class="boton-suave px-3 py-1 text-xs"
-                  :disabled="estaEn(misJuegos.tengo, j.id)"
-                  @click="anyadirAColeccion('tengo', j)"
-                >{{ estaEn(misJuegos.tengo, j.id) ? $t('En mi colección') : $t('+ Lo tengo') }}</button>
-                <button
-                  type="button"
-                  class="boton-suave px-3 py-1 text-xs"
-                  :disabled="estaEn(misJuegos.quieroJugar, j.id)"
-                  @click="anyadirAColeccion('quieroJugar', j)"
-                >{{ estaEn(misJuegos.quieroJugar, j.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
-                <button
-                  type="button"
-                  class="boton-suave px-3 py-1 text-xs"
-                  :disabled="estaEn(misJuegos.noQuieroJugar, j.id)"
-                  @click="anyadirAColeccion('noQuieroJugar', j)"
-                >{{ estaEn(misJuegos.noQuieroJugar, j.id) ? $t('Ya está') : $t('+ No quiero') }}</button>
+                <AccionesJuego :juego="j" />
               </div>
             </li>
           </ul>
