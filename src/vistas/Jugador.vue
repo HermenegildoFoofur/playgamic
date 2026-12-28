@@ -317,14 +317,23 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             <template v-if="conectado && !esYo && x.id">
               <button
                 type="button"
-                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="tengoEnMi(x.id) ? 'text-acento' : 'text-tenue'"
+                :aria-label="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
+                :title="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
                 @click="alternarMia('tengo', x)"
-              >{{ tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
+              ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
               <button
                 type="button"
-                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="quieroEnMi(x.id) ? 'text-acento' : 'text-tenue'"
+                :aria-label="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
+                :title="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
                 @click="alternarMia('quieroJugar', x)"
-              >{{ quieroEnMi(x.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
+              >
+                <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
+                <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
+              </button>
             </template>
           </span>
         </div>
@@ -340,14 +349,23 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             <template v-if="conectado && !esYo && x.id">
               <button
                 type="button"
-                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="tengoEnMi(x.id) ? 'text-acento' : 'text-tenue'"
+                :aria-label="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
+                :title="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
                 @click="alternarMia('tengo', x)"
-              >{{ tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
+              ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
               <button
                 type="button"
-                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="quieroEnMi(x.id) ? 'text-acento' : 'text-tenue'"
+                :aria-label="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
+                :title="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
                 @click="alternarMia('quieroJugar', x)"
-              >{{ quieroEnMi(x.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
+              >
+                <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
+                <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
+              </button>
             </template>
           </span>
         </div>
@@ -361,14 +379,23 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             <template v-if="conectado && !esYo && x.id">
               <button
                 type="button"
-                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="tengoEnMi(x.id) ? 'text-acento' : 'text-tenue'"
+                :aria-label="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
+                :title="tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo')"
                 @click="alternarMia('tengo', x)"
-              >{{ tengoEnMi(x.id) ? $t('Ya lo tienes') : $t('+ Lo tengo') }}</button>
+              ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
               <button
                 type="button"
-                class="text-[0.65rem] font-semibold underline underline-offset-2 hover:text-acento"
+                class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie text-base leading-none"
+                :class="quieroEnMi(x.id) ? 'text-acento' : 'text-tenue'"
+                :aria-label="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
+                :title="quieroEnMi(x.id) ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
                 @click="alternarMia('quieroJugar', x)"
-              >{{ quieroEnMi(x.id) ? $t('Ya está') : $t('+ Quiero jugar') }}</button>
+              >
+                <i v-if="quieroEnMi(x.id)" class="fa-solid fa-star" aria-hidden="true"></i>
+                <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
+              </button>
             </template>
           </span>
         </div>
