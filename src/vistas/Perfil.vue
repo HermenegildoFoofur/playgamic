@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
       <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="(j, idx) in tengoOrdenado" :key="j.id" class="pastilla flex max-w-full flex-wrap items-center gap-1 !rounded-xl py-1">
-          <span class="min-w-0 flex-1 break-words">{{ j.nombre }}</span>
+          <span class="min-w-0 max-w-full shrink-0 break-words">{{ j.nombre }}</span>
           <span class="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
@@ -840,7 +840,7 @@ onBeforeUnmount(() => {
       </p>
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="(j, idx) in quieroOrdenado" :key="j.id" class="pastilla flex max-w-full flex-wrap items-center gap-1 !rounded-xl py-1">
-          <span class="min-w-0 flex-1 break-words">{{ j.nombre }}</span>
+          <span class="min-w-0 max-w-full shrink-0 break-words">{{ j.nombre }}</span>
           <span class="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
@@ -870,7 +870,7 @@ onBeforeUnmount(() => {
       <p v-if="!juegos.noQuieroJugar.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="j in juegos.noQuieroJugar" :key="j.id" class="pastilla pastilla-mal flex max-w-full flex-wrap items-center gap-1 !rounded-xl py-1">
-          <span class="min-w-0 flex-1 break-words">{{ j.nombre }}</span>
+          <span class="min-w-0 max-w-full shrink-0 break-words">{{ j.nombre }}</span>
           <span class="ml-auto flex shrink-0 items-center gap-1">
             <AccionesJuego :juego="j" />
           </span>
