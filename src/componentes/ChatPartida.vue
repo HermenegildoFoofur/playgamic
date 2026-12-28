@@ -521,7 +521,7 @@ onBeforeUnmount(() => {
               class="flex gap-2"
               :class="m.autor === mi ? 'flex-row-reverse' : ''"
             >
-              <AvatarUsuario :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
+              <AvatarUsuario v-if="m.autor !== mi" :direccion="m.autor" tamano="size-7" letra="text-[0.65rem]" />
               <div class="max-w-[80%]">
                 <p class="text-[0.65rem] text-tenue">
                   {{ jugadorDe(m.autor)?.nombre || m.autor.split('@')[0] }} · {{ hora(m.enviado) }}

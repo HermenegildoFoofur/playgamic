@@ -425,9 +425,15 @@ onBeforeUnmount(() => {
                 <li
                   v-for="(m, i) in mensajes"
                   :key="m.id || i"
-                  class="flex"
+                  class="flex items-end gap-2"
                   :class="m.mio ? 'justify-end' : 'justify-start'"
                 >
+                  <AvatarUsuario
+                    v-if="!m.mio"
+                    :direccion="m.autor"
+                    tamano="size-7"
+                    letra="text-[0.65rem]"
+                  />
                   <div
                     class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
                     :class="m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
