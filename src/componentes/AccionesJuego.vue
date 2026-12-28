@@ -12,6 +12,7 @@ const props = defineProps({
 })
 
 const listas = ref({ tengo: [], quieroJugar: [], noQuieroJugar: [] })
+const pendiente = ref('')
 
 function limpiar(l) {
   if (!Array.isArray(l)) return []
@@ -56,7 +57,8 @@ const en = (lista) => listas.value[lista].some((x) => x.id === Number(props.jueg
 
 async function alternar(lista) {
   const id = Number(props.juego?.id)
-  if (!id || !props.juego?.nombre) return
+  if (!id || !props.juego?.nombre || pendiente.value) return
+  pendiente.value = lista
   try {
     const doc = await leerJuegos()
     const base = {
@@ -78,6 +80,9 @@ async function alternar(lista) {
     listas.value = base
     window.dispatchEvent(new CustomEvent('playgamic:misjuegos', { detail: base }))
   } catch (e) { /* no se ha podido guardar */ }
+  finally {
+    pendiente.value = ''
+  }
 }
 </script>
 
@@ -86,32 +91,44 @@ async function alternar(lista) {
     <button
       v-if="!oculto('tengo')"
       type="button"
-      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none"
+      :disabled="!!pendiente"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none disabled:opacity-70"
       :class="en('tengo') ? 'text-peligro' : 'text-tenue'"
       :aria-label="en('tengo') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ Lo tengo')"
       :title="en('tengo') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ Lo tengo')"
       @click.stop="alternar('tengo')"
-    ><i :class="en('tengo') ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i></button>
+    >
+      <span v-if="pendiente === 'tengo'" class="puntos-pensando" aria-hidden="true"><span></span><span></span><span></span></span>
+      <i v-else :class="en('tengo') ? 'fa-solid fa-minus' : 'fa-solid fa-plus'" aria-hidden="true"></i>
+    </button>
     <button
       v-if="!oculto('quieroJugar')"
       type="button"
-      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none"
+      :disabled="!!pendiente"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none disabled:opacity-70"
       :class="en('quieroJugar') ? 'text-acento' : 'text-tenue'"
       :aria-label="en('quieroJugar') ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
       :title="en('quieroJugar') ? $t('Está en quiero jugar (pulsa para quitarlo)') : $t('Poner también en quiero jugar')"
       @click.stop="alternar('quieroJugar')"
     >
-      <i v-if="en('quieroJugar')" class="fa-solid fa-star" aria-hidden="true"></i>
-      <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
+      <span v-if="pendiente === 'quieroJugar'" class="puntos-pensando" aria-hidden="true"><span></span><span></span><span></span></span>
+      <template v-else>
+        <i v-if="en('quieroJugar')" class="fa-solid fa-star" aria-hidden="true"></i>
+        <i v-else class="fa-regular fa-star" aria-hidden="true"></i>
+      </template>
     </button>
     <button
       v-if="!oculto('noQuieroJugar')"
       type="button"
-      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none"
+      :disabled="!!pendiente"
+      class="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie text-xs leading-none disabled:opacity-70"
       :class="en('noQuieroJugar') ? 'text-peligro' : 'text-tenue'"
       :aria-label="en('noQuieroJugar') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ No quiero')"
       :title="en('noQuieroJugar') ? $t('perfil.ariaQuitar', { nombre: juego.nombre }) : $t('+ No quiero')"
       @click.stop="alternar('noQuieroJugar')"
-    ><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
+    >
+      <span v-if="pendiente === 'noQuieroJugar'" class="puntos-pensando" aria-hidden="true"><span></span><span></span><span></span></span>
+      <i v-else class="fa-solid fa-thumbs-down" aria-hidden="true"></i>
+    </button>
   </span>
 </template>
