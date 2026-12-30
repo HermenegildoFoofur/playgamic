@@ -18,6 +18,7 @@ import { asegurarIdentidad } from '../claves.js'
 import { marcarGrupoLeido, quitarAvisoInvitacionGrupo } from '../avisos.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import TextoEnlaces from '../componentes/TextoEnlaces.vue'
+import BadgeItem from '../componentes/BadgeItem.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -424,52 +425,58 @@ onBeforeUnmount(() => {
               {{ editando ? $t('Cerrar') : $t('Editar grupo') }}
             </button>
           </div>
+        </article>
+
+        <article class="caja">
+          <h2 class="text-lg font-bold">{{ $t('Miembros') }} ({{ miembros.length }})</h2>
           <ul class="mt-3 flex flex-wrap gap-2">
-            <li v-for="d in miembros" :key="d" class="flex flex-wrap items-center gap-1">
-              <span class="inline-flex items-center gap-1">
+            <li v-for="d in miembros" :key="d" class="flex w-full sm:w-auto">
+              <BadgeItem>
                 <RouterLink
                   :to="rutaPerfil(d)"
-                  class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs hover:border-acento"
+                  class="flex min-w-0 items-center gap-1.5 text-xs hover:text-acento"
                 >
                   <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
-                  <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
+                  <span class="max-w-40 truncate">{{ nombreDe(d) }}</span>
                 </RouterLink>
-                <button
-                  v-if="d === grupo.creador"
-                  type="button"
-                  class="boton-pastilla text-acento"
-                  :aria-label="$t('Propietario del grupo')"
-                  :title="$t('Propietario del grupo')"
-                  disabled
-                ><i class="fa-solid fa-star" aria-hidden="true"></i></button>
-                <button
-                  v-else
-                  type="button"
-                  class="boton-pastilla text-acento disabled:opacity-40"
-                  :disabled="!esCreador || !!procesandoAdmin"
-                  :aria-label="$t('Hacer propietario a {nombre}', { nombre: nombreDe(d) })"
-                  :title="$t('Hacer propietario a {nombre}', { nombre: nombreDe(d) })"
-                  @click="asignarCreadorA(d)"
-                ><i class="fa-regular fa-star" aria-hidden="true"></i></button>
-                <button
-                  v-if="d === mi"
-                  type="button"
-                  class="boton-pastilla text-peligro"
-                  :disabled="saliendo"
-                  :aria-label="$t('Abandonar grupo')"
-                  :title="$t('Abandonar grupo')"
-                  @click="abandonar"
-                ><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-                <button
-                  v-else-if="esCreador"
-                  type="button"
-                  class="boton-pastilla text-peligro"
-                  :disabled="!!procesandoAdmin"
-                  :aria-label="$t('Expulsar a {nombre}', { nombre: nombreDe(d) })"
-                  :title="$t('Expulsar a {nombre}', { nombre: nombreDe(d) })"
-                  @click="expulsarMiembro(d)"
-                ><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-              </span>
+                <template #acciones>
+                  <button
+                    v-if="d === grupo.creador"
+                    type="button"
+                    class="boton-pastilla text-acento"
+                    :aria-label="$t('Propietario del grupo')"
+                    :title="$t('Propietario del grupo')"
+                    disabled
+                  ><i class="fa-solid fa-star" aria-hidden="true"></i></button>
+                  <button
+                    v-else
+                    type="button"
+                    class="boton-pastilla text-acento disabled:opacity-40"
+                    :disabled="!esCreador || !!procesandoAdmin"
+                    :aria-label="$t('Hacer propietario a {nombre}', { nombre: nombreDe(d) })"
+                    :title="$t('Hacer propietario a {nombre}', { nombre: nombreDe(d) })"
+                    @click="asignarCreadorA(d)"
+                  ><i class="fa-regular fa-star" aria-hidden="true"></i></button>
+                  <button
+                    v-if="d === mi"
+                    type="button"
+                    class="boton-pastilla text-peligro"
+                    :disabled="saliendo"
+                    :aria-label="$t('Abandonar grupo')"
+                    :title="$t('Abandonar grupo')"
+                    @click="abandonar"
+                  ><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                  <button
+                    v-else-if="esCreador"
+                    type="button"
+                    class="boton-pastilla text-peligro"
+                    :disabled="!!procesandoAdmin"
+                    :aria-label="$t('Expulsar a {nombre}', { nombre: nombreDe(d) })"
+                    :title="$t('Expulsar a {nombre}', { nombre: nombreDe(d) })"
+                    @click="expulsarMiembro(d)"
+                  ><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                </template>
+              </BadgeItem>
             </li>
           </ul>
         </article>

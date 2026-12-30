@@ -1,4 +1,5 @@
 export default { idioma: 'en', mensajes: {
+  'Miembros': 'Members',
   'Notificaciones': 'Notifications',
   'Notificaciones del sistema': 'System notifications',
   'Notificaciones de partidas': 'Game notifications',

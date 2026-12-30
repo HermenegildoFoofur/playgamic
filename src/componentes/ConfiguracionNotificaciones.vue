@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted } from 'vue'
+import BadgeItem from './BadgeItem.vue'
 import { useI18n } from 'vue-i18n'
 import {
   avisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones,
@@ -56,25 +57,23 @@ function alternarTipo(clave) {
     <div v-if="props.tipos" :class="props.permiso ? 'mt-4 border-t border-borde pt-3' : ''">
       <p class="text-sm font-semibold">{{ $t('Qué notificaciones del sistema quieres recibir:') }}</p>
       <div class="mt-2 flex flex-wrap gap-2">
-        <span
-          v-for="(etiqueta, clave) in etiquetasTipos"
-          :key="clave"
-          class="pastilla flex max-w-full flex-wrap items-center gap-1 !rounded-xl py-1"
-        >
-          <span class="min-w-0 break-words text-xs">{{ etiqueta }}</span>
-          <button
-            type="button"
-            class="boton-pastilla shrink-0"
-            :class="preferenciasSistema[clave] !== false ? 'text-acento' : 'text-tenue'"
-            :aria-pressed="preferenciasSistema[clave] !== false"
-            :aria-label="etiqueta"
-            :title="etiqueta"
-            @click="alternarTipo(clave)"
-          >
-            <i v-if="preferenciasSistema[clave] !== false" class="fa-solid fa-bell" aria-hidden="true"></i>
-            <i v-else class="fa-solid fa-bell-slash" aria-hidden="true"></i>
-          </button>
-        </span>
+        <BadgeItem v-for="(etiqueta, clave) in etiquetasTipos" :key="clave">
+          {{ etiqueta }}
+          <template #acciones>
+            <button
+              type="button"
+              class="boton-pastilla shrink-0"
+              :class="preferenciasSistema[clave] !== false ? 'text-acento' : 'text-tenue'"
+              :aria-pressed="preferenciasSistema[clave] !== false"
+              :aria-label="etiqueta"
+              :title="etiqueta"
+              @click="alternarTipo(clave)"
+            >
+              <i v-if="preferenciasSistema[clave] !== false" class="fa-solid fa-bell" aria-hidden="true"></i>
+              <i v-else class="fa-solid fa-bell-slash" aria-hidden="true"></i>
+            </button>
+          </template>
+        </BadgeItem>
       </div>
       <p class="ayuda mt-2">{{ $t('Se guardan en este dispositivo. En Android las notificaciones de la app aparecen en un único canal General; aquí decides cuáles se muestran.') }}</p>
     </div>

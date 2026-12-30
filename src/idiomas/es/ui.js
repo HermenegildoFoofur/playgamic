@@ -1,6 +1,7 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Miembros': 'Miembros',
     'Notificaciones': 'Notificaciones',
     'Notificaciones del sistema': 'Notificaciones del sistema',
     'Este navegador no permite notificaciones del navegador. En iPhone, añade Playgamic a la pantalla de inicio para poder activarlas.': 'Este navegador no permite notificaciones del navegador. En iPhone, añade Playgamic a la pantalla de inicio para poder activarlas.',
