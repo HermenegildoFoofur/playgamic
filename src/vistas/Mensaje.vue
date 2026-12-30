@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
 
     <article class="caja">
       <div class="flex items-center gap-3">
-        <AvatarUsuario :direccion="direccion" tamano="size-10" letra="text-sm" :enlace="false" />
+        <AvatarUsuario :direccion="direccion" tamano="size-10" letra="text-sm" />
         <div class="min-w-0">
           <h1 class="text-lg font-bold break-words">
             <RouterLink :to="rutaPerfil(direccion)" class="boton-enlace">

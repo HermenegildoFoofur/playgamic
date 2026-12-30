@@ -14,6 +14,7 @@ import EstadisticasJugador from '../componentes/EstadisticasJugador.vue'
 import AccionesJuego from '../componentes/AccionesJuego.vue'
 import { claseFondoPerfil, claseDibujoPerfil } from '../avatares.js'
 import { leerPublicoJson, leerJuegos, guardarJuegos as guardarJuegosNube, RUTA_JUEGOS } from '../publico.js'
+import { listarMisGrupos } from '../grupos.js'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -32,6 +33,7 @@ const juegosError = ref('')
 const sigueA = ref([])
 const leSiguen = ref([])
 const enComun = ref([])
+const gruposComunes = ref([])
 const mi = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 const meSigue = computed(() => Boolean(mi.value) && sigueA.value.some((x) => x.direccion === mi.value))
 const leSigo = computed(() => Boolean(mi.value) && sigo(direccion.value))
@@ -117,6 +119,14 @@ async function cargar() {
     enComun.value = sig.filter((x) => misSeguidos.has(x.direccion))
   } else {
     enComun.value = []
+  }
+  if (conectado.value && !esYo.value) {
+    try {
+      const mios = await listarMisGrupos()
+      gruposComunes.value = (mios || []).filter((g) => (g.miembros || []).map((x) => String(x).toLowerCase()).includes(d))
+    } catch (e) { gruposComunes.value = [] }
+  } else {
+    gruposComunes.value = []
   }
   const gente = [...new Set([...sig.map((x) => x.direccion), ...seg.map((x) => x.direccion)])]
   await Promise.all(gente.map((x) => cargarJugador(x).catch(() => {})))
@@ -256,6 +266,20 @@ watch(() => [ruta.params.host, ruta.params.usuario], cargar)
             >
               <AvatarUsuario :direccion="x.direccion" tamano="size-5" letra="text-[0.6rem]" :enlace="false" />
               {{ jugadorDe(x.direccion)?.nombre || x.alias || x.direccion.split('@')[0] }}
+            </RouterLink>
+          </div>
+        </div>
+        <div v-if="conectado" class="mt-4">
+          <h3 class="text-sm font-semibold text-texto">{{ $t('Grupos en común') }} ({{ gruposComunes.length }})</h3>
+          <p v-if="!gruposComunes.length" class="ayuda mt-1">{{ $t('No tenéis grupos en común.') }}</p>
+          <div v-else class="mt-1.5 flex flex-wrap gap-1.5">
+            <RouterLink
+              v-for="g in gruposComunes"
+              :key="'gc-' + g.id"
+              :to="`/grupo/${g.id}`"
+              class="pastilla inline-flex items-center gap-1.5 hover:border-acento"
+            >
+              <span aria-hidden="true">{{ g.icono || '👥' }}</span>{{ g.nombre }}
             </RouterLink>
           </div>
         </div>

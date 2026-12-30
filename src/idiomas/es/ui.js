@@ -1,6 +1,8 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Grupos en común': 'Grupos en común',
+    'No tenéis grupos en común.': 'No tenéis grupos en común.',
     'Chat de la sesión': 'Chat de la sesión',
     '{nombre} ha registrado la sesión.': '{nombre} ha registrado la sesión.',
     '{nombre} ha modificado la sesión.': '{nombre} ha modificado la sesión.',
