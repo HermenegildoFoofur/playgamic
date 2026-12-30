@@ -1,6 +1,16 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Sincronizar con BGG': 'Sincronizar con BGG',
+    'Sincronizando…': 'Sincronizando…',
+    'Escribe tu usuario de BoardGameGeek arriba para sincronizar.': 'Escribe tu usuario de BoardGameGeek arriba para sincronizar.',
+    'La colección de BGG está vacía o no tiene juegos; no se ha cambiado nada.': 'La colección de BGG está vacía o no tiene juegos; no se ha cambiado nada.',
+    'No se ha podido sincronizar con BoardGameGeek.': 'No se ha podido sincronizar con BoardGameGeek.',
+    'perfil.bggQuitarConfirm': 'Se van a quitar {n} juegos que ya no están en tu colección de BGG: {nombres}. ¿Continuar?',
+    'perfil.bggAnadidos': 'Añadidos {n}: {nombres}',
+    'perfil.bggQuitados': 'Quitados {n}: {nombres}',
+    'perfil.bggSincronizada': 'Tu colección ya está sincronizada con BGG ({total} juegos, sin cambios).',
+    'perfil.bggSincronizadaFin': 'La colección tiene ahora {total} juegos.',
     'Primer amigo': 'Primer amigo',
     'Ten una amistad mutua.': 'Ten una amistad mutua.',
     'Buena compañía': 'Buena compañía',
