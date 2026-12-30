@@ -15,6 +15,7 @@
   --color-datos: var(--tono-datos);
   --color-peligro: var(--tono-peligro);
   --color-exito: var(--tono-exito);
+  --color-sobre-acento: #ffffff;
 
   --font-sans: "Cuprum", ui-sans-serif, system-ui, sans-serif;
   --font-titulo: "Cuprum", ui-sans-serif, system-ui, sans-serif;

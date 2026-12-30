@@ -8,6 +8,7 @@ import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
 import {
   leerGrupo, invitarAGrupo, aceptarInvitacionGrupo, rechazarInvitacionGrupo,
   actualizarGrupo, salirDelGrupo, enviarMensajeGrupo, cargarMensajesGrupo,
+  expulsarDeGrupo, asignarCreadorGrupo, borrarGrupo,
 } from '../grupos.js'
 import {
   FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
@@ -39,6 +40,11 @@ let cargandoAhora = false
 const miembros = computed(() => (grupo.value?.miembros || []).map((d) => String(d).toLowerCase()))
 const invitaciones = computed(() => grupo.value?.invitaciones || [])
 const esMiembro = computed(() => miembros.value.includes(mi.value))
+const esCreador = computed(() => Boolean(grupo.value && grupo.value.creador === mi.value))
+const otrosMiembros = computed(() => miembros.value.filter((d) => d !== mi.value))
+const nuevoCreador = ref('')
+const procesandoAdmin = ref('')
+const borrando = ref(false)
 const invitado = computed(() => !esMiembro.value && invitaciones.value.some((i) => i.para === mi.value))
 const aceptando = ref(false)
 const rechazando = ref(false)
@@ -214,16 +220,77 @@ async function guardarEdicion() {
 
 async function abandonar() {
   if (!grupo.value) return
-  if (!window.confirm(t('¿Seguro que quieres abandonar el grupo?'))) return
-  saliendo.value = true
   error.value = ''
+  if (esCreador.value && otrosMiembros.value.length) {
+    if (!nuevoCreador.value) {
+      error.value = t('Elige quién será el nuevo creador antes de abandonar el grupo.')
+      return
+    }
+    if (!window.confirm(t('¿Seguro que quieres abandonar el grupo? Se cambiará la clave para que no leas los mensajes nuevos.'))) return
+  } else if (esCreador.value) {
+    if (!window.confirm(t('¿Borrar el grupo? No queda nadie más en él.'))) return
+  } else {
+    if (!window.confirm(t('¿Seguro que quieres abandonar el grupo? Se cambiará la clave para que no leas los mensajes nuevos.'))) return
+  }
+  saliendo.value = true
   try {
-    await salirDelGrupo(id.value)
+    await salirDelGrupo(id.value, nuevoCreador.value)
     router.push('/comunidad')
   } catch (e) {
     error.value = e.message || t('No se ha podido abandonar el grupo.')
   } finally {
     saliendo.value = false
+  }
+}
+
+async function expulsarMiembro(d) {
+  if (!grupo.value || procesandoAdmin.value) return
+  const nombre = nombreDe(d)
+  if (!window.confirm(t('¿Expulsar a {nombre} del grupo? Se cambiará la clave para que no lea los mensajes nuevos.', { nombre }))) return
+  procesandoAdmin.value = `expulsar:${d}`
+  error.value = ''
+  aviso.value = ''
+  try {
+    const doc = await expulsarDeGrupo(id.value, d)
+    grupo.value = doc
+    mensajes.value = await cargarMensajesGrupo(id.value, doc)
+    if (nuevoCreador.value === d) nuevoCreador.value = ''
+    aviso.value = t('{nombre} ya no está en el grupo. Se ha cambiado la clave.', { nombre })
+  } catch (e) {
+    error.value = e.message || t('No se ha podido expulsar.')
+  } finally {
+    procesandoAdmin.value = ''
+  }
+}
+
+async function asignarCreadorA(d) {
+  if (!grupo.value || procesandoAdmin.value || !d) return
+  procesandoAdmin.value = `creador:${d}`
+  error.value = ''
+  aviso.value = ''
+  try {
+    const doc = await asignarCreadorGrupo(id.value, d)
+    grupo.value = doc
+    aviso.value = t('{nombre} es ahora el creador del grupo.', { nombre: nombreDe(d) })
+  } catch (e) {
+    error.value = e.message || t('No se ha podido asignar el creador.')
+  } finally {
+    procesandoAdmin.value = ''
+  }
+}
+
+async function borrar() {
+  if (!grupo.value || borrando.value) return
+  if (!window.confirm(t('¿Seguro que quieres borrar el grupo y su chat? No se puede deshacer.'))) return
+  borrando.value = true
+  error.value = ''
+  try {
+    await borrarGrupo(id.value)
+    router.push('/comunidad')
+  } catch (e) {
+    error.value = e.message || t('No se ha podido borrar el grupo.')
+  } finally {
+    borrando.value = false
   }
 }
 
@@ -335,7 +402,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <ul class="mt-3 flex flex-wrap gap-2">
-            <li v-for="d in miembros" :key="d">
+            <li v-for="d in miembros" :key="d" class="flex flex-wrap items-center gap-1">
               <RouterLink
                 :to="rutaPerfil(d)"
                 class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs hover:border-acento"
@@ -343,8 +410,29 @@ onBeforeUnmount(() => {
                 <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
                 <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
               </RouterLink>
+              <span v-if="d === grupo.creador" class="text-[0.65rem] text-tenue">👑</span>
+              <button
+                v-if="esCreador && d !== mi"
+                type="button"
+                class="boton-suave px-2 py-0.5 text-[0.65rem]"
+                :disabled="!!procesandoAdmin"
+                @click="expulsarMiembro(d)"
+              >{{ procesandoAdmin === 'expulsar:' + d ? $t('Expulsando…') : $t('Expulsar') }}</button>
             </li>
           </ul>
+          <div v-if="esCreador && otrosMiembros.length" class="mt-3 flex flex-wrap items-center gap-2">
+            <label class="text-xs text-tenue" for="grupo-nuevo-creador">{{ $t('Nuevo creador si abandonas:') }}</label>
+            <select id="grupo-nuevo-creador" v-model="nuevoCreador" class="campo w-auto py-1 text-xs">
+              <option value="">{{ $t('Elige…') }}</option>
+              <option v-for="d in otrosMiembros" :key="'nc-' + d" :value="d">{{ nombreDe(d) }}</option>
+            </select>
+            <button
+              type="button"
+              class="boton-suave px-3 py-1.5 text-xs"
+              :disabled="!nuevoCreador || !!procesandoAdmin"
+              @click="asignarCreadorA(nuevoCreador)"
+            >{{ procesandoAdmin === 'creador:' + nuevoCreador ? $t('Asignando…') : $t('Asignar creador') }}</button>
+          </div>
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -352,6 +440,13 @@ onBeforeUnmount(() => {
               :disabled="saliendo"
               @click="abandonar"
             >{{ saliendo ? $t('Abandonando…') : $t('Abandonar grupo') }}</button>
+            <button
+              v-if="esCreador"
+              type="button"
+              class="boton-peligro px-3 py-1.5 text-xs"
+              :disabled="borrando"
+              @click="borrar"
+            >{{ borrando ? $t('Borrando…') : $t('Borrar grupo') }}</button>
           </div>
         </article>
 

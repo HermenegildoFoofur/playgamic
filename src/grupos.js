@@ -1,4 +1,4 @@
-import { rs, escribirJson, SERVIDOR_POR_DEFECTO } from './rs.js'
+import { rs, escribirJson, borrar, SERVIDOR_POR_DEFECTO } from './rs.js'
 import { leerPublicoJson, listarPublico } from './publico.js'
 import {
   asegurarIdentidad, cifrarParaConFirma, descifrarSobre, cifrarBloque, descifrarBloque,
@@ -41,6 +41,9 @@ function normalizarGrupo(doc) {
         }))
       : [],
     llaves: Array.isArray(doc.llaves) ? doc.llaves : [],
+    llavesAnteriores: Array.isArray(doc.llavesAnteriores)
+      ? doc.llavesAnteriores.filter((a) => Array.isArray(a)).map((a) => a.filter((e) => e && e.para && e.sobre))
+      : [],
   }
   return out
 }
@@ -105,6 +108,55 @@ export async function claveDeGrupo(doc) {
   return descifrarSobre(env)
 }
 
+// Clave actual y claves anteriores que me correspondan (para leer el historial
+// tras cambiar la clave del grupo).
+export async function clavesDeGrupo(doc) {
+  const mi = miDireccion()
+  const out = []
+  const envs = [doc.llaves || [], ...(doc.llavesAnteriores || [])]
+  for (const arr of envs) {
+    const env = (arr || []).find((e) => String(e.para || '').toLowerCase() === mi && e.de)
+    if (!env) continue
+    try { out.push(await descifrarSobre(env)) } catch (e) { /* sobre ilegible */ }
+  }
+  return out
+}
+
+async function envolverClavePara(direcciones, clave) {
+  const out = []
+  for (const d of direcciones) {
+    out.push(await cifrarParaConFirma(d, clave))
+  }
+  return out
+}
+
+// Cambia la clave del grupo: la persona que sale o es expulsada deja de tener
+// sobre con la clave nueva; el resto de miembros (y quienes esperan invitación)
+// reciben la clave nueva. La clave anterior se guarda envuelta solo para los
+// miembros que se quedan, para que puedan seguir leyendo el historial.
+async function rotarClave(doc, miembrosNuevos) {
+  const mi = miDireccion()
+  const claveActual = await claveDeGrupo(doc)
+  const restantes = [...new Set(miembrosNuevos.map((d) => String(d).toLowerCase()).filter((d) => d && d !== mi))]
+  const anteriores = []
+  for (const arr of (doc.llavesAnteriores || [])) {
+    const filtrados = (arr || []).filter((e) => miembrosNuevos.includes(String(e.para || '').toLowerCase()))
+    if (filtrados.length) anteriores.push(filtrados)
+  }
+  if (miembrosNuevos.includes(mi)) {
+    // También necesito la clave anterior si me quedo en el grupo.
+    const conmigo = [...new Set([mi, ...restantes])]
+    anteriores.push(await envolverClavePara(conmigo, claveActual))
+  } else if (restantes.length) {
+    anteriores.push(await envolverClavePara(restantes, claveActual))
+  }
+  const claveNueva = crypto.getRandomValues(new Uint8Array(32))
+  const pendientes = (doc.invitaciones || []).map((i) => String(i.para || '').toLowerCase()).filter(Boolean)
+  const destinatarios = [...new Set([...miembrosNuevos, ...pendientes])]
+  const llaves = await envolverClavePara(destinatarios, claveNueva)
+  return { llaves, llavesAnteriores: anteriores }
+}
+
 // Invita a una persona (cualquiera con cuenta remoteStorage) al grupo. Cualquier
 // miembro puede invitar. La clave le queda envuelta hasta que acepte.
 export async function invitarAGrupo(doc, direccion) {
@@ -155,19 +207,88 @@ export async function rechazarInvitacionGrupo(id) {
   return nuevo
 }
 
-export async function salirDelGrupo(id) {
+export async function salirDelGrupo(id, nuevoCreador = '') {
   const mi = miDireccion()
   const doc = await leerGrupo(id)
   if (!doc) throw new Error(t('Este grupo no existe.'))
   if (!doc.miembros.includes(mi)) throw new Error(t('No perteneces a este grupo.'))
+  const restantes = doc.miembros.filter((d) => d !== mi)
+  if (!restantes.length) {
+    // No queda nadie: se borra el grupo.
+    await borrarGrupo(id)
+    return null
+  }
+  let creador = doc.creador
+  if (doc.creador === mi) {
+    const nuevo = String(nuevoCreador || '').toLowerCase()
+    if (!nuevo || !restantes.includes(nuevo)) {
+      throw new Error(t('Elige quién será el nuevo creador antes de abandonar el grupo.'))
+    }
+    creador = nuevo
+  }
+  const miembrosNuevos = restantes
+  const invitacionesNuevas = (doc.invitaciones || []).filter((i) => i.para !== mi)
+  const conNuevo = { ...doc, creador, miembros: miembrosNuevos, invitaciones: invitacionesNuevas }
+  const { llaves, llavesAnteriores } = await rotarClave(conNuevo, miembrosNuevos)
+  const salida = {
+    ...conNuevo,
+    llaves,
+    llavesAnteriores,
+    actualizado: new Date().toISOString(),
+  }
+  await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, salida)
+  return salida
+}
+
+export async function expulsarDeGrupo(id, direccion) {
+  const mi = miDireccion()
+  const doc = await leerGrupo(id)
+  if (!doc) throw new Error(t('Este grupo no existe.'))
+  if (doc.creador !== mi) throw new Error(t('Solo el creador puede echar a miembros.'))
+  const d = String(direccion || '').trim().toLowerCase()
+  if (!d) throw new Error(t('Esa persona no está en el grupo.'))
+  if (d === mi) throw new Error(t('Para salir tú, abandona el grupo.'))
+  if (!doc.miembros.includes(d)) throw new Error(t('Esa persona no está en el grupo.'))
+  const miembrosNuevos = doc.miembros.filter((x) => x !== d)
+  const invitacionesNuevas = (doc.invitaciones || []).filter((i) => i.para !== d)
+  const conCambios = { ...doc, miembros: miembrosNuevos, invitaciones: invitacionesNuevas }
+  const { llaves, llavesAnteriores } = await rotarClave(conCambios, miembrosNuevos)
   const nuevo = {
-    ...doc,
-    miembros: doc.miembros.filter((d) => d !== mi),
-    invitaciones: doc.invitaciones.filter((i) => i.para !== mi),
-    llaves: (doc.llaves || []).filter((e) => String(e.para || '').toLowerCase() !== mi),
+    ...conCambios,
+    llaves,
+    llavesAnteriores,
+    actualizado: new Date().toISOString(),
   }
   await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
   return nuevo
+}
+
+export async function asignarCreadorGrupo(id, direccion) {
+  const mi = miDireccion()
+  const doc = await leerGrupo(id)
+  if (!doc) throw new Error(t('Este grupo no existe.'))
+  if (doc.creador !== mi) throw new Error(t('Solo el creador puede asignar otro creador.'))
+  const d = String(direccion || '').trim().toLowerCase()
+  if (!d || !doc.miembros.includes(d) || d === mi) throw new Error(t('Elige a otro miembro del grupo.'))
+  const nuevo = { ...doc, creador: d, actualizado: new Date().toISOString() }
+  await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  return nuevo
+}
+
+export async function borrarGrupo(id) {
+  const mi = miDireccion()
+  const doc = await leerGrupo(id)
+  if (!doc) throw new Error(t('Este grupo no existe.'))
+  if (doc.creador !== mi) throw new Error(t('Solo el creador puede borrar el grupo.'))
+  try {
+    const items = await listarPublico(almacenIndice(), `${RAIZ}/${doc.id}/mensajes`)
+    for (const nombre of Object.keys(items || {})) {
+      if (!nombre.endsWith('.json')) continue
+      try { await borrar('servidor', `${RAIZ}/${doc.id}/mensajes/${nombre}`) } catch (e) { /* nada */ }
+    }
+  } catch (e) { /* sin carpeta de mensajes */ }
+  await borrar('servidor', `${RAIZ}/${doc.id}.json`)
+  return true
 }
 
 export async function actualizarGrupo(id, campos = {}) {
@@ -227,12 +348,8 @@ export async function enviarMensajeGrupo(id, texto, doc, extra = null) {
 }
 
 export async function cargarMensajesGrupo(id, doc) {
-  let clave
-  try {
-    clave = await claveDeGrupo(doc)
-  } catch (e) {
-    return []
-  }
+  const claves = await clavesDeGrupo(doc)
+  if (!claves.length) return []
   const items = await listarPublico(almacenIndice(), `${RAIZ}/${id}/mensajes`)
   const miembros = new Set((doc.miembros || []).map((d) => String(d).toLowerCase()))
   const mi = miDireccion()
@@ -246,8 +363,15 @@ export async function cargarMensajesGrupo(id, doc) {
       if (!miembros.has(autor)) continue
       const ok = await verificar(autor, `${id}|${autor}|${m.enviado}|${m.iv}|${m.datos}`, m.firma)
       if (!ok) continue
-      const claro = await descifrarBloque(clave, { iv: m.iv, datos: m.datos }, aadGrupo(id))
-      const contenido = JSON.parse(new TextDecoder().decode(claro))
+      let contenido = null
+      for (const clave of claves) {
+        try {
+          const claro = await descifrarBloque(clave, { iv: m.iv, datos: m.datos }, aadGrupo(id))
+          contenido = JSON.parse(new TextDecoder().decode(claro))
+          break
+        } catch (e) { /* probar con la siguiente clave */ }
+      }
+      if (!contenido) continue
       out.push({
         id: nombre,
         autor: String(contenido.autor || autor).toLowerCase(),
