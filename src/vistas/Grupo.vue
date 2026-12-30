@@ -113,7 +113,11 @@ async function cargarConocidas() {
       if (!d || d === mi.value) continue
       if (!map.has(d)) map.set(d, { direccion: d, nombre: jugadorDe(d)?.nombre || x.alias || d.split('@')[0] })
     }
-    conocidas.value = [...map.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
+    const direcciones = [...map.keys()]
+    await Promise.all(direcciones.map((d) => cargarJugador(d).catch(() => {})))
+    conocidas.value = direcciones
+      .map((d) => ({ direccion: d, nombre: jugadorDe(d)?.nombre || map.get(d)?.nombre || d.split('@')[0] }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre))
   } catch (e) { /* sin lista */ }
 }
 
