@@ -74,8 +74,6 @@ const usuarioBgg = ref('')
 const importandoBgg = ref(false)
 const bggAviso = ref('')
 const sincronizandoBgg = ref(false)
-const syncMensaje = ref('')
-const syncError = ref('')
 
 function limpiarLista(lista) {
   if (!Array.isArray(lista)) return []
@@ -193,21 +191,21 @@ async function importarColeccion() {
 
 async function sincronizarColeccionBgg() {
   if (sincronizandoBgg.value) return
-  syncMensaje.value = ''
-  syncError.value = ''
+  bggError.value = ''
+  bggAviso.value = ''
   let usuario = String(usuarioBgg.value || '').trim()
   if (!usuario) {
     try { usuario = String(localStorage.getItem('playgamic:bgg-usuario') || '').trim() } catch (e) { usuario = '' }
   }
   if (!usuario) {
-    syncError.value = t('Escribe tu usuario de BoardGameGeek arriba para sincronizar.')
+    bggError.value = t('Escribe tu usuario de BoardGameGeek arriba para sincronizar.')
     return
   }
   sincronizandoBgg.value = true
   try {
     const lista = await coleccionBgg(usuario)
     if (!lista.length) {
-      syncError.value = t('La colección de BGG está vacía o no tiene juegos; no se ha cambiado nada.')
+      bggError.value = t('La colección de BGG está vacía o no tiene juegos; no se ha cambiado nada.')
       return
     }
     const porId = new Map(lista.map((j) => [Number(j.id), j]))
@@ -232,10 +230,10 @@ async function sincronizarColeccionBgg() {
     const partes = []
     if (anadidos.length) partes.push(t('perfil.bggAnadidos', { n: anadidos.length, nombres: anadidos.map((j) => j.nombre).join(', ') }))
     if (quitados.length) partes.push(t('perfil.bggQuitados', { n: quitados.length, nombres: quitados.map((j) => j.nombre).join(', ') }))
-    if (!partes.length) syncMensaje.value = t('perfil.bggSincronizada', { total: juegos.tengo.length })
-    else syncMensaje.value = `${partes.join('. ')}. ${t('perfil.bggSincronizadaFin', { total: juegos.tengo.length })}`
+    if (!partes.length) bggAviso.value = t('perfil.bggSincronizada', { total: juegos.tengo.length })
+    else bggAviso.value = `${partes.join('. ')}. ${t('perfil.bggSincronizadaFin', { total: juegos.tengo.length })}`
   } catch (e) {
-    syncError.value = e.message || t('No se ha podido sincronizar con BoardGameGeek.')
+    bggError.value = e.message || t('No se ha podido sincronizar con BoardGameGeek.')
   } finally {
     sincronizandoBgg.value = false
   }
@@ -821,7 +819,7 @@ onBeforeUnmount(() => {
           {{ $t('Ningún juego con ese nombre.') }}
         </p>
 
-        <p class="etiqueta mt-5">{{ $t('Importar tu colección de BGG') }}</p>
+        <p class="etiqueta mt-5">{{ $t('Sincronizar tu colección con BGG') }}</p>
         <label class="sr-only" for="bgg-usuario">{{ $t('Tu usuario de BoardGameGeek') }}</label>
         <div class="flex flex-wrap gap-3">
           <input
@@ -832,17 +830,17 @@ onBeforeUnmount(() => {
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
-            @keyup.enter="importarColeccion"
+            @keyup.enter="sincronizarColeccionBgg"
           />
           <button
             type="button"
             class="boton-principal"
-            :disabled="importandoBgg || !usuarioBgg.trim()"
-            @click="importarColeccion"
-          >{{ importandoBgg ? $t('Importando…') : $t('Importar colección') }}</button>
+            :disabled="sincronizandoBgg || !usuarioBgg.trim()"
+            @click="sincronizarColeccionBgg"
+          ><i class="fa-solid fa-rotate" :class="{ 'fa-spin': sincronizandoBgg }" aria-hidden="true"></i> {{ sincronizandoBgg ? $t('Sincronizando…') : $t('Sincronizar') }}</button>
         </div>
         <p class="ayuda mt-1">
-          {{ $t('Tu nombre de usuario de BGG (el que aparece en boardgamegeek.com/user/…), no tu correo. Tu colección tiene que ser pública. Se añaden a "Juegos que tengo".') }}
+          {{ $t('Tu nombre de usuario de BGG (el que aparece en boardgamegeek.com/user/…), no tu correo. Tu colección tiene que ser pública. Se añaden o quitan de "Juegos que tengo" para coincidir con tu colección de BGG.') }}
         </p>
       </template>
 
@@ -856,20 +854,10 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="caja">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-bold">{{ $t('perfil.tituloTengo', { n: juegos.tengo.length }) }}</h2>
-        <button
-          type="button"
-          class="boton-suave px-3 py-1.5 text-xs"
-          :disabled="sincronizandoBgg"
-          @click="sincronizarColeccionBgg"
-        ><i class="fa-solid fa-rotate" :class="{ 'fa-spin': sincronizandoBgg }" aria-hidden="true"></i> {{ sincronizandoBgg ? $t('Sincronizando…') : $t('Sincronizar con BGG') }}</button>
-      </div>
+      <h2 class="text-lg font-bold">{{ $t('perfil.tituloTengo', { n: juegos.tengo.length }) }}</h2>
       <p class="ayuda">
         {{ $t('El orden es tu prioridad: con ↑ ↓ subes o bajas un juego, y al crear una partida salen en este orden. La estrella lo pone también en "quiero jugar" (puedes tenerlo en las dos listas).') }}
       </p>
-      <p v-if="syncError" class="mt-2 text-sm text-peligro">{{ syncError }}</p>
-      <p v-if="syncMensaje" class="mt-2 text-sm text-exito">{{ syncMensaje }}</p>
       <p v-if="!juegos.tengo.length" class="mt-2 text-sm text-tenue">{{ $t('Todavía no has añadido ninguno.') }}</p>
       <div v-else class="mt-3 flex h-72 flex-wrap content-start gap-2 overflow-y-auto pr-1">
         <span v-for="(j, idx) in tengoOrdenado" :key="j.id" class="pastilla flex w-full max-w-full flex-wrap items-center gap-1 !rounded-xl py-1 sm:w-auto">

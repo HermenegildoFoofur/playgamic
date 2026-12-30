@@ -1,6 +1,9 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Sincronizar': 'Sincronizar',
+    'Sincronizar tu colección con BGG': 'Sincronizar tu colección con BGG',
+    'Tu nombre de usuario de BGG (el que aparece en boardgamegeek.com/user/…), no tu correo. Tu colección tiene que ser pública. Se añaden o quitan de "Juegos que tengo" para coincidir con tu colección de BGG.': 'Tu nombre de usuario de BGG (el que aparece en boardgamegeek.com/user/…), no tu correo. Tu colección tiene que ser pública. Se añaden o quitan de "Juegos que tengo" para coincidir con tu colección de BGG.',
     'Sincronizar con BGG': 'Sincronizar con BGG',
     'Sincronizando…': 'Sincronizando…',
     'Escribe tu usuario de BoardGameGeek arriba para sincronizar.': 'Escribe tu usuario de BoardGameGeek arriba para sincronizar.',
