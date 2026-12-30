@@ -42,7 +42,6 @@ const invitaciones = computed(() => grupo.value?.invitaciones || [])
 const esMiembro = computed(() => miembros.value.includes(mi.value))
 const esCreador = computed(() => Boolean(grupo.value && grupo.value.creador === mi.value))
 const otrosMiembros = computed(() => miembros.value.filter((d) => d !== mi.value))
-const nuevoCreador = ref('')
 const procesandoAdmin = ref('')
 const borrando = ref(false)
 const invitado = computed(() => !esMiembro.value && invitaciones.value.some((i) => i.para === mi.value))
@@ -221,20 +220,36 @@ async function guardarEdicion() {
 async function abandonar() {
   if (!grupo.value) return
   error.value = ''
-  if (esCreador.value && otrosMiembros.value.length) {
-    if (!nuevoCreador.value) {
-      error.value = t('Elige quién será el nuevo creador antes de abandonar el grupo.')
+  if (esCreador.value) {
+    if (otrosMiembros.value.length) {
+      if (!window.confirm(t('Eres el propietario. Para abandonar sin borrar el grupo, asigna antes otro propietario con la estrella. ¿Quieres borrar el grupo y su chat?'))) return
+      saliendo.value = true
+      try {
+        await borrarGrupo(id.value)
+        router.push('/comunidad')
+      } catch (e) {
+        error.value = e.message || t('No se ha podido borrar el grupo.')
+      } finally {
+        saliendo.value = false
+      }
       return
     }
-    if (!window.confirm(t('¿Seguro que quieres abandonar el grupo? Se cambiará la clave para que no leas los mensajes nuevos.'))) return
-  } else if (esCreador.value) {
     if (!window.confirm(t('¿Borrar el grupo? No queda nadie más en él.'))) return
-  } else {
-    if (!window.confirm(t('¿Seguro que quieres abandonar el grupo? Se cambiará la clave para que no leas los mensajes nuevos.'))) return
+    saliendo.value = true
+    try {
+      await borrarGrupo(id.value)
+      router.push('/comunidad')
+    } catch (e) {
+      error.value = e.message || t('No se ha podido borrar el grupo.')
+    } finally {
+      saliendo.value = false
+    }
+    return
   }
+  if (!window.confirm(t('¿Seguro que quieres abandonar el grupo? Se cambiará la clave para que no leas los mensajes nuevos.'))) return
   saliendo.value = true
   try {
-    await salirDelGrupo(id.value, nuevoCreador.value)
+    await salirDelGrupo(id.value)
     router.push('/comunidad')
   } catch (e) {
     error.value = e.message || t('No se ha podido abandonar el grupo.')
@@ -254,7 +269,6 @@ async function expulsarMiembro(d) {
     const doc = await expulsarDeGrupo(id.value, d)
     grupo.value = doc
     mensajes.value = await cargarMensajesGrupo(id.value, doc)
-    if (nuevoCreador.value === d) nuevoCreador.value = ''
     aviso.value = t('{nombre} ya no está en el grupo. Se ha cambiado la clave.', { nombre })
   } catch (e) {
     error.value = e.message || t('No se ha podido expulsar.')
@@ -265,6 +279,8 @@ async function expulsarMiembro(d) {
 
 async function asignarCreadorA(d) {
   if (!grupo.value || procesandoAdmin.value || !d) return
+  const nombre = nombreDe(d)
+  if (!window.confirm(t('¿Hacer a {nombre} el propietario del grupo?', { nombre }))) return
   procesandoAdmin.value = `creador:${d}`
   error.value = ''
   aviso.value = ''
@@ -403,51 +419,52 @@ onBeforeUnmount(() => {
           </div>
           <ul class="mt-3 flex flex-wrap gap-2">
             <li v-for="d in miembros" :key="d" class="flex flex-wrap items-center gap-1">
-              <RouterLink
-                :to="rutaPerfil(d)"
-                class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs hover:border-acento"
-              >
-                <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
-                <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
-              </RouterLink>
-              <span v-if="d === grupo.creador" class="text-[0.65rem] text-tenue">👑</span>
-              <button
-                v-if="esCreador && d !== mi"
-                type="button"
-                class="boton-suave px-2 py-0.5 text-[0.65rem]"
-                :disabled="!!procesandoAdmin"
-                @click="expulsarMiembro(d)"
-              >{{ procesandoAdmin === 'expulsar:' + d ? $t('Expulsando…') : $t('Expulsar') }}</button>
+              <span class="inline-flex items-center gap-1">
+                <RouterLink
+                  :to="rutaPerfil(d)"
+                  class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs hover:border-acento"
+                >
+                  <AvatarUsuario :direccion="d" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
+                  <span class="max-w-32 truncate">{{ nombreDe(d) }}</span>
+                </RouterLink>
+                <button
+                  v-if="d === grupo.creador"
+                  type="button"
+                  class="boton-pastilla text-acento"
+                  :aria-label="$t('Propietario del grupo')"
+                  :title="$t('Propietario del grupo')"
+                  disabled
+                ><i class="fa-solid fa-star" aria-hidden="true"></i></button>
+                <button
+                  v-else
+                  type="button"
+                  class="boton-pastilla text-acento disabled:opacity-40"
+                  :disabled="!esCreador || !!procesandoAdmin"
+                  :aria-label="$t('Hacer propietario a {nombre}', { nombre: nombreDe(d) })"
+                  :title="$t('Hacer propietario a {nombre}', { nombre: nombreDe(d) })"
+                  @click="asignarCreadorA(d)"
+                ><i class="fa-regular fa-star" aria-hidden="true"></i></button>
+                <button
+                  v-if="d === mi"
+                  type="button"
+                  class="boton-pastilla text-peligro"
+                  :disabled="saliendo"
+                  :aria-label="$t('Abandonar grupo')"
+                  :title="$t('Abandonar grupo')"
+                  @click="abandonar"
+                ><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                <button
+                  v-else-if="esCreador"
+                  type="button"
+                  class="boton-pastilla text-peligro"
+                  :disabled="!!procesandoAdmin"
+                  :aria-label="$t('Expulsar a {nombre}', { nombre: nombreDe(d) })"
+                  :title="$t('Expulsar a {nombre}', { nombre: nombreDe(d) })"
+                  @click="expulsarMiembro(d)"
+                ><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+              </span>
             </li>
           </ul>
-          <div v-if="esCreador && otrosMiembros.length" class="mt-3 flex flex-wrap items-center gap-2">
-            <label class="text-xs text-tenue" for="grupo-nuevo-creador">{{ $t('Nuevo creador si abandonas:') }}</label>
-            <select id="grupo-nuevo-creador" v-model="nuevoCreador" class="campo w-auto py-1 text-xs">
-              <option value="">{{ $t('Elige…') }}</option>
-              <option v-for="d in otrosMiembros" :key="'nc-' + d" :value="d">{{ nombreDe(d) }}</option>
-            </select>
-            <button
-              type="button"
-              class="boton-suave px-3 py-1.5 text-xs"
-              :disabled="!nuevoCreador || !!procesandoAdmin"
-              @click="asignarCreadorA(nuevoCreador)"
-            >{{ procesandoAdmin === 'creador:' + nuevoCreador ? $t('Asignando…') : $t('Asignar creador') }}</button>
-          </div>
-          <div class="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="boton-peligro px-3 py-1.5 text-xs"
-              :disabled="saliendo"
-              @click="abandonar"
-            >{{ saliendo ? $t('Abandonando…') : $t('Abandonar grupo') }}</button>
-            <button
-              v-if="esCreador"
-              type="button"
-              class="boton-peligro px-3 py-1.5 text-xs"
-              :disabled="borrando"
-              @click="borrar"
-            >{{ borrando ? $t('Borrando…') : $t('Borrar grupo') }}</button>
-          </div>
         </article>
 
         <article

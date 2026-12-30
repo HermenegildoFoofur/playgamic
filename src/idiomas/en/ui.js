@@ -1,4 +1,9 @@
 export default { idioma: 'en', mensajes: {
+  'Propietario del grupo': 'Group owner',
+  'Hacer propietario a {nombre}': 'Make {nombre} owner',
+  'Expulsar a {nombre}': 'Remove {nombre}',
+  '¿Hacer a {nombre} el propietario del grupo?': 'Make {nombre} the group owner?',
+  'Eres el propietario. Para abandonar sin borrar el grupo, asigna antes otro propietario con la estrella. ¿Quieres borrar el grupo y su chat?': 'You are the owner. To leave without deleting the group, assign another owner with the star first. Do you want to delete the group and its chat?',
   'Mensajes directos': 'Direct messages',
   'Chats de partidas': 'Game chats',
   'Grupos (mensajes e invitaciones)': 'Groups (messages and invitations)',

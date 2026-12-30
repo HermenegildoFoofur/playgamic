@@ -1,6 +1,11 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Propietario del grupo': 'Propietario del grupo',
+    'Hacer propietario a {nombre}': 'Hacer propietario a {nombre}',
+    'Expulsar a {nombre}': 'Expulsar a {nombre}',
+    '¿Hacer a {nombre} el propietario del grupo?': '¿Hacer a {nombre} el propietario del grupo?',
+    'Eres el propietario. Para abandonar sin borrar el grupo, asigna antes otro propietario con la estrella. ¿Quieres borrar el grupo y su chat?': 'Eres el propietario. Para abandonar sin borrar el grupo, asigna antes otro propietario con la estrella. ¿Quieres borrar el grupo y su chat?',
     'Mensajes directos': 'Mensajes directos',
     'Chats de partidas': 'Chats de partidas',
     'Grupos (mensajes e invitaciones)': 'Grupos (mensajes e invitaciones)',
