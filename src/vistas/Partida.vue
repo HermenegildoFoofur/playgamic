@@ -7,6 +7,7 @@ import { rs, configurado } from '../rs.js'
 import {
   partidas, cargarPartidas, cargarApuntes, apuntarse, desapuntarse, participantesDe,
   leerPartidaPublica, cargarApuntesPublicos, guardarPartida, estaExpulsado,
+  avisarSistemaChatPartida, notificarExpulsionPartida,
 } from '../partidas.js'
 import { cargarJugador, jugadorDe, inicialDe, rutaPerfil } from '../jugadores.js'
 import { siguiendo, cargarSiguiendo } from '../siguiendo.js'
@@ -268,6 +269,8 @@ async function echar(direccion) {
     const fuera = (p.value.fueraPartida || []).map(String)
     if (!fuera.includes(direccion)) fuera.push(direccion)
     await guardarPartida({ ...p.value, fueraPartida: fuera })
+    await avisarSistemaChatPartida(p.value.id, 'expulsion', direccion)
+    await notificarExpulsionPartida(p.value, direccion)
     apuntes.value = await cargarApuntes(p.value.id)
     await recargarJugadores()
     aviso.value = t('partida.expulsadoAviso', { nombre })

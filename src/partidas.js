@@ -162,12 +162,52 @@ export async function cargarPartidasDeJugador(direccion) {
   return docs
 }
 
+function nombresJuegos(p) {
+  return (p?.juegos || []).map((j) => `${Number(j?.id) || 0}:${String(j?.nombre || '')}`).join('|')
+}
+
+export function camposCambiadosPartida(antes, despues) {
+  if (!antes || !despues) return []
+  const campos = []
+  if (String(antes.titulo || '') !== String(despues.titulo || '')) campos.push('titulo')
+  if (String(antes.fecha || '') !== String(despues.fecha || '')) campos.push('fecha')
+  if (String(antes.hora || '') !== String(despues.hora || '')) campos.push('hora')
+  if (String(antes.lugar || '') !== String(despues.lugar || '')) campos.push('lugar')
+  if (Number(antes.maximo || 0) !== Number(despues.maximo || 0) || Number(antes.minimo || 0) !== Number(despues.minimo || 0)) campos.push('plazas')
+  if (nombresJuegos(antes) !== nombresJuegos(despues)) campos.push('juegos')
+  if (String(antes.notas || '') !== String(despues.notas || '')) campos.push('notas')
+  if (JSON.stringify(antes.categorias || []) !== JSON.stringify(despues.categorias || [])) campos.push('categorias')
+  if (String(antes.fondo || '') !== String(despues.fondo || '') || String(antes.fondoDibujo || '') !== String(despues.fondoDibujo || '')) campos.push('fondo')
+  return campos
+}
+
+export async function avisarSistemaChatPartida(partidaId, evento, sujeto = '', extra = {}) {
+  if (!partidaId) return
+  try {
+    const mod = await import('./chats.js')
+    await mod.enviarMensajeSistemaChat(partidaId, evento, sujeto, extra)
+  } catch (e) { /* sin mensaje de sistema */ }
+}
+
+export async function notificarExpulsionPartida(partida, objetivo) {
+  if (!partida || !partida.id || !objetivo) return
+  const autor = String(partida.autor || partida.anfitrion || '').toLowerCase()
+  try {
+    await notificarCambioParticipacion({
+      tipo: 'expulsion', destinos: [objetivo], actor: autor, partidaId: partida.id,
+      titulo: partida.titulo || t('Partida'), privada: Boolean(partida.privada), anfitrion: partida.anfitrion || autor,
+      fecha: partida.fecha || '', hora: partida.hora || '', lugar: partida.lugar || '',
+    })
+  } catch (e) { /* sin evento */ }
+}
+
 export async function guardarPartida(p, opciones = {}) {
   const doc = normalizar(p)
   if (!doc.id) throw new Error(t('La partida no tiene identificador.'))
   const direccion = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
   if (!direccion) throw new Error(t('No hay almacén de usuario conectado.'))
   doc.autor = direccion
+  const anterior = partidas.find((x) => x.id === doc.id) || null
   // 1. La partida, en la parte pública de mi almacén.
   await escribirJson('usuario', `${CARPETA}/${doc.id}.json`, doc)
   // 2. La referencia, en el indexador.
@@ -184,6 +224,14 @@ export async function guardarPartida(p, opciones = {}) {
   if (i >= 0) partidas.splice(i, 1, doc)
   else partidas.push(doc)
   if (opciones.nueva) notificarPartidaNueva(doc).catch(() => {})
+  try {
+    if (opciones.nueva) {
+      await avisarSistemaChatPartida(doc.id, 'creada', doc.autor)
+    } else if (anterior) {
+      const campos = camposCambiadosPartida(anterior, doc)
+      if (campos.length) await avisarSistemaChatPartida(doc.id, 'edicion', doc.autor, { campos })
+    }
+  } catch (e) { /* sin mensaje de sistema */ }
   try { window.dispatchEvent(new CustomEvent('playgamic:datos')) } catch (e) { /* sin ventana */ }
   return doc
 }
@@ -281,6 +329,7 @@ export async function apuntarse(partidaId, direccion, contexto = {}) {
     creado: new Date().toISOString(),
   })
   if (!yaEstaba) {
+    await avisarSistemaChatPartida(partidaId, 'entrada', d)
     const p = contexto.partida || {}
     const anfitrion = String(contexto.anfitrion || p.anfitrion || p.autor || '').toLowerCase()
     const autor = String(p.autor || anfitrion).toLowerCase()
@@ -303,6 +352,7 @@ export async function desapuntarse(partidaId, direccion, contexto = {}) {
   try { await borrar('servidor', `${APUNTES}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* nada */ }
   try { await borrar('servidor', `${APUNTES_VIEJO}/${partidaId}/${claveUsuario(d)}.json`) } catch (e) { /* ruta antigua */ }
   if (estaba) {
+    await avisarSistemaChatPartida(partidaId, 'salida', d)
     const p = contexto.partida || {}
     const anfitrion = String(contexto.anfitrion || p.anfitrion || p.autor || '').toLowerCase()
     const autor = String(p.autor || anfitrion).toLowerCase()

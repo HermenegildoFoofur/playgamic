@@ -6,6 +6,7 @@ import {
 } from './claves.js'
 import { FONDO_PERFIL_DEFECTO, esFondoPerfilValido, FONDO_IMAGEN_DEFECTO, esFondoImagenValido } from './avatares.js'
 import { t } from './i18n.js'
+import { notificarEventoGrupo } from './eventos.js'
 
 // Grupos de personas: la ficha del grupo y sus mensajes viven en la parte
 // pública del almacén del indexador. La clave del grupo es aleatoria y se
@@ -48,6 +49,71 @@ function normalizarGrupo(doc) {
   return out
 }
 
+// Mensaje de sistema cifrado con la clave indicada (o la actual del grupo).
+export async function enviarSistemaGrupo(id, evento, datos = {}, doc = null, clave = null) {
+  const iden = await asegurarIdentidad()
+  const autor = String(iden.direccion || '').toLowerCase()
+  const d = doc || await leerGrupo(id)
+  if (!d) return null
+  const claveUsar = clave || await claveDeGrupo(d)
+  const enviado = new Date().toISOString()
+  const contenido = {
+    v: 1,
+    grupo: id,
+    autor,
+    texto: '',
+    enviado,
+    tipo: 'sistema',
+    sistema: { evento: String(evento || ''), ...datos },
+  }
+  const bloque = await cifrarBloque(claveUsar, new TextEncoder().encode(JSON.stringify(contenido)), aadGrupo(id))
+  const firma = await firmar(`${id}|${autor}|${enviado}|${bloque.iv}|${bloque.datos}`)
+  const archivo = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.json`
+  await escribirJson('servidor', `${RAIZ}/${id}/mensajes/${archivo}`, {
+    v: 1,
+    tipo: 'mensaje-grupo',
+    grupo: id,
+    autor,
+    enviado,
+    iv: bloque.iv,
+    datos: bloque.datos,
+    firma,
+  })
+  return { ...contenido, id: archivo }
+}
+
+export function textoSistemaGrupo(s, resolver = null) {
+  if (!s) return ''
+  const nombreDe = (d) => {
+    if (!d) return '?'
+    if (resolver) { try { return resolver(d) || String(d).split('@')[0] } catch (e) { /* nada */ } }
+    return String(d).split('@')[0]
+  }
+  const ev = String(s.evento || '')
+  if (ev === 'creado') return t('{nombre} ha creado el grupo.', { nombre: nombreDe(s.actor || s.sujeto) })
+  if (ev === 'invitacion') return t('{actor} ha invitado a {sujeto} al grupo.', { actor: nombreDe(s.actor), sujeto: nombreDe(s.sujeto) })
+  if (ev === 'entrada') return t('{nombre} se ha unido al grupo.', { nombre: nombreDe(s.sujeto || s.actor) })
+  if (ev === 'salida') return t('{nombre} ha salido del grupo.', { nombre: nombreDe(s.sujeto || s.actor) })
+  if (ev === 'expulsion') return t('{actor} ha expulsado a {sujeto} del grupo.', { actor: nombreDe(s.actor), sujeto: nombreDe(s.sujeto) })
+  if (ev === 'propietario') return t('{actor} ha hecho propietario del grupo a {sujeto}.', { actor: nombreDe(s.actor), sujeto: nombreDe(s.sujeto) })
+  if (ev === 'rechazo') return t('{nombre} ha rechazado la invitación al grupo.', { nombre: nombreDe(s.sujeto || s.actor) })
+  if (ev === 'edicion') {
+    const campos = Array.isArray(s.campos) ? s.campos : []
+    const actor = nombreDe(s.actor)
+    if (!campos.length) return t('{actor} ha modificado el grupo.', { actor })
+    const partes = []
+    for (const c of campos) {
+      if (c.campo === 'nombre') partes.push(t('el nombre a «{valor}»', { valor: String(c.despues || '') }))
+      else if (c.campo === 'descripcion') partes.push(t('la descripción'))
+      else if (c.campo === 'icono') partes.push(t('el icono'))
+      else if (c.campo === 'fondo') partes.push(t('el fondo'))
+      else partes.push(t('otros detalles'))
+    }
+    return t('{actor} ha cambiado {partes} del grupo.', { actor, partes: partes.join(', ') })
+  }
+  return ''
+}
+
 export async function crearGrupo(nombre, invitados = [], datos = {}) {
   const id = idNuevo()
   const clave = crypto.getRandomValues(new Uint8Array(32))
@@ -68,6 +134,7 @@ export async function crearGrupo(nombre, invitados = [], datos = {}) {
   }
   await escribirJson('servidor', `${RAIZ}/${id}.json`, doc)
   let actual = normalizarGrupo(doc)
+  try { await enviarSistemaGrupo(id, 'creado', {}, normalizarGrupo(doc), clave) } catch (e) { /* sin mensaje de sistema */ }
   for (const d of invitados) {
     try { actual = await invitarAGrupo(actual, d) } catch (e) { /* se ignora quien no se pueda invitar */ }
   }
@@ -154,7 +221,7 @@ async function rotarClave(doc, miembrosNuevos) {
   const pendientes = (doc.invitaciones || []).map((i) => String(i.para || '').toLowerCase()).filter(Boolean)
   const destinatarios = [...new Set([...miembrosNuevos, ...pendientes])]
   const llaves = await envolverClavePara(destinatarios, claveNueva)
-  return { llaves, llavesAnteriores: anteriores }
+  return { llaves, llavesAnteriores: anteriores, claveNueva }
 }
 
 // Invita a una persona (cualquiera con cuenta remoteStorage) al grupo. Cualquier
@@ -176,6 +243,7 @@ export async function invitarAGrupo(doc, direccion) {
     invitaciones: [...actual.invitaciones, { para: d, de: mi, fecha: new Date().toISOString() }],
   }
   await escribirJson('servidor', `${RAIZ}/${actual.id}.json`, nuevo)
+  try { await enviarSistemaGrupo(actual.id, 'invitacion', { sujeto: d, actor: mi }, nuevo, clave) } catch (e) { /* sin mensaje de sistema */ }
   return nuevo
 }
 
@@ -191,6 +259,10 @@ export async function aceptarInvitacionGrupo(id) {
     invitaciones: doc.invitaciones.filter((i) => i.para !== mi),
   }
   await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  try {
+    const clave = await claveDeGrupo(nuevo)
+    await enviarSistemaGrupo(doc.id, 'entrada', { sujeto: mi, actor: mi }, nuevo, clave)
+  } catch (e) { /* sin mensaje de sistema */ }
   return nuevo
 }
 
@@ -198,6 +270,10 @@ export async function rechazarInvitacionGrupo(id) {
   const mi = miDireccion()
   const doc = await leerGrupo(id)
   if (!doc) throw new Error(t('Este grupo no existe.'))
+  try {
+    const clave = await claveDeGrupo(doc)
+    await enviarSistemaGrupo(doc.id, 'rechazo', { sujeto: mi, actor: mi }, doc, clave)
+  } catch (e) { /* sin mensaje de sistema */ }
   const nuevo = {
     ...doc,
     invitaciones: doc.invitaciones.filter((i) => i.para !== mi),
@@ -229,7 +305,7 @@ export async function salirDelGrupo(id, nuevoCreador = '') {
   const miembrosNuevos = restantes
   const invitacionesNuevas = (doc.invitaciones || []).filter((i) => i.para !== mi)
   const conNuevo = { ...doc, creador, miembros: miembrosNuevos, invitaciones: invitacionesNuevas }
-  const { llaves, llavesAnteriores } = await rotarClave(conNuevo, miembrosNuevos)
+  const { llaves, llavesAnteriores, claveNueva } = await rotarClave(conNuevo, miembrosNuevos)
   const salida = {
     ...conNuevo,
     llaves,
@@ -237,6 +313,7 @@ export async function salirDelGrupo(id, nuevoCreador = '') {
     actualizado: new Date().toISOString(),
   }
   await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, salida)
+  try { await enviarSistemaGrupo(doc.id, 'salida', { sujeto: mi, actor: mi }, salida, claveNueva) } catch (e) { /* sin mensaje de sistema */ }
   return salida
 }
 
@@ -252,7 +329,7 @@ export async function expulsarDeGrupo(id, direccion) {
   const miembrosNuevos = doc.miembros.filter((x) => x !== d)
   const invitacionesNuevas = (doc.invitaciones || []).filter((i) => i.para !== d)
   const conCambios = { ...doc, miembros: miembrosNuevos, invitaciones: invitacionesNuevas }
-  const { llaves, llavesAnteriores } = await rotarClave(conCambios, miembrosNuevos)
+  const { llaves, llavesAnteriores, claveNueva } = await rotarClave(conCambios, miembrosNuevos)
   const nuevo = {
     ...conCambios,
     llaves,
@@ -260,6 +337,10 @@ export async function expulsarDeGrupo(id, direccion) {
     actualizado: new Date().toISOString(),
   }
   await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  try { await enviarSistemaGrupo(doc.id, 'expulsion', { sujeto: d, actor: mi }, nuevo, claveNueva) } catch (e) { /* sin mensaje de sistema */ }
+  try {
+    await notificarEventoGrupo([d], { tipo: 'grupo-expulsion', actor: mi, grupoId: doc.id, titulo: doc.nombre || t('Grupo') })
+  } catch (e) { /* sin evento */ }
   return nuevo
 }
 
@@ -272,6 +353,14 @@ export async function asignarCreadorGrupo(id, direccion) {
   if (!d || !doc.miembros.includes(d) || d === mi) throw new Error(t('Elige a otro miembro del grupo.'))
   const nuevo = { ...doc, creador: d, actualizado: new Date().toISOString() }
   await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  try {
+    const clave = await claveDeGrupo(nuevo)
+    await enviarSistemaGrupo(doc.id, 'propietario', { sujeto: d, actor: mi }, nuevo, clave)
+  } catch (e) { /* sin mensaje de sistema */ }
+  try {
+    const destinos = (nuevo.miembros || []).filter((x) => x !== mi)
+    await notificarEventoGrupo(destinos, { tipo: 'grupo-propietario', actor: mi, grupoId: doc.id, titulo: doc.nombre || t('Grupo'), sujeto: d })
+  } catch (e) { /* sin evento */ }
   return nuevo
 }
 
@@ -280,6 +369,10 @@ export async function borrarGrupo(id) {
   const doc = await leerGrupo(id)
   if (!doc) throw new Error(t('Este grupo no existe.'))
   if (doc.creador !== mi) throw new Error(t('Solo el creador puede borrar el grupo.'))
+  try {
+    const destinos = (doc.miembros || []).filter((x) => x !== mi)
+    await notificarEventoGrupo(destinos, { tipo: 'grupo-eliminado', actor: mi, grupoId: doc.id, titulo: doc.nombre || t('Grupo') })
+  } catch (e) { /* sin evento */ }
   try {
     const items = await listarPublico(almacenIndice(), `${RAIZ}/${doc.id}/mensajes`)
     for (const nombre of Object.keys(items || {})) {
@@ -304,7 +397,18 @@ export async function actualizarGrupo(id, campos = {}) {
     icono: campos.icono !== undefined ? String(campos.icono || '').slice(0, 8) : doc.icono,
     actualizado: new Date().toISOString(),
   }
+  const cambios = []
+  if (nuevo.nombre !== doc.nombre) cambios.push({ campo: 'nombre', antes: doc.nombre, despues: nuevo.nombre })
+  if (nuevo.descripcion !== doc.descripcion) cambios.push({ campo: 'descripcion', antes: doc.descripcion, despues: nuevo.descripcion })
+  if (nuevo.icono !== doc.icono) cambios.push({ campo: 'icono', antes: doc.icono, despues: nuevo.icono })
+  if (nuevo.fondo !== doc.fondo || nuevo.fondoImagen !== doc.fondoImagen) cambios.push({ campo: 'fondo' })
   await escribirJson('servidor', `${RAIZ}/${doc.id}.json`, nuevo)
+  if (cambios.length) {
+    try {
+      const clave = await claveDeGrupo(nuevo)
+      await enviarSistemaGrupo(doc.id, 'edicion', { actor: mi, campos: cambios }, nuevo, clave)
+    } catch (e) { /* sin mensaje de sistema */ }
+  }
   return nuevo
 }
 
@@ -360,7 +464,6 @@ export async function cargarMensajesGrupo(id, doc) {
       const m = await leerPublicoJson(almacenIndice(), `${RAIZ}/${id}/mensajes/${nombre}`)
       if (!m || !m.iv || !m.datos) continue
       const autor = String(m.autor || '').toLowerCase()
-      if (!miembros.has(autor)) continue
       const ok = await verificar(autor, `${id}|${autor}|${m.enviado}|${m.iv}|${m.datos}`, m.firma)
       if (!ok) continue
       let contenido = null
@@ -372,14 +475,18 @@ export async function cargarMensajesGrupo(id, doc) {
         } catch (e) { /* probar con la siguiente clave */ }
       }
       if (!contenido) continue
+      const tipo = String(contenido.tipo || '')
+      const esSistema = tipo === 'sistema' || (contenido.sistema && typeof contenido.sistema === 'object')
+      if (!miembros.has(autor) && !esSistema) continue
       out.push({
         id: nombre,
         autor: String(contenido.autor || autor).toLowerCase(),
         texto: String(contenido.texto || ''),
         enviado: String(contenido.enviado || m.enviado || ''),
         mio: autor === mi,
-        ...(contenido.tipo ? { tipo: String(contenido.tipo) } : {}),
+        ...(contenido.tipo ? { tipo } : {}),
         ...(contenido.invitacion && typeof contenido.invitacion === 'object' ? { invitacion: contenido.invitacion } : {}),
+        ...(contenido.sistema && typeof contenido.sistema === 'object' ? { sistema: contenido.sistema } : {}),
       })
     } catch (e) { /* mensaje ilegible */ }
   }

@@ -8,7 +8,7 @@ import { cargarJugador, jugadorDe, rutaPerfil } from '../jugadores.js'
 import {
   leerGrupo, invitarAGrupo, aceptarInvitacionGrupo, rechazarInvitacionGrupo,
   actualizarGrupo, salirDelGrupo, enviarMensajeGrupo, cargarMensajesGrupo,
-  expulsarDeGrupo, asignarCreadorGrupo, borrarGrupo,
+  expulsarDeGrupo, asignarCreadorGrupo, borrarGrupo, textoSistemaGrupo,
 } from '../grupos.js'
 import {
   FONDOS_PERFIL, FONDOS_IMAGEN_PERFIL, FONDO_PERFIL_DEFECTO, FONDO_IMAGEN_DEFECTO,
@@ -54,6 +54,10 @@ function nombreDe(d) {
   return jugadorDe(d)?.nombre || String(d || '').split('@')[0]
 }
 
+function textoSistema(sistema) {
+  return textoSistemaGrupo(sistema, (d) => nombreDe(d))
+}
+
 function hora(iso) {
   try {
     return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -86,6 +90,14 @@ async function cargar() {
     if (soyMiembro) {
       mensajes.value = await cargarMensajesGrupo(id.value, doc)
       if (document.visibilityState === 'visible') marcarGrupoLeido(id.value, mensajes.value)
+      const dirsSistema = new Set()
+      for (const m of mensajes.value) {
+        if (!m.sistema) continue
+        for (const k of ['actor', 'sujeto', 'nuevo']) if (m.sistema[k]) dirsSistema.add(String(m.sistema[k]).toLowerCase())
+      }
+      if (dirsSistema.size) {
+        await Promise.all([...dirsSistema].map((d) => cargarJugador(d).catch(() => {})))
+      }
       await siguienteCuadro()
     } else {
       mensajes.value = []
@@ -229,29 +241,7 @@ async function abandonar() {
   if (!grupo.value) return
   error.value = ''
   if (esCreador.value) {
-    if (otrosMiembros.value.length) {
-      if (!window.confirm(t('Eres el propietario. Para abandonar sin borrar el grupo, asigna antes otro propietario con la estrella. ¿Quieres borrar el grupo y su chat?'))) return
-      saliendo.value = true
-      try {
-        await borrarGrupo(id.value)
-        router.push('/comunidad')
-      } catch (e) {
-        error.value = e.message || t('No se ha podido borrar el grupo.')
-      } finally {
-        saliendo.value = false
-      }
-      return
-    }
-    if (!window.confirm(t('¿Borrar el grupo? No queda nadie más en él.'))) return
-    saliendo.value = true
-    try {
-      await borrarGrupo(id.value)
-      router.push('/comunidad')
-    } catch (e) {
-      error.value = e.message || t('No se ha podido borrar el grupo.')
-    } finally {
-      saliendo.value = false
-    }
+    error.value = t('El propietario no puede abandonar el grupo sin asignar antes otro propietario con la estrella.')
     return
   }
   if (!window.confirm(t('¿Seguro que quieres abandonar el grupo? Se cambiará la clave para que no leas los mensajes nuevos.'))) return
@@ -460,10 +450,10 @@ onBeforeUnmount(() => {
                   <button
                     v-if="d === mi"
                     type="button"
-                    class="boton-pastilla text-peligro"
-                    :disabled="saliendo"
-                    :aria-label="$t('Abandonar grupo')"
-                    :title="$t('Abandonar grupo')"
+                    class="boton-pastilla text-peligro disabled:opacity-40"
+                    :disabled="saliendo || esCreador"
+                    :aria-label="esCreador ? $t('El propietario no puede abandonar el grupo sin asignar antes otro propietario') : $t('Abandonar grupo')"
+                    :title="esCreador ? $t('El propietario no puede abandonar el grupo sin asignar antes otro propietario') : $t('Abandonar grupo')"
                     @click="abandonar"
                   ><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
                   <button
@@ -548,41 +538,47 @@ onBeforeUnmount(() => {
             <div ref="lista" class="chat-mensajes" @scroll="alDesplazar">
               <p v-if="!mensajes.length" class="text-sm text-tenue">{{ $t('Todavía no hay mensajes. Escribe el primero.') }}</p>
               <ul v-else class="pila">
-                <li
-                  v-for="(m, i) in mensajes"
-                  :key="m.id || i"
-                  class="flex items-end gap-2"
-                  :class="m.mio ? 'justify-end' : 'justify-start'"
-                >
-                  <AvatarUsuario
-                    v-if="!m.mio"
-                    :direccion="m.autor"
-                    tamano="size-7"
-                    letra="text-[0.65rem]"
-                  />
-                  <div
-                    class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
-                    :class="m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
+                <template v-for="(m, i) in mensajes" :key="m.id || i">
+                  <li v-if="m.tipo === 'sistema' && m.sistema" class="flex justify-center">
+                    <p class="rounded-full bg-superficie-2 px-3 py-1 text-center text-xs text-tenue break-words">
+                      {{ textoSistema(m.sistema) }}
+                    </p>
+                  </li>
+                  <li
+                    v-else
+                    class="flex items-end gap-2"
+                    :class="m.mio ? 'justify-end' : 'justify-start'"
                   >
-                    <p v-if="!m.mio" class="mb-0.5 text-xs font-semibold opacity-80">{{ nombreDe(m.autor) }}</p>
-                    <p class="whitespace-pre-wrap break-words"><TextoEnlaces :texto="m.texto" /></p>
+                    <AvatarUsuario
+                      v-if="!m.mio"
+                      :direccion="m.autor"
+                      tamano="size-7"
+                      letra="text-[0.65rem]"
+                    />
                     <div
-                      v-if="m.tipo === 'invitacion-partida' && m.invitacion"
-                      class="mt-2 rounded-lg border border-borde bg-superficie p-2 text-xs text-texto"
+                      class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
+                      :class="m.mio ? 'bg-acento text-sobre-acento' : 'bg-superficie-2 text-texto'"
                     >
-                      <p class="font-semibold">🎲 {{ $t('Invitación a partida') }}</p>
-                      <p class="mt-0.5 break-words font-medium">{{ m.invitacion.titulo }}</p>
-                      <p v-if="m.invitacion.cuando" class="mt-0.5 text-tenue">{{ m.invitacion.cuando }}</p>
-                      <p v-if="m.invitacion.lugar" class="break-words text-tenue">{{ m.invitacion.lugar }}</p>
-                      <RouterLink
-                        v-if="m.invitacion.ruta"
-                        :to="m.invitacion.ruta"
-                        class="boton-principal mt-2 inline-flex px-2.5 py-1 text-xs"
-                      >{{ $t('Ver la partida') }}</RouterLink>
+                      <p v-if="!m.mio" class="mb-0.5 text-xs font-semibold opacity-80">{{ nombreDe(m.autor) }}</p>
+                      <p class="whitespace-pre-wrap break-words"><TextoEnlaces :texto="m.texto" /></p>
+                      <div
+                        v-if="m.tipo === 'invitacion-partida' && m.invitacion"
+                        class="mt-2 rounded-lg border border-borde bg-superficie p-2 text-xs text-texto"
+                      >
+                        <p class="font-semibold">🎲 {{ $t('Invitación a partida') }}</p>
+                        <p class="mt-0.5 break-words font-medium">{{ m.invitacion.titulo }}</p>
+                        <p v-if="m.invitacion.cuando" class="mt-0.5 text-tenue">{{ m.invitacion.cuando }}</p>
+                        <p v-if="m.invitacion.lugar" class="break-words text-tenue">{{ m.invitacion.lugar }}</p>
+                        <RouterLink
+                          v-if="m.invitacion.ruta"
+                          :to="m.invitacion.ruta"
+                          class="boton-principal mt-2 inline-flex px-2.5 py-1 text-xs"
+                        >{{ $t('Ver la partida') }}</RouterLink>
+                      </div>
+                      <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
                     </div>
-                    <p class="mt-1 text-[0.65rem] opacity-70">{{ hora(m.enviado) }}</p>
-                  </div>
-                </li>
+                  </li>
+                </template>
               </ul>
             </div>
             <div class="chat-pie">
@@ -685,6 +681,15 @@ onBeforeUnmount(() => {
             </ul>
           </div>
         </article>
+
+        <div v-if="esCreador" class="mt-4 flex justify-center">
+          <button
+            type="button"
+            class="boton-peligro px-4 py-2 text-sm"
+            :disabled="borrando"
+            @click="borrar"
+          ><i class="fa-solid fa-trash-can" aria-hidden="true"></i> {{ borrando ? $t('Borrando…') : $t('Eliminar grupo') }}</button>
+        </div>
       </template>
     </template>
   </section>

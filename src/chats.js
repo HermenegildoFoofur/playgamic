@@ -91,14 +91,18 @@ export async function enviarMensajeChat(partidaId, texto, epoca, claveBytes) {
 
 // Mensaje de sistema cifrado con la clave base (época 0), visible para quien
 // tiene acceso al chat aunque haya rotado claves.
-export async function enviarMensajeSistemaChat(partidaId, evento, sujeto = '') {
+export async function enviarMensajeSistemaChat(partidaId, evento, sujeto = '', extra = {}) {
   const id = await asegurarIdentidad()
   const autor = id.direccion
   const epoca = 0
   const clave = await claveBase(partidaId)
   const contenido = {
     v: 1, sala: partidaId, epoca, autor, texto: '', enviado: new Date().toISOString(),
-    sistema: { evento: String(evento || ''), sujeto: String(sujeto || '').toLowerCase() },
+    sistema: {
+      evento: String(evento || ''),
+      sujeto: String(sujeto || '').toLowerCase(),
+      ...(extra && typeof extra === 'object' ? extra : {}),
+    },
   }
   const bloque = await cifrarBloque(clave, new TextEncoder().encode(JSON.stringify(contenido)), aadMensaje(partidaId, epoca, autor))
   const firma = await firmar(`${partidaId}|${epoca}|${autor}|${contenido.enviado}|${bloque.iv}|${bloque.datos}`)
@@ -132,7 +136,7 @@ export async function cargarMensajesChat(partidaId, claves) {
         salida.push({
           id: nombre, epoca: ep, autor, texto: String(m.texto || ''), enviado: String(m.enviado || env.enviado || ''),
           sistema: m.sistema && typeof m.sistema === 'object'
-            ? { evento: String(m.sistema.evento || ''), sujeto: String(m.sistema.sujeto || '').toLowerCase() }
+            ? { ...m.sistema, evento: String(m.sistema.evento || ''), sujeto: String(m.sistema.sujeto || '').toLowerCase() }
             : null,
         })
       } catch (e) { /* no es de esta época o está manipulado */ }

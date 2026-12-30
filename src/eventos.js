@@ -34,6 +34,8 @@ async function enviarEvento(destino, datos) {
     fecha: String(datos.fecha || ''),
     hora: String(datos.hora || ''),
     lugar: String(datos.lugar || ''),
+    grupoId: String(datos.grupoId || ''),
+    sujeto: normalizar(datos.sujeto),
     creada: new Date().toISOString(),
   }
   const env = await cifrarParaConFirma(d, new TextEncoder().encode(JSON.stringify(evento)))
@@ -94,5 +96,17 @@ export async function notificarPartidaNueva(doc) {
         privada: false, anfitrion: autor, fecha: doc.fecha, hora: doc.hora, lugar: doc.lugar,
       })
     } catch (e) { /* sin clave pública o sin red */ }
+  }))
+}
+
+
+export async function notificarEventoGrupo(destinos, { tipo, actor, grupoId, titulo, sujeto = '' }) {
+  const a = normalizar(actor)
+  if (!a || !grupoId) return
+  const lista = [...new Set((destinos || []).map(normalizar).filter((d) => d && d !== a))]
+  await Promise.all(lista.map(async (d) => {
+    try {
+      await enviarEvento(d, { tipo, actor: a, grupoId, titulo, sujeto })
+    } catch (e) { /* destinatario sin clave pública o sin red */ }
   }))
 }

@@ -383,6 +383,23 @@ function textoSistema(s) {
   if (s.evento === 'expulsion') return t('chat.sistemaExpulsion', { nombre })
   if (s.evento === 'readmitido') return t('chat.sistemaReadmitido', { nombre })
   if (s.evento === 'entrada') return t('chat.sistemaEntrada', { nombre })
+  if (s.evento === 'salida') return t('chat.sistemaSalida', { nombre })
+  if (s.evento === 'creada') return t('chat.sistemaCreada', { nombre })
+  if (s.evento === 'edicion') {
+    const etiquetas = {
+      titulo: t('chat.campoTitulo'),
+      fecha: t('chat.campoFecha'),
+      hora: t('chat.campoHora'),
+      lugar: t('chat.campoLugar'),
+      plazas: t('chat.campoPlazas'),
+      juegos: t('chat.campoJuegos'),
+      notas: t('chat.campoNotas'),
+      categorias: t('chat.campoCategorias'),
+      fondo: t('chat.campoFondo'),
+    }
+    const campos = (Array.isArray(s.campos) ? s.campos : []).map((c) => etiquetas[c] || String(c)).join(', ')
+    return campos ? t('chat.sistemaEdicion', { nombre, campos }) : t('chat.sistemaEditada', { nombre })
+  }
   return ''
 }
 

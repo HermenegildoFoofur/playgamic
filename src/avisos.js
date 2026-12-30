@@ -9,7 +9,7 @@ import {
   recogerBienvenidaChat, leerChatsMios, registrarChatMio,
 } from './chats.js'
 import { descifrarSobre } from './claves.js'
-import { listarTodosGrupos, cargarMensajesGrupo } from './grupos.js'
+import { listarTodosGrupos, cargarMensajesGrupo, textoSistemaGrupo } from './grupos.js'
 import { t } from './i18n.js'
 
 export const avisos = reactive({
@@ -660,9 +660,25 @@ async function revisarEventos(mi) {
       const actor = String(ev.actor || documento.de || '').toLowerCase()
       if (actor) { try { await cargarJugador(actor) } catch (e) { /* nada */ } }
       const nombreActor = jugadorDe(actor)?.nombre || actor.split('@')[0] || '?'
-      const titulo = ev.tipo === 'seguidor' ? t('Nuevo seguidor') : String(ev.titulo || t('Partida'))
+      const esEventoGrupo = ['grupo-eliminado', 'grupo-expulsion', 'grupo-propietario'].includes(ev.tipo)
+      const titulo = ev.tipo === 'seguidor'
+        ? t('Nuevo seguidor')
+        : (esEventoGrupo ? String(ev.titulo || t('Grupo')) : String(ev.titulo || t('Partida')))
       let texto = ''
-      if (ev.tipo === 'apunte') texto = t('evento.apunte', { nombre: nombreActor, titulo })
+      let sujetoNombre = ''
+      if (ev.sujeto) {
+        try { await cargarJugador(ev.sujeto) } catch (e) { /* nada */ }
+        sujetoNombre = jugadorDe(ev.sujeto)?.nombre || String(ev.sujeto).split('@')[0]
+      }
+      if (ev.tipo === 'grupo-eliminado') texto = t('evento.grupoEliminado', { nombre: nombreActor, titulo })
+      else if (ev.tipo === 'grupo-expulsion') texto = t('evento.grupoExpulsion', { nombre: nombreActor, titulo })
+      else if (ev.tipo === 'grupo-propietario') {
+        texto = String(ev.sujeto || '').toLowerCase() === mi
+          ? t('evento.grupoPropietarioYo', { nombre: nombreActor, titulo })
+          : t('evento.grupoPropietario', { nombre: nombreActor, sujeto: sujetoNombre, titulo })
+      }
+      else if (ev.tipo === 'expulsion') texto = t('evento.expulsion', { nombre: nombreActor, titulo })
+      else if (ev.tipo === 'apunte') texto = t('evento.apunte', { nombre: nombreActor, titulo })
       else if (ev.tipo === 'desapunte') texto = t('evento.desapunte', { nombre: nombreActor, titulo })
       else if (ev.tipo === 'partida-nueva') texto = t('evento.partidaNueva', { nombre: nombreActor, titulo })
       else if (ev.tipo === 'seguidor') texto = t('evento.seguidor', { nombre: nombreActor })
@@ -670,7 +686,9 @@ async function revisarEventos(mi) {
       const id = String(documento.id || nombre.replace(/\.json$/, ''))
       const clave = `evento:${id}`
       let ruta = ev.tipo === 'seguidor' ? rutaPerfil(actor) : `/partida/${ev.partidaId}`
-      if (ev.tipo !== 'seguidor' && ev.privada) {
+      if (esEventoGrupo) {
+        ruta = (ev.tipo === 'grupo-propietario' && ev.grupoId) ? `/grupo/${encodeURIComponent(ev.grupoId)}` : '/comunidad'
+      } else if (ev.tipo !== 'seguidor' && ev.privada) {
         const anfitrion = String(ev.anfitrion || '').toLowerCase()
         const [u, ...resto] = anfitrion.split('@')
         const h = resto.join('@')
@@ -963,13 +981,17 @@ export async function revisarAvisos() {
         try { await cargarJugador(autor) } catch (e) { /* nada */ }
         const nombre = jugadorDe(autor)?.nombre || autor.split('@')[0]
         const esInvitacion = ultimo.tipo === 'invitacion-partida' && ultimo.invitacion
+        const esSistema = ultimo.tipo === 'sistema' && ultimo.sistema
+        const textoUltimo = esSistema
+          ? textoSistemaGrupo(ultimo.sistema, (d) => jugadorDe(d)?.nombre || String(d).split('@')[0])
+          : String(ultimo.texto || '')
         const entrada = {
           tipo: 'grupo',
           clave: `grupo:${gid}`,
           otro: gid,
           titulo,
           nombre,
-          texto: String(ultimo.texto || ''),
+          texto: textoUltimo,
           enviado: String(ultimo.enviado || ''),
           noLeidos: noLeidos.length,
           ruta: `/grupo/${gid}`,
@@ -984,7 +1006,7 @@ export async function revisarAvisos() {
               : t('avisosMensajeEnGrupo', { nombre, titulo }),
             esInvitacion
               ? String(ultimo.invitacion.titulo || entrada.texto)
-              : `${nombre}: ${entrada.texto}`,
+              : (esSistema ? textoUltimo : `${nombre}: ${entrada.texto}`),
             entrada.ruta,
             'grupo'
           )

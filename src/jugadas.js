@@ -124,6 +124,39 @@ function avisarCambioJugadas() {
   try { window.dispatchEvent(new CustomEvent('playgamic:datos')) } catch (e) { /* sin ventana */ }
 }
 
+function usuariosDeJugada(j) {
+  return [...new Set((j?.jugadores || [])
+    .filter((x) => x && x.tipo === 'usuario' && x.direccion)
+    .map((x) => String(x.direccion).toLowerCase())
+    .filter(Boolean))]
+}
+
+function camposCambiadosJugada(antes, despues) {
+  if (!antes || !despues) return []
+  const campos = []
+  if (String(antes.titulo || '') !== String(despues.titulo || '')) campos.push('titulo')
+  if (String(antes.fecha || '') !== String(despues.fecha || '')) campos.push('fecha')
+  if (String(antes.lugar || '') !== String(despues.lugar || '')) campos.push('lugar')
+  const juegosA = (antes.juegos || []).map((g) => `${g.id}:${g.nombre}`).join('|')
+  const juegosB = (despues.juegos || []).map((g) => `${g.id}:${g.nombre}`).join('|')
+  if (juegosA !== juegosB) campos.push('juegos')
+  const jugaA = (antes.jugadores || []).map(claveJugador).join('|')
+  const jugaB = (despues.jugadores || []).map(claveJugador).join('|')
+  if (jugaA !== jugaB) campos.push('jugadores')
+  if (String(antes.notas || '') !== String(despues.notas || '')) campos.push('notas')
+  if (JSON.stringify(antes.rondas || []) !== JSON.stringify(despues.rondas || [])) campos.push('rondas')
+  if (String(antes.fondo || '') !== String(despues.fondo || '') || String(antes.fondoDibujo || '') !== String(despues.fondoDibujo || '')) campos.push('fondo')
+  return campos
+}
+
+async function avisarSesionChat(jugadaId, evento, sujeto = '', extra = {}) {
+  if (!jugadaId) return
+  try {
+    const mod = await import('./chats.js')
+    await mod.enviarMensajeSistemaChat(`sesion-${jugadaId}`, evento, sujeto, extra)
+  } catch (e) { /* sin mensaje de sistema */ }
+}
+
 export async function guardarJugada(doc) {
   const mi = String(rs.almacenes.usuario?.direccion || '').trim().toLowerCase()
   if (!mi) throw new Error(t('Conecta tu almacén de usuario.'))
@@ -138,7 +171,21 @@ export async function guardarJugada(doc) {
   if (!jugada.lugar.trim()) throw new Error(t('Escribe dónde jugaste.'))
   if (!jugada.juegos.length) throw new Error(t('Añade al menos un juego.'))
   if (!jugada.jugadores.length) throw new Error(t('Añade al menos una persona que jugara.'))
+  let anterior = null
+  try { anterior = await leerJugadaDe(mi, jugada.id) } catch (e) { anterior = null }
   await escribirJson('usuario', `${CARPETA_JUGADAS}/${jugada.id}.json`, jugada)
+  try {
+    if (!anterior) {
+      await avisarSesionChat(jugada.id, 'sesion-creada', mi)
+    } else {
+      const campos = camposCambiadosJugada(anterior, jugada)
+      if (campos.length) await avisarSesionChat(jugada.id, 'sesion-editada', mi, { campos })
+      const antes = new Set(usuariosDeJugada(anterior))
+      const ahora = new Set(usuariosDeJugada(jugada))
+      for (const d of ahora) if (!antes.has(d)) await avisarSesionChat(jugada.id, 'sesion-entrada', d)
+      for (const d of antes) if (!ahora.has(d)) await avisarSesionChat(jugada.id, 'sesion-salida', d)
+    }
+  } catch (e) { /* sin mensajes de sistema */ }
   avisarCambioJugadas()
   return jugada
 }

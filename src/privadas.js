@@ -4,7 +4,7 @@ import { leerPublicoJson, listarPublico } from './publico.js'
 import {
   asegurarIdentidad, cifrarJson, descifrarJson, cifrarParaConFirma, descifrarSobre, b64url, deB64url, huella,
 } from './claves.js'
-import { normalizar, claveUsuario, cargarApuntes, apuntarse } from './partidas.js'
+import { normalizar, claveUsuario, cargarApuntes, apuntarse, camposCambiadosPartida, avisarSistemaChatPartida, notificarExpulsionPartida } from './partidas.js'
 import { anunciarInvitacion, quitarAvisoInvitacion } from './avisos.js'
 import { t } from './i18n.js'
 
@@ -130,6 +130,7 @@ export async function crearPrivada(p) {
   claves.set(doc.id, { claveB64: b64url(clave), anfitrion: direccion, version: 1, rol: 'anfitrion' })
   const item = { ...doc, privada: true, anfitrion: direccion }
   privadas.push(item)
+  await avisarSistemaChatPartida(doc.id, 'creada', direccion)
   return item
 }
 
@@ -543,6 +544,8 @@ export async function expulsarDePrivada(partidaId, direccion) {
   const i = privadas.findIndex((x) => x.id === partidaId)
   if (i >= 0) privadas.splice(i, 1, item)
   else privadas.push(item)
+  await avisarSistemaChatPartida(partidaId, 'expulsion', objetivo)
+  await notificarExpulsionPartida(item, objetivo)
   return item
 }
 
@@ -589,6 +592,8 @@ export async function actualizarPrivada(partidaId, cambios) {
   const i = privadas.findIndex((x) => x.id === partidaId)
   if (i >= 0) privadas.splice(i, 1, item)
   else privadas.push(item)
+  const camposEditados = camposCambiadosPartida(normalizar(doc), normalizar(base))
+  if (camposEditados.length) await avisarSistemaChatPartida(partidaId, 'edicion', mi, { campos: camposEditados })
   return item
 }
 

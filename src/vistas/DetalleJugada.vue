@@ -9,6 +9,7 @@ import { formatearFecha } from '../estado.js'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 import AvatarUsuario from '../componentes/AvatarUsuario.vue'
 import AccionesJuego from '../componentes/AccionesJuego.vue'
+import ChatSesion from '../componentes/ChatSesion.vue'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -168,6 +169,7 @@ watch(() => [ruta.params.host, ruta.params.usuario, ruta.params.id], cargar)
           <i class="fa-solid fa-trash" aria-hidden="true"></i> {{ $t('Eliminar') }}
         </button>
       </div>
+      <ChatSesion v-if="jugada" :jugada="jugada" />
       <p v-if="error" class="text-sm text-peligro">{{ error }}</p>
     </template>
   </section>
