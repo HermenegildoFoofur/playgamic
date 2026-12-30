@@ -100,10 +100,12 @@ async function cargar() {
 
 // ---- Gente conocida para invitar (los que sigo y mis seguidores) ----
 const conocidas = ref([])
+const cargandoConocidas = ref(true)
 const busqueda = ref('')
 const dirDirecta = ref('')
 
 async function cargarConocidas() {
+  cargandoConocidas.value = true
   try {
     await cargarSiguiendo()
     const seg = await leerSeguidores(mi.value).catch(() => [])
@@ -119,6 +121,7 @@ async function cargarConocidas() {
       .map((d) => ({ direccion: d, nombre: jugadorDe(d)?.nombre || map.get(d)?.nombre || d.split('@')[0] }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre))
   } catch (e) { /* sin lista */ }
+  finally { cargandoConocidas.value = false }
 }
 
 const yaEstan = computed(() => new Set([
@@ -609,7 +612,24 @@ onBeforeUnmount(() => {
             :placeholder="$t('Nombre o dirección…')"
             autocomplete="off"
           />
-          <ul v-if="resultados.length" class="mt-2 grid max-h-56 gap-1 overflow-y-auto">
+          <div v-if="cargandoConocidas" class="mt-2 grid gap-1" aria-busy="true">
+            <span class="sr-only">{{ $t('Cargando…') }}</span>
+            <div
+              v-for="i in 3"
+              :key="'sk-' + i"
+              class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-2 py-1.5"
+            >
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="esqueleto size-7 shrink-0 rounded-full"></span>
+                <span class="block space-y-1">
+                  <span class="esqueleto block h-3 w-24"></span>
+                  <span class="esqueleto block h-2.5 w-36"></span>
+                </span>
+              </span>
+              <span class="esqueleto h-7 w-16 rounded-lg"></span>
+            </div>
+          </div>
+          <ul v-else-if="resultados.length" class="mt-2 grid max-h-56 gap-1 overflow-y-auto">
             <li v-for="p in resultados" :key="p.direccion" class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-2 py-1.5">
               <span class="flex min-w-0 items-center gap-2 text-sm">
                 <AvatarUsuario :direccion="p.direccion" tamano="size-7" letra="text-[0.6rem]" />
