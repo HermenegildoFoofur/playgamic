@@ -624,16 +624,16 @@ onBeforeUnmount(() => {
             <div
               v-for="i in 3"
               :key="'sk-' + i"
-              class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-2 py-1.5"
+              class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie px-2 py-1.5"
             >
-              <span class="flex min-w-0 items-center gap-2">
-                <span class="esqueleto size-7 shrink-0 rounded-full"></span>
-                <span class="block space-y-1">
-                  <span class="esqueleto block h-3 w-24"></span>
-                  <span class="esqueleto block h-2.5 w-36"></span>
-                </span>
-              </span>
-              <span class="esqueleto h-7 w-16 rounded-lg"></span>
+              <div class="flex min-w-0 items-center gap-2">
+                <div class="esqueleto size-7 shrink-0 rounded-full"></div>
+                <div class="space-y-1">
+                  <div class="esqueleto h-3 w-24"></div>
+                  <div class="esqueleto h-2.5 w-36"></div>
+                </div>
+              </div>
+              <div class="esqueleto h-7 w-16 rounded-lg"></div>
             </div>
           </div>
           <ul v-else-if="resultados.length" class="mt-2 grid max-h-56 gap-1 overflow-y-auto">
