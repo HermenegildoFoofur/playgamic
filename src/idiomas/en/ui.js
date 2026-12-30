@@ -1,4 +1,11 @@
 export default { idioma: 'en', mensajes: {
+  'Mensajes directos': 'Direct messages',
+  'Chats de partidas': 'Game chats',
+  'Grupos (mensajes e invitaciones)': 'Groups (messages and invitations)',
+  'Invitaciones a partidas': 'Game invitations',
+  'Avisos de partidas': 'Game alerts',
+  'Qué avisos del sistema quieres recibir:': 'Which system notifications you want:',
+  'Se guardan en este dispositivo. En Android las notificaciones de la app aparecen en un único canal General; aquí decides cuáles se muestran.': 'Saved on this device. On Android app notifications appear under a single General channel; here you choose which ones are shown.',
   'Solo el creador puede echar a miembros.': 'Only the creator can remove members.',
   'Esa persona no está en el grupo.': 'That person is not in the group.',
   'Para salir tú, abandona el grupo.': 'To leave yourself, leave the group.',

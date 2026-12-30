@@ -1,6 +1,13 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Mensajes directos': 'Mensajes directos',
+    'Chats de partidas': 'Chats de partidas',
+    'Grupos (mensajes e invitaciones)': 'Grupos (mensajes e invitaciones)',
+    'Invitaciones a partidas': 'Invitaciones a partidas',
+    'Avisos de partidas': 'Avisos de partidas',
+    'Qué avisos del sistema quieres recibir:': 'Qué avisos del sistema quieres recibir:',
+    'Se guardan en este dispositivo. En Android las notificaciones de la app aparecen en un único canal General; aquí decides cuáles se muestran.': 'Se guardan en este dispositivo. En Android las notificaciones de la app aparecen en un único canal General; aquí decides cuáles se muestran.',
     'Solo el creador puede echar a miembros.': 'Solo el creador puede echar a miembros.',
     'Esa persona no está en el grupo.': 'Esa persona no está en el grupo.',
     'Para salir tú, abandona el grupo.': 'Para salir tú, abandona el grupo.',

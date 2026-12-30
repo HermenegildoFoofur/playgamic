@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs, NOMBRES, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar } from '../rs.js'
-import { avisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones } from '../avisos.js'
+import { avisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, preferenciasSistema, guardarPreferenciasSistema } from '../avisos.js'
 import { borrarCuenta } from '../cuenta.js'
 import SelectorIdioma from '../componentes/SelectorIdioma.vue'
 import SelectorCuenta from '../componentes/SelectorCuenta.vue'
@@ -12,6 +12,13 @@ const { t } = useI18n()
 const prueba = reactive({ usuario: '', servidor: '' })
 const probando = reactive({ usuario: false, servidor: false })
 const soportaNotificaciones = computed(() => typeof Notification !== 'undefined')
+const etiquetasTipos = computed(() => ({
+  dm: t('Mensajes directos'),
+  chat: t('Chats de partidas'),
+  grupo: t('Grupos (mensajes e invitaciones)'),
+  invitacion: t('Invitaciones a partidas'),
+  evento: t('Avisos de partidas'),
+}))
 const borrando = ref(false)
 const resultadoBorrado = ref('')
 const errorBorrado = ref('')
@@ -181,6 +188,26 @@ async function borrar(tambienAlmacen) {
           class="boton-principal mt-3"
           @click="pedirPermisoNotificaciones"
         ><i class="fa-solid fa-bell" aria-hidden="true"></i> {{ $t('Activar avisos del navegador') }}</button>
+        <div class="mt-4 border-t border-borde pt-3">
+          <p class="text-sm font-semibold">{{ $t('Qué avisos del sistema quieres recibir:') }}</p>
+          <ul class="mt-2 pila">
+            <li
+              v-for="(etiqueta, clave) in etiquetasTipos"
+              :key="clave"
+              class="flex items-center justify-between gap-3 border-t border-borde pt-2"
+            >
+              <label :for="'sis-' + clave" class="text-sm text-texto">{{ etiqueta }}</label>
+              <input
+                :id="'sis-' + clave"
+                v-model="preferenciasSistema[clave]"
+                type="checkbox"
+                class="size-4 shrink-0 accent-[var(--tono-acento)]"
+                @change="guardarPreferenciasSistema"
+              />
+            </li>
+          </ul>
+          <p class="ayuda mt-2">{{ $t('Se guardan en este dispositivo. En Android las notificaciones de la app aparecen en un único canal General; aquí decides cuáles se muestran.') }}</p>
+        </div>
       </template>
     </div>
   </section>

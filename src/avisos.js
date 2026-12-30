@@ -26,6 +26,25 @@ export const avisos = reactive({
   ultimaRevision: '',
 })
 
+// Tipos de aviso del sistema (notificación nativa). Se guardan por
+// dispositivo, igual que el permiso de notificaciones del navegador.
+export const TIPOS_SISTEMA = ['dm', 'chat', 'grupo', 'invitacion', 'evento']
+export const preferenciasSistema = reactive({ dm: true, chat: true, grupo: true, invitacion: true, evento: true })
+try {
+  const crudo = JSON.parse(localStorage.getItem('playgamic:avisos:sistema') || '{}') || {}
+  for (const tipo of TIPOS_SISTEMA) {
+    if (Object.prototype.hasOwnProperty.call(crudo, tipo)) preferenciasSistema[tipo] = crudo[tipo] !== false
+  }
+} catch (e) { /* valores por defecto */ }
+
+export function guardarPreferenciasSistema() {
+  try {
+    const datos = {}
+    for (const tipo of TIPOS_SISTEMA) datos[tipo] = preferenciasSistema[tipo] !== false
+    localStorage.setItem('playgamic:avisos:sistema', JSON.stringify(datos))
+  } catch (e) { /* sin almacenamiento */ }
+}
+
 const almacenIndice = () => String(rs.almacenes.servidor?.direccion || 'playgamic@remotestorage.eines.net').toLowerCase()
 const miDireccion = () => String(rs.almacenes.usuario?.direccion || '').toLowerCase()
 const prefijo = () => `playgamic:avisos:${miDireccion()}`
@@ -315,7 +334,7 @@ export function anunciarInvitacion(inv) {
   avisos.invitaciones.push(item)
   registrarHistorial(item)
   recalcular()
-  notificarNavegador(clave, t('avisos.tituloInvitacion'), `${nombre}: ${item.titulo}`, ruta)
+  notificarNavegador(clave, t('avisos.tituloInvitacion'), `${nombre}: ${item.titulo}`, ruta, 'invitacion')
 }
 
 export function quitarAvisoInvitacion(ruta) {
@@ -544,8 +563,9 @@ async function mostrarNotificacion(titulo, cuerpo, ruta, clave, cuenta) {
   }
 }
 
-function notificarNavegador(clave, titulo, cuerpo, ruta) {
+function notificarNavegador(clave, titulo, cuerpo, ruta, tipo = 'evento') {
   if (typeof Notification === 'undefined') return
+  if (preferenciasSistema[tipo] === false) return
   const notificados = leerMapa('notificados')
   if (notificados[clave]) return
   notificados[clave] = Date.now()
@@ -670,7 +690,7 @@ async function revisarEventos(mi) {
         avisos.eventos.push(item)
         registrarHistorial(item)
         recalcular()
-        notificarNavegador(clave, t('avisos.tituloEvento'), texto, ruta)
+        notificarNavegador(clave, t('avisos.tituloEvento'), texto, ruta, 'evento')
       }
       try { await borrar('servidor', rutaArchivo) } catch (e) { /* nada */ }
     } catch (e) { /* evento ilegible o de otra persona */ }
@@ -773,7 +793,7 @@ export async function revisarAvisos() {
         dm.push(entrada)
         registrarHistorial(entrada)
         if (entrada.enviado >= limite) {
-          notificarNavegador(`dm:${otro}:${entrada.enviado}`, t('avisosNuevoMensajeDe', { nombre: entrada.nombre }), entrada.texto || t('Te ha escrito un mensaje.'), ruta)
+          notificarNavegador(`dm:${otro}:${entrada.enviado}`, t('avisosNuevoMensajeDe', { nombre: entrada.nombre }), entrada.texto || t('Te ha escrito un mensaje.'), ruta, 'dm')
         }
         if (contactoNuevo) guardarMapa('contactos', contactos)
       } catch (e) { /* conversación no disponible */ }
@@ -868,7 +888,7 @@ export async function revisarAvisos() {
         listaChats.push(entrada)
         registrarHistorial(entrada)
         if (entrada.enviado >= limite) {
-          notificarNavegador(`chat:${partidaId}:${ultimo.id || entrada.enviado}`, t('avisosMensajeEnChat', { nombre: entrada.nombre, titulo }), entrada.texto || t('Nuevo mensaje en el chat.'), ruta)
+          notificarNavegador(`chat:${partidaId}:${ultimo.id || entrada.enviado}`, t('avisosMensajeEnChat', { nombre: entrada.nombre, titulo }), entrada.texto || t('Nuevo mensaje en el chat.'), ruta, 'chat')
         }
       } catch (e) { /* chat no disponible */ }
     }
@@ -905,7 +925,7 @@ export async function revisarAvisos() {
           }
           listaGrupos.push(entrada)
           registrarHistorial(entrada)
-          notificarNavegador(clavInv, t('avisosTituloInvitacionGrupo'), `${nombre}: ${titulo}`, entrada.ruta)
+          notificarNavegador(clavInv, t('avisosTituloInvitacionGrupo'), `${nombre}: ${titulo}`, entrada.ruta, 'grupo')
         }
         if (!(doc.miembros || []).includes(mi)) continue
         const claveAlta = `grupo-alta:${gid}`
@@ -929,7 +949,7 @@ export async function revisarAvisos() {
             }
             listaGrupos.push(entrada)
             registrarHistorial(entrada)
-            notificarNavegador(claveAlta, t('avisosTituloGrupo'), `${nombre}: ${titulo}`, entrada.ruta)
+            notificarNavegador(claveAlta, t('avisosTituloGrupo'), `${nombre}: ${titulo}`, entrada.ruta, 'grupo')
           }
         }
         let mensajes = []
@@ -965,7 +985,8 @@ export async function revisarAvisos() {
             esInvitacion
               ? String(ultimo.invitacion.titulo || entrada.texto)
               : `${nombre}: ${entrada.texto}`,
-            entrada.ruta
+            entrada.ruta,
+            'grupo'
           )
         }
       }
