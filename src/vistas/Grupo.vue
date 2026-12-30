@@ -612,7 +612,7 @@ onBeforeUnmount(() => {
           <ul v-if="resultados.length" class="mt-2 grid max-h-56 gap-1 overflow-y-auto">
             <li v-for="p in resultados" :key="p.direccion" class="flex items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-2 px-2 py-1.5">
               <span class="flex min-w-0 items-center gap-2 text-sm">
-                <AvatarUsuario :direccion="p.direccion" tamano="size-7" letra="text-[0.6rem]" :enlace="false" />
+                <AvatarUsuario :direccion="p.direccion" tamano="size-7" letra="text-[0.6rem]" />
                 <span class="min-w-0">
                   <span class="block truncate font-semibold">{{ p.nombre }}</span>
                   <span class="block truncate text-xs text-tenue">{{ p.direccion }}</span>
@@ -652,7 +652,7 @@ onBeforeUnmount(() => {
             <p class="etiqueta">{{ $t('Invitaciones pendientes') }}</p>
             <ul class="mt-1 flex flex-wrap gap-2">
               <li v-for="i in invitaciones" :key="i.para" class="flex items-center gap-1.5 rounded-full border border-borde bg-superficie-2 py-1 pl-1 pr-2 text-xs">
-                <AvatarUsuario :direccion="i.para" tamano="size-6" letra="text-[0.6rem]" :enlace="false" />
+                <AvatarUsuario :direccion="i.para" tamano="size-6" letra="text-[0.6rem]" />
                 <span class="max-w-32 truncate">{{ nombreDe(i.para) }}</span>
               </li>
             </ul>
