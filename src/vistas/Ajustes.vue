@@ -1,28 +1,19 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { rs, NOMBRES, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar } from '../rs.js'
-import { avisos, pedirPermisoNotificaciones, refrescarPermisoNotificaciones, preferenciasSistema, guardarPreferenciasSistema } from '../avisos.js'
 import { borrarCuenta } from '../cuenta.js'
 import SelectorIdioma from '../componentes/SelectorIdioma.vue'
 import SelectorCuenta from '../componentes/SelectorCuenta.vue'
+import ConfiguracionNotificaciones from '../componentes/ConfiguracionNotificaciones.vue'
 
 const { t } = useI18n()
 const prueba = reactive({ usuario: '', servidor: '' })
 const probando = reactive({ usuario: false, servidor: false })
-const soportaNotificaciones = computed(() => typeof Notification !== 'undefined')
-const etiquetasTipos = computed(() => ({
-  dm: t('Mensajes directos'),
-  chat: t('Chats de partidas'),
-  grupo: t('Grupos (mensajes e invitaciones)'),
-  invitacion: t('Invitaciones a partidas'),
-  evento: t('Avisos de partidas'),
-}))
 const borrando = ref(false)
 const resultadoBorrado = ref('')
 const errorBorrado = ref('')
-onMounted(() => refrescarPermisoNotificaciones())
 
 async function probar(ambito) {
   probando[ambito] = true
@@ -151,7 +142,7 @@ async function borrar(tambienAlmacen) {
       <ul class="ayuda mt-2 list-disc space-y-1 pl-5">
         <li>
           <strong>{{ $t('Borrar solo lo del almacén del servidor:') }}</strong>
-          {{ $t('quita tus referencias del índice, apuntes, avisos, invitaciones y seguimientos. No toca tu almacén personal ni tu parte pública.') }}
+          {{ $t('quita tus referencias del índice, apuntes, notificaciones, invitaciones y seguimientos. No toca tu almacén personal ni tu parte pública.') }}
         </li>
         <li>
           <strong>{{ $t('Borrar también los datos de mi almacén:') }}</strong>
@@ -172,43 +163,8 @@ async function borrar(tambienAlmacen) {
     </div>
 
     <div class="caja">
-      <h2 class="text-lg font-bold">{{ $t('Avisos de mensajes') }}</h2>
-      <p v-if="!soportaNotificaciones" class="ayuda mt-1">
-        {{ $t('Este navegador no permite avisos del navegador. En iPhone, añade Playgamic a la pantalla de inicio para poder activarlos.') }}
-      </p>
-      <template v-else>
-        <p v-if="avisos.permiso === 'granted'" class="mt-1 text-sm text-exito"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ $t('Avisos del navegador activados.') }}</p>
-        <p v-else-if="avisos.permiso === 'denied'" class="mt-1 text-sm text-peligro">
-          <i class="fa-solid fa-ban" aria-hidden="true"></i> {{ $t('Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.') }}
-        </p>
-        <p v-else class="ayuda mt-1">{{ $t('Avisos del navegador desactivados. Actívalos para recibir notificaciones cuando llegue un mensaje.') }}</p>
-        <button
-          v-if="avisos.permiso === 'default'"
-          type="button"
-          class="boton-principal mt-3"
-          @click="pedirPermisoNotificaciones"
-        ><i class="fa-solid fa-bell" aria-hidden="true"></i> {{ $t('Activar avisos del navegador') }}</button>
-        <div class="mt-4 border-t border-borde pt-3">
-          <p class="text-sm font-semibold">{{ $t('Qué avisos del sistema quieres recibir:') }}</p>
-          <ul class="mt-2 pila">
-            <li
-              v-for="(etiqueta, clave) in etiquetasTipos"
-              :key="clave"
-              class="flex items-center justify-between gap-3 border-t border-borde pt-2"
-            >
-              <label :for="'sis-' + clave" class="text-sm text-texto">{{ etiqueta }}</label>
-              <input
-                :id="'sis-' + clave"
-                v-model="preferenciasSistema[clave]"
-                type="checkbox"
-                class="size-4 shrink-0 accent-[var(--tono-acento)]"
-                @change="guardarPreferenciasSistema"
-              />
-            </li>
-          </ul>
-          <p class="ayuda mt-2">{{ $t('Se guardan en este dispositivo. En Android las notificaciones de la app aparecen en un único canal General; aquí decides cuáles se muestran.') }}</p>
-        </div>
-      </template>
+      <h2 class="text-lg font-bold">{{ $t('Notificaciones del sistema') }}</h2>
+      <ConfiguracionNotificaciones class="mt-1" />
     </div>
   </section>
 </template>

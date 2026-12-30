@@ -1,6 +1,16 @@
 export default {
   idioma: 'es',
   mensajes: {
+    'Notificaciones': 'Notificaciones',
+    'Notificaciones del sistema': 'Notificaciones del sistema',
+    'Este navegador no permite notificaciones del navegador. En iPhone, añade Playgamic a la pantalla de inicio para poder activarlas.': 'Este navegador no permite notificaciones del navegador. En iPhone, añade Playgamic a la pantalla de inicio para poder activarlas.',
+    'Notificaciones activadas.': 'Notificaciones activadas.',
+    'Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.': 'Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.',
+    'Notificaciones desactivadas. Actívalas para recibir notificaciones cuando llegue un mensaje.': 'Notificaciones desactivadas. Actívalas para recibir notificaciones cuando llegue un mensaje.',
+    'Activar notificaciones': 'Activar notificaciones',
+    'Este navegador no permite notificaciones del navegador. En iPhone, instálala primero en la pantalla de inicio.': 'Este navegador no permite notificaciones del navegador. En iPhone, instálala primero en la pantalla de inicio.',
+    'Notificaciones activadas': 'Notificaciones activadas',
+    'quita tus referencias del índice, apuntes, notificaciones, invitaciones y seguimientos. No toca tu almacén personal ni tu parte pública.': 'quita tus referencias del índice, apuntes, notificaciones, invitaciones y seguimientos. No toca tu almacén personal ni tu parte pública.',
     'Propietario del grupo': 'Propietario del grupo',
     'Hacer propietario a {nombre}': 'Hacer propietario a {nombre}',
     'Expulsar a {nombre}': 'Expulsar a {nombre}',

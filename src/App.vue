@@ -35,7 +35,7 @@ import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.78'
+const version = '0.36.79'
 const listo = computed(() => configurado())
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
@@ -344,7 +344,7 @@ onMounted(() => {
             v-if="listo"
             type="button"
             class="boton-cabecera boton-avisos relative flex size-9 shrink-0 items-center justify-center rounded-full border border-acento bg-acento text-white shadow-sm transition hover:brightness-110 sm:size-10"
-            :aria-label="$t('Avisos')"
+            :aria-label="$t('Notificaciones')"
             aria-haspopup="true"
             :aria-expanded="avisosAbiertos"
             @click="alternarAvisos"
@@ -362,10 +362,10 @@ onMounted(() => {
           <div
             class="avisos-panel absolute right-4 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-caja border border-borde bg-superficie p-2 shadow-lg"
             role="dialog"
-            :aria-label="$t('Avisos')"
+            :aria-label="$t('Notificaciones')"
           >
             <div class="avisos-cabecera flex items-center gap-2">
-              <span class="text-sm font-bold text-white">{{ $t('Avisos') }}</span>
+              <span class="text-sm font-bold text-white">{{ $t('Notificaciones') }}</span>
             </div>
             <p v-if="!listaAvisos.length" class="px-2 py-2 text-sm text-tenue">{{ $t('No tienes notificaciones.') }}</p>
             <ul v-else class="max-h-80 overflow-y-auto">
@@ -395,7 +395,7 @@ onMounted(() => {
             <div class="mt-1 border-t border-borde pt-2">
               <template v-if="!soportaNotificaciones">
                 <p class="px-2 py-1 text-xs text-tenue">
-                  {{ $t('Este navegador no permite avisos del navegador. En iPhone, instálala primero en la pantalla de inicio.') }}
+                  {{ $t('Este navegador no permite notificaciones del navegador. En iPhone, instálala primero en la pantalla de inicio.') }}
                 </p>
               </template>
               <template v-else>
@@ -404,9 +404,9 @@ onMounted(() => {
                   type="button"
                   class="flex w-full items-center rounded-lg px-2 py-2 text-left text-sm text-texto hover:bg-superficie-2"
                   @click="activarNotificaciones"
-                ><i class="fa-solid fa-bell" aria-hidden="true"></i> {{ $t('Activar avisos del navegador') }}</button>
+                ><i class="fa-solid fa-bell" aria-hidden="true"></i> {{ $t('Activar notificaciones') }}</button>
                 <p v-else-if="avisos.permiso === 'granted'" class="px-2 py-1 text-xs text-exito">
-                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ $t('Avisos del navegador activados') }}
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ $t('Notificaciones activadas') }}
                 </p>
                 <p v-else-if="avisos.permiso === 'denied'" class="px-2 py-1 text-xs text-peligro">
                   <i class="fa-solid fa-ban" aria-hidden="true"></i> {{ $t('Notificaciones bloqueadas por el navegador. Pulsa el icono del candado o de ajustes junto a la dirección → Permisos → Notificaciones → Permitir.') }}

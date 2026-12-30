@@ -6,6 +6,7 @@ import {
   avisos, cargarHistorialAvisos, marcarAvisoVisto, borrarNotificacion, borrarNotificaciones,
   refrescarAvisosCuenta, borrarNotificacionDeCuenta, borrarNotificacionesDeCuenta,
 } from '../avisos.js'
+import ConfiguracionNotificaciones from '../componentes/ConfiguracionNotificaciones.vue'
 import { rs, activarCuenta } from '../rs.js'
 
 const { t, locale } = useI18n()
@@ -104,6 +105,11 @@ function fechaHora(iso) {
           @click="borrarTodas"
         ><i class="fa-solid fa-trash" aria-hidden="true"></i> {{ $t('Borrar todas') }}</button>
       </div>
+    </div>
+
+    <div class="caja">
+      <h2 class="text-lg font-bold">{{ $t('Notificaciones del sistema') }}</h2>
+      <ConfiguracionNotificaciones class="mt-1" />
     </div>
 
     <p v-if="!lista.length" class="caja text-center text-sm text-tenue">{{ $t('No tienes notificaciones.') }}</p>
