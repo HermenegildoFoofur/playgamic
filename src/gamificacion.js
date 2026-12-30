@@ -1,8 +1,10 @@
 import { reactive } from 'vue'
-import { rs, listar, leerJson } from './rs.js'
+import { rs, listar, leerJson, SERVIDOR_POR_DEFECTO } from './rs.js'
 import { listarPublico } from './publico.js'
 import { listarJugadasDe, claveJugador } from './jugadas.js'
 import { t } from './i18n.js'
+import { leerSiguiendo, leerSeguidores } from './siguiendo.js'
+import { listarTodosGrupos } from './grupos.js'
 
 // Catálogo de logros. Cada uno se calcula con una métrica de las estadísticas.
 export const LOGROS = [
@@ -21,11 +23,20 @@ export const LOGROS = [
   { id: 'fiel', nombre: 'Fiel a un juego', descripcion: 'Juega 5 veces al mismo juego.', metrica: 'maxJuego', meta: 5, icono: 'estrella', color: 'plata' },
   { id: 'especialista', nombre: 'Especialista', descripcion: 'Juega 10 veces al mismo juego.', metrica: 'maxJuego', meta: 10, icono: 'estrella', color: 'oro' },
   { id: 'en-equipo', nombre: 'En equipo', descripcion: 'Gana una partida cooperativa.', metrica: 'coopGanadas', meta: 1, icono: 'escudo', color: 'bronce' },
+  { id: 'primer-amigo', nombre: 'Primer amigo', descripcion: 'Ten una amistad mutua.', metrica: 'amigos', meta: 1, icono: 'amigos', color: 'bronce' },
+  { id: 'buena-compania', nombre: 'Buena compañía', descripcion: 'Ten 5 amistades mutuas.', metrica: 'amigos', meta: 5, icono: 'amigos', color: 'plata' },
+  { id: 'circulo-de-amigos', nombre: 'Círculo de amigos', descripcion: 'Ten 15 amistades mutuas.', metrica: 'amigos', meta: 15, icono: 'amigos', color: 'oro' },
+  { id: 'primer-grupo', nombre: 'Primer grupo', descripcion: 'Pertenece a un grupo.', metrica: 'grupos', meta: 1, icono: 'grupo', color: 'bronce' },
+  { id: 'compa-grupo', nombre: 'Compañero de grupo', descripcion: 'Pertenece a 3 grupos.', metrica: 'grupos', meta: 3, icono: 'grupo', color: 'plata' },
+  { id: 'alma-de-grupo', nombre: 'Alma de grupo', descripcion: 'Pertenece a 5 grupos.', metrica: 'grupos', meta: 5, icono: 'grupo', color: 'oro' },
+  { id: 'primeras-palabras', nombre: 'Primeras palabras', descripcion: 'Envía tu primer mensaje de chat.', metrica: 'mensajes', meta: 1, icono: 'chat', color: 'bronce' },
+  { id: 'conversador', nombre: 'Conversador', descripcion: 'Envía 25 mensajes de chat.', metrica: 'mensajes', meta: 25, icono: 'chat', color: 'plata' },
+  { id: 'gran-comunicador', nombre: 'Gran comunicador', descripcion: 'Envía 100 mensajes de chat.', metrica: 'mensajes', meta: 100, icono: 'chat', color: 'oro' },
 ]
 
 export const TOTAL_LOGROS = LOGROS.length
 
-export function calcularEstadisticas(direccion, sesiones = [], creadas = 0) {
+export function calcularEstadisticas(direccion, sesiones = [], creadas = 0, social = {}) {
   const d = String(direccion || '').trim().toLowerCase()
   const clave = `u:${d}`
   let jugadas = 0
@@ -81,6 +92,9 @@ export function calcularEstadisticas(direccion, sesiones = [], creadas = 0) {
     maxJuego,
     juegos,
     juegosMasJugados: juegos.slice(0, 5),
+    amigos: Number(social.amigos) || 0,
+    grupos: Number(social.grupos) || 0,
+    mensajes: Number(social.mensajes) || 0,
   }
 }
 
@@ -168,15 +182,107 @@ function limitar(concurrencia, tareas) {
   return Promise.all(Array.from({ length: Math.min(concurrencia, tareas.length || 1) }, trabajador)).then(() => resultados)
 }
 
-export async function cargarEstadisticasDe(direccion) {
+const almacenIndice = () => String(rs.almacenes.servidor?.direccion || SERVIDOR_POR_DEFECTO).toLowerCase()
+let cacheMensajesSocial = { at: 0, porAutor: new Map() }
+
+async function contarMensajesGlobales() {
+  if (Date.now() - cacheMensajesSocial.at < 60000 && cacheMensajesSocial.porAutor.size) return cacheMensajesSocial.porAutor
+  const porAutor = new Map()
+  const sumar = (a) => {
+    const d = String(a || '').toLowerCase()
+    if (!d) return
+    porAutor.set(d, (porAutor.get(d) || 0) + 1)
+  }
+  try {
+    const raiz = await listarPublico(almacenIndice(), 'public/playgamic/chats')
+    for (const claveCarpeta of Object.keys(raiz || {})) {
+      const id = String(claveCarpeta).replace(/\/+$/, '')
+      if (!id) continue
+      let epocas = {}
+      try { epocas = await listarPublico(almacenIndice(), `public/playgamic/chats/${id}/mensajes`) } catch (e) { epocas = {} }
+      for (const claveEpoca of Object.keys(epocas || {})) {
+        const ep = String(claveEpoca).replace(/\/+$/, '')
+        if (!ep) continue
+        let items = {}
+        try { items = await listarPublico(almacenIndice(), `public/playgamic/chats/${id}/mensajes/${ep}`) } catch (e) { items = {} }
+        for (const nombre of Object.keys(items || {})) {
+          if (!nombre.endsWith('.json')) continue
+          try {
+            const doc = await leerPublicoJson(almacenIndice(), `public/playgamic/chats/${id}/mensajes/${ep}/${nombre}`)
+            if (doc) sumar(doc.autor)
+          } catch (e) { /* mensaje ilegible */ }
+        }
+      }
+    }
+  } catch (e) { /* sin chats */ }
+  try {
+    const grupos = await listarTodosGrupos()
+    for (const g of grupos) {
+      let items = {}
+      try { items = await listarPublico(almacenIndice(), `public/playgamic/grupos/${g.id}/mensajes`) } catch (e) { items = {} }
+      for (const nombre of Object.keys(items || {})) {
+        if (!nombre.endsWith('.json')) continue
+        try {
+          const doc = await leerPublicoJson(almacenIndice(), `public/playgamic/grupos/${g.id}/mensajes/${nombre}`)
+          if (doc) sumar(doc.autor)
+        } catch (e) { /* mensaje ilegible */ }
+      }
+    }
+  } catch (e) { /* sin grupos */ }
+  cacheMensajesSocial = { at: Date.now(), porAutor }
+  return porAutor
+}
+
+async function contarMensajesDM(d) {
+  let total = 0
+  try {
+    const carpetas = await listarPublico(d, 'public/playgamic/mensajes')
+    for (const clave of Object.keys(carpetas || {})) {
+      const carpeta = String(clave).replace(/\/+$/, '')
+      if (!carpeta) continue
+      try {
+        const items = await listarPublico(d, `public/playgamic/mensajes/${carpeta}`)
+        total += Object.keys(items || {}).filter((n) => n.endsWith('.json')).length
+      } catch (e) { /* carpeta ilegible */ }
+    }
+  } catch (e) { /* sin mensajes directos */ }
+  return total
+}
+
+async function cargarMetricasSociales(d, opciones = {}) {
+  let amigos = 0
+  try {
+    const [sig, seg] = await Promise.all([
+      leerSiguiendo(d).catch(() => []),
+      leerSeguidores(d).catch(() => []),
+    ])
+    const sigSet = new Set(sig.map((x) => String(x.direccion || '').toLowerCase()))
+    const mutuos = new Set(seg.map((x) => String(x.direccion || '').toLowerCase()).filter((x) => x && sigSet.has(x)))
+    amigos = mutuos.size
+  } catch (e) { amigos = 0 }
+  let grupos = 0
+  try {
+    const todos = opciones.todosGrupos || await listarTodosGrupos()
+    grupos = (todos || []).filter((g) => (g.miembros || []).map((x) => String(x).toLowerCase()).includes(d)).length
+  } catch (e) { grupos = 0 }
+  let mensajes = 0
+  try {
+    const porAutor = opciones.porAutor || await contarMensajesGlobales()
+    mensajes = (porAutor.get(d) || 0) + await contarMensajesDM(d)
+  } catch (e) { mensajes = 0 }
+  return { amigos, grupos, mensajes }
+}
+
+export async function cargarEstadisticasDe(direccion, opciones = {}) {
   const d = String(direccion || '').trim().toLowerCase()
   if (!d) return calcularEstadisticas(d)
-  const [sesiones, publicas] = await Promise.all([
+  const [sesiones, publicas, social] = await Promise.all([
     listarJugadasDe(d).catch(() => []),
     listarPublico(d, 'public/playgamic/partidas').catch(() => ({})),
+    cargarMetricasSociales(d, opciones),
   ])
   const creadas = Object.keys(publicas || {}).filter((k) => k.endsWith('.json')).length
-  const stats = calcularEstadisticas(d, sesiones, creadas)
+  const stats = calcularEstadisticas(d, sesiones, creadas, social)
   return { ...stats, logros: evaluarLogros(stats) }
 }
 
@@ -200,8 +306,13 @@ async function direccionesRegistradas() {
 
 export async function cargarRankingLogros() {
   const direcciones = await direccionesRegistradas()
+  let todosGrupos = []
+  try { todosGrupos = await listarTodosGrupos() } catch (e) { todosGrupos = [] }
+  let porAutor = new Map()
+  try { porAutor = await contarMensajesGlobales() } catch (e) { porAutor = new Map() }
+  const opciones = { todosGrupos, porAutor }
   const tareas = direcciones.map((d) => async () => {
-    const stats = await cargarEstadisticasDe(d)
+    const stats = await cargarEstadisticasDe(d, opciones)
     const logros = stats.logros || evaluarLogros(stats)
     const conseguidos = logros.filter((l) => l.conseguido).length
     return {

@@ -67,7 +67,7 @@ onMounted(async () => {
         {{ $t('Logros de Playgamic') }}
       </h1>
       <p class="ayuda mt-1">
-        {{ $t('Gana partidas, registra sesiones y crea partidas para desbloquear insignias.') }}
+        {{ $t('Gana partidas, registra sesiones, haz amigos, crea grupos y participa en chats para desbloquear insignias.') }}
       </p>
       <div v-if="!cargando && !error && misLogros.length" class="mt-3 flex flex-wrap gap-2">
         <span class="pastilla pastilla-bien">{{ $t('Tus logros') }}: {{ conseguidosMios }}/{{ TOTAL_LOGROS }}</span>
