@@ -13,7 +13,10 @@ const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
 const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
 export const SCOPE = 'playgamic:rw'
-export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw`
+export const SCOPE_CONFIG_LECTURA = '@playgamic/playgamic-config:r'
+export const SCOPE_CONFIG_ESCRITURA = '@playgamic/playgamic-config:rw'
+export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_LECTURA}`
+export const SCOPE_COMBINADO_ADMIN = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_ESCRITURA}`
 export const SERVIDOR_BASE = 'remotestorage.eines.net'
 export const SERVIDOR_POR_DEFECTO = `playgamic@${SERVIDOR_BASE}`
 export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servidor' }
@@ -212,7 +215,7 @@ export async function descubrir(direccion) {
 
 // ---------------------------------------------------------------- permiso
 
-export async function prepararPermiso(direccion, ambito) {
+export async function prepararPermiso(direccion, ambito, opciones = {}) {
   const completo = ambito === 'completo'
   const soloServidor = completo && String(direccion || '').trim().toLowerCase()
     .replace(/^https?:\/\//, '').replace(/\/+$/, '') === SERVIDOR_BASE
@@ -230,7 +233,7 @@ export async function prepararPermiso(direccion, ambito) {
     s = await descubrir(direccion)
     tokenEndpoint = s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token')
   }
-  const scope = completo ? SCOPE_COMBINADO : SCOPE
+  const scope = completo ? (opciones.adminConfig ? SCOPE_COMBINADO_ADMIN : SCOPE_COMBINADO) : SCOPE
   let servidor = null
   if (completo) {
     const srv = soloServidor
@@ -275,11 +278,26 @@ export async function prepararPermiso(direccion, ambito) {
     clientId: redirectUri,
     authorize: u.toString(),
     creado: Date.now(),
+    ...(opciones.autoAdmin ? { adminSolicitado: true } : {}),
     ...(servidor ? { servidor } : {}),
   }
   rs.pendiente = pendiente
   try { localStorage.setItem(CLAVE_PENDIENTE, JSON.stringify(pendiente)) } catch (e) { /* sin almacenamiento */ }
   return pendiente
+}
+
+async function leerAdminsConfigServidor(almacen) {
+  try {
+    const r = await fetchConTiempo(`${almacen.href}/playgamic-config/admins.json`, {
+      headers: { Authorization: `Bearer ${almacen.token}` },
+    }, 10000)
+    if (!r.ok) return []
+    const doc = await r.json().catch(() => null)
+    const lista = Array.isArray(doc) ? doc : (Array.isArray(doc?.admins) ? doc.admins : [])
+    return lista.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean)
+  } catch (e) {
+    return []
+  }
 }
 
 // Al volver del servidor con ?code=&state=: canjea el código por un token y
@@ -415,6 +433,18 @@ export async function procesarRetorno() {
         if (!rs.cuentas.length) rs.almacenes.servidor = null
         guardar()
         throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: !pruebaUsuario.ok ? pruebaUsuario.motivo : pruebaServidor.motivo }))
+      }
+      if (!pend.adminSolicitado && String(pend.direccion || '').toLowerCase() === SERVIDOR_BASE) {
+        try {
+          const admins = await leerAdminsConfigServidor(servidor)
+          if (admins.includes(usuarioFinal)) {
+            const nueva = await prepararPermiso(SERVIDOR_BASE, 'completo', { adminConfig: true, autoAdmin: true })
+            if (nueva?.authorize) {
+              window.location.assign(nueva.authorize)
+              return
+            }
+          }
+        } catch (e) { /* sin lista de administradores */ }
       }
       rs.pendiente = null
       try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }

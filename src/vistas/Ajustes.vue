@@ -7,10 +7,13 @@ import { borrarCuenta } from '../cuenta.js'
 import SelectorIdioma from '../componentes/SelectorIdioma.vue'
 import SelectorCuenta from '../componentes/SelectorCuenta.vue'
 import ConfiguracionNotificaciones from '../componentes/ConfiguracionNotificaciones.vue'
+import ConfiguracionServidor from '../componentes/ConfiguracionServidor.vue'
+import { puedeEscribirConfig } from '../configServidor.js'
 
 const { t } = useI18n()
 const prueba = reactive({ usuario: '', servidor: '' })
 const probando = reactive({ usuario: false, servidor: false })
+const puedeConfig = computed(() => puedeEscribirConfig())
 const borrando = ref(false)
 const resultadoBorrado = ref('')
 const errorBorrado = ref('')
@@ -165,6 +168,10 @@ async function borrar(tambienAlmacen) {
     <div class="caja">
       <h2 class="text-lg font-bold">{{ $t('Notificaciones del sistema') }}</h2>
       <ConfiguracionNotificaciones class="mt-1" />
+    </div>
+
+    <div v-if="puedeConfig" class="caja">
+      <ConfiguracionServidor />
     </div>
   </section>
 </template>

@@ -67,8 +67,41 @@ decides publicar (perfil, juegos, partidas públicas, sobres cifrados) queda ah�
 Aquí solo viven referencias y avisos: usuarios indexados, referencias a
 partidas, apuntes, invitaciones cifradas, membresías, avisos de mensajes y
 seguimientos. El detalle completo de rutas, cómo montar tu propio servidor
-remoteStorage, cómo funciona por dentro y la credencial de BGG está en
+remoteStorage y cómo funciona por dentro está en
 **[docs/ALMACEN_SERVIDOR.md](docs/ALMACEN_SERVIDOR.md)**.
+
+### Configuración del servidor y administradores
+
+En el almacén del servidor hay una carpeta `playgamic-config/` con la
+configuración compartida. Los usuarios normales la leen con el scope de solo
+lectura `@playgamic/playgamic-config:r`; solo las cuentas incluidas en la lista
+de administradores reciben `@playgamic/playgamic-config:rw` y ven la sección
+**Configuración del servidor** en Ajustes.
+
+Antes de conectar la primera cuenta de administrador hay que crear a mano, en
+el panel del almacén del servidor, el documento
+**`playgamic-config/admins.json`** con la lista de administradores iniciales:
+
+```json
+{ "v": 1, "admins": ["persona@servidor"] }
+```
+
+Sustituye `persona@servidor` por la dirección completa de quien administre la
+instalación (se pueden poner varias). También se acepta un array JSON simple:
+`["persona@servidor", "otra@servidor"]`. Sin este archivo la app sigue
+funcionando, pero no habrá ningún administrador con permiso de escritura.
+
+La credencial de BoardGameGeek que usa la app se guarda en
+**`playgamic-config/bgg.json`** dentro de ese mismo almacén del servidor:
+
+```json
+{ "v": 1, "token": "TU_TOKEN_DE_BGG" }
+```
+
+Se puede crear también desde el panel del almacén del servidor o, ya con una
+cuenta administradora conectada, editando el token desde Ajustes →
+Configuración del servidor. La ruta antigua `playgamic/bgg.json` se sigue
+leyendo como respaldo.
 
 ## Privacidad y criptografía
 

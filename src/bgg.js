@@ -1,11 +1,12 @@
 import { reactive } from 'vue'
-import { rs, leerTexto } from './rs.js'
+import { rs } from './rs.js'
+import { leerTextoBgg, extraerTokenConfig } from './configServidor.js'
 import { t } from './i18n.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
-// La credencial vive en el almacén del servidor (playgamic/bgg.json), no en el
-// repo: cualquiera con permiso sobre ese almacén la lee, es el precio de no
-// tener servidor propio. Si se filtra, se regenera en BGG y se cambia aquí.
+// La credencial vive en la configuración del servidor
+// (playgamic-config/bgg.json), legible con el scope de solo lectura. No está
+// en el repo. Si se filtra, se regenera en BGG y se cambia desde Ajustes.
 
 const BASE = 'https://boardgamegeek.com/xmlapi2/'
 
@@ -22,25 +23,21 @@ export function tokenConfigurado() {
   return Boolean(bgg.token)
 }
 
-// La credencial es un JSON con una única propiedad: { "token": "..." }.
-function extraerToken(texto) {
-  if (!texto) return ''
-  try {
-    const doc = JSON.parse(String(texto).replace(/^\uFEFF/, '').trim())
-    const token = typeof doc?.token === 'string' ? doc.token.trim() : ''
-    return token.replace(/^Bearer\s+/i, '').trim()
-  } catch (e) {
-    return ''
-  }
-}
-
-const RUTA_BGG = '/playgamic/bgg.json'
 let pidiendoCredencial = null
 
 async function buscarTokenEnAlmacen() {
-  const t = await leerTexto('servidor', RUTA_BGG)
-  const token = extraerToken(t)
-  return { token, ruta: token ? RUTA_BGG : '' }
+  let texto = ''
+  try { texto = await leerTextoBgg() } catch (e) { texto = '' }
+  const token = extraerTokenConfig(texto)
+  return { token, ruta: token ? 'playgamic-config/bgg.json' : '' }
+}
+
+export async function recargarCredencial() {
+  bgg.cargado = false
+  bgg.token = ''
+  bgg.ruta = ''
+  bgg.error = ''
+  return cargarCredencial()
 }
 
 export async function cargarCredencial() {
