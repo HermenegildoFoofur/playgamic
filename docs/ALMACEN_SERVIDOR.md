@@ -78,8 +78,11 @@ del servidor:
   Sin este archivo la app funciona sin administradores.
 
 Los usuarios normales piden el scope de solo lectura
-`@playgamic/playgamic-config:r`; las cuentas que aparecen en `admins.json`
-piden `@playgamic/playgamic-config:rw` y ven **Configuración del servidor** en
+`@playgamic/playgamic-config:r` en el servidor combinado de Playgamic. En una
+cuenta remoteStorage estándar, al conectar la cuenta del servidor se piden
+`playgamic:rw` y `playgamic-config:r`. Las cuentas que aparecen en
+`admins.json` piden el scope de escritura (`@playgamic/playgamic-config:rw` o
+`playgamic-config:rw`, según el caso) y ven **Configuración del servidor** en
 Ajustes para cambiar el token de BGG y la lista de administradores.
 
 La API XML2 de BoardGameGeek exige un token de aplicación registrada y no admite

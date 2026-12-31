@@ -74,9 +74,12 @@ remoteStorage y cómo funciona por dentro está en
 
 En el almacén del servidor hay una carpeta `playgamic-config/` con la
 configuración compartida. Los usuarios normales la leen con el scope de solo
-lectura `@playgamic/playgamic-config:r`; solo las cuentas incluidas en la lista
-de administradores reciben `@playgamic/playgamic-config:rw` y ven la sección
-**Configuración del servidor** en Ajustes.
+lectura (`@playgamic/playgamic-config:r` en el servidor combinado de Playgamic;
+en una cuenta remoteStorage estándar, al conectar la cuenta del servidor se
+piden `playgamic:rw` y `playgamic-config:r`). Solo las cuentas incluidas en la
+lista de administradores reciben el scope de escritura
+(`@playgamic/playgamic-config:rw` o `playgamic-config:rw`, según el caso) y ven
+la sección **Configuración del servidor** en Ajustes.
 
 Antes de conectar la primera cuenta de administrador hay que crear a mano, en
 el panel del almacén del servidor, el documento

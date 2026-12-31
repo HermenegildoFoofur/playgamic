@@ -15,6 +15,8 @@ const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 export const SCOPE = 'playgamic:rw'
 export const SCOPE_CONFIG_LECTURA = '@playgamic/playgamic-config:r'
 export const SCOPE_CONFIG_ESCRITURA = '@playgamic/playgamic-config:rw'
+export const SCOPE_CONFIG_ESTANDAR_LECTURA = 'playgamic-config:r'
+export const SCOPE_CONFIG_ESTANDAR_ESCRITURA = 'playgamic-config:rw'
 export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_LECTURA}`
 export const SCOPE_COMBINADO_ADMIN = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_ESCRITURA}`
 export const SERVIDOR_BASE = 'remotestorage.eines.net'
@@ -233,7 +235,16 @@ export async function prepararPermiso(direccion, ambito, opciones = {}) {
     s = await descubrir(direccion)
     tokenEndpoint = s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token')
   }
-  const scope = completo ? (opciones.adminConfig ? SCOPE_COMBINADO_ADMIN : SCOPE_COMBINADO) : SCOPE
+  let scope = SCOPE
+  if (completo) {
+    scope = opciones.adminConfig ? SCOPE_COMBINADO_ADMIN : SCOPE_COMBINADO
+  } else if (ambito === 'servidor') {
+    // remoteStorage estándar: la cuenta del servidor es la dueña de sus
+    // carpetas playgamic/ y playgamic-config/.
+    scope = opciones.adminConfig
+      ? `${SCOPE} ${SCOPE_CONFIG_ESTANDAR_ESCRITURA}`
+      : `${SCOPE} ${SCOPE_CONFIG_ESTANDAR_LECTURA}`
+  }
   let servidor = null
   if (completo) {
     const srv = soloServidor
@@ -284,6 +295,27 @@ export async function prepararPermiso(direccion, ambito, opciones = {}) {
   rs.pendiente = pendiente
   try { localStorage.setItem(CLAVE_PENDIENTE, JSON.stringify(pendiente)) } catch (e) { /* sin almacenamiento */ }
   return pendiente
+}
+
+async function intentarAscensoConfigAdmin(pend, almacen, usuarioFinal = '') {
+  if (!pend || pend.adminSolicitado || pend.ambito !== 'servidor') return false
+  try {
+    const direccionAlmacen = String(almacen?.direccion || pend.direccion || '').toLowerCase()
+    const host = direccionAlmacen.split('@')[1] || ''
+    const candidatos = new Set([direccionAlmacen])
+    if (usuarioFinal) candidatos.add(String(usuarioFinal).toLowerCase())
+    if (host && usuarioFinal && !String(usuarioFinal).includes('@')) candidatos.add(`${String(usuarioFinal).toLowerCase()}@${host}`)
+    const activa = String(rs.almacenes.usuario?.direccion || '').toLowerCase()
+    if (activa) candidatos.add(activa)
+    const admins = await leerAdminsConfigServidor(almacen)
+    if (![...candidatos].some((d) => d && admins.includes(d))) return false
+    const nueva = await prepararPermiso(almacen.direccion || pend.direccion, 'servidor', { adminConfig: true, autoAdmin: true })
+    if (nueva?.authorize) {
+      window.location.assign(nueva.authorize)
+      return true
+    }
+  } catch (e) { /* sin lista o sin permiso */ }
+  return false
 }
 
 async function leerAdminsConfigServidor(almacen) {
@@ -368,6 +400,7 @@ export async function procesarRetorno() {
         else { rs.almacenes.servidor = null; guardar() }
         throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: prueba.motivo }))
       }
+      if (await intentarAscensoConfigAdmin(pend, almacen, rsUser)) return
       rs.pendiente = null
       try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
       rs.retorno = { ambito: pend.ambito, ok: true, mensaje: t('rsPermisoConcedido', { direccion: pend.direccion }) }
@@ -486,6 +519,7 @@ export async function procesarRetorno() {
       }
       throw new Error(t('rsPermisoAlmacenNoResponde', { motivo: prueba.motivo }))
     }
+    if (await intentarAscensoConfigAdmin(pend, almacen, rsUser)) return
 
     rs.pendiente = null
     try { localStorage.removeItem(CLAVE_PENDIENTE) } catch (e) { /* nada */ }
