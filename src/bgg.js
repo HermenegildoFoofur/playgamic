@@ -3,9 +3,10 @@ import { rs, leerTexto } from './rs.js'
 import { t } from './i18n.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
-// La credencial vive en el almacén del servidor (playgamic/bgg.json), no en el
-// repo: cualquiera con permiso sobre ese almacén la lee, es el precio de no
-// tener servidor propio. Si se filtra, se regenera en BGG y se cambia aquí.
+// La credencial vive en la carpeta privada playgamic-config del almacén del
+// servidor (playgamic-config/bgg.json), fuera de la carpeta pública. Se lee con
+// el permiso de lectura específico de esa carpeta; sin token no se puede leer.
+// Si se filtra, se regenera en BGG y se cambia en el panel del servidor.
 
 const BASE = 'https://boardgamegeek.com/xmlapi2/'
 
@@ -34,13 +35,23 @@ function extraerToken(texto) {
   }
 }
 
-const RUTA_BGG = '/playgamic/bgg.json'
+const RUTA_BGG = '/playgamic-config/bgg.json'
+const RUTA_BGG_ANTIGUA = '/playgamic/bgg.json'
 let pidiendoCredencial = null
 
 async function buscarTokenEnAlmacen() {
-  const t = await leerTexto('servidor', RUTA_BGG)
-  const token = extraerToken(t)
-  return { token, ruta: token ? RUTA_BGG : '' }
+  let primeroError = null
+  for (const ruta of [RUTA_BGG, RUTA_BGG_ANTIGUA]) {
+    try {
+      const texto = await leerTexto('servidor', ruta)
+      const token = extraerToken(texto)
+      if (token) return { token, ruta }
+    } catch (e) {
+      if (!primeroError) primeroError = e
+    }
+  }
+  if (primeroError) throw primeroError
+  return { token: '', ruta: '' }
 }
 
 export async function cargarCredencial() {
@@ -61,7 +72,10 @@ export async function cargarCredencial() {
         ? ''
         : t('bggSinToken')
     } catch (e) {
-      bgg.error = t('bggErrorLeerCredencial', { motivo: e.message || t('error desconocido') })
+      const motivo = String(e.message || '')
+      bgg.error = /\b(401|403)\b/.test(motivo)
+        ? t('bggSinPermiso')
+        : t('bggErrorLeerCredencial', { motivo: motivo || t('error desconocido') })
     } finally {
       bgg.cargado = true
       pidiendoCredencial = null

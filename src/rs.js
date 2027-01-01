@@ -13,7 +13,9 @@ const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
 const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
 export const SCOPE = 'playgamic:rw'
-export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw`
+export const SCOPE_CONFIG_LECTURA = '@playgamic/playgamic-config:r'
+export const SCOPE_CONFIG_ESTANDAR_LECTURA = 'playgamic-config:r'
+export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_LECTURA}`
 export const SERVIDOR_BASE = 'remotestorage.eines.net'
 export const SERVIDOR_POR_DEFECTO = `playgamic@${SERVIDOR_BASE}`
 export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servidor' }
@@ -230,7 +232,9 @@ export async function prepararPermiso(direccion, ambito) {
     s = await descubrir(direccion)
     tokenEndpoint = s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token')
   }
-  const scope = completo ? SCOPE_COMBINADO : SCOPE
+  const scope = completo
+    ? SCOPE_COMBINADO
+    : (ambito === 'servidor' ? `${SCOPE} ${SCOPE_CONFIG_ESTANDAR_LECTURA}` : SCOPE)
   let servidor = null
   if (completo) {
     const srv = soloServidor

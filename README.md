@@ -82,9 +82,12 @@ remoteStorage, cómo funciona por dentro y la credencial de BGG está en
   las claves de época se reparten con sobres ECDH firmados.
 - **Mensajes 1 a 1**: clave derivada por ECDH P-256 entre ambas personas y
   cifrado AES-256-GCM autenticado.
-- **Conexión**: autorización OAuth con Authorization Code + PKCE (S256), scope
-  `playgamic:rw`. La contraseña se escribe en el servidor, nunca en Playgamic;
-  el token se guarda en `localStorage` por almacén.
+- **Conexión**: autorización OAuth con Authorization Code + PKCE (S256). Se pide
+  `playgamic:rw` para los datos y, en el almacén del servidor, lectura de la
+  carpeta privada `playgamic-config` (`@playgamic/playgamic-config:r` en el
+  servidor combinado; `playgamic-config:r` al conectar la cuenta del servidor en
+  remoteStorage estándar). La contraseña se escribe en el servidor, nunca en
+  Playgamic; el token se guarda en `localStorage` por almacén.
 
 ## Conexión con remoteStorage
 
@@ -101,8 +104,10 @@ Al entrar sin almacenes configurados, la app pide dos direcciones:
 
 Para cada almacén se descubre el servidor con WebFinger
 (`/.well-known/webfinger`), se pide permiso con Authorization Code + PKCE para
-la carpeta `playgamic` y se abre en el mismo navegador el enlace de la página
-del servidor para concederlo. La app no usa servidor ni base de datos propios.
+las carpetas necesarias (`playgamic` con escritura y, en el almacén del
+servidor, `playgamic-config` con solo lectura) y se abre en el mismo navegador
+el enlace de la página del servidor para concederlo. La app no usa servidor ni
+base de datos propios.
 
 ## Idiomas
 
