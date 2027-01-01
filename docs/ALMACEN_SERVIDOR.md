@@ -38,15 +38,21 @@ permisos por carpeta. Es la opción que usamos habitualmente:
    una instancia ya disponible).
 2. Crea una cuenta para el indexador, por ejemplo `playgamic@tu-dominio`, o usa
    una cuenta propia dedicada.
-3. Desde su panel crea el documento `playgamic-config/bgg.json` si quieres que
-   la búsqueda e importación de BoardGameGeek funcione en tu instalación (ver
-   más abajo). La carpeta `playgamic-config` es privada: no se puede leer sin
-   token.
-4. En Playgamic, al conectar, escribe esa dirección en **Almacén del servidor**
-   (o pulsa «Usar el servidor por defecto» solo si quieres el de
-   `playgamic@remotestorage.eines.net`). Después conecta tu almacén personal;
-   la app pedirá permiso `playgamic:rw` a ambos y, en el almacén del servidor,
-   lectura de `playgamic-config`.
+3. Crea además un **almacén de configuración** separado del de datos: en el
+   grupo `playgamic`, el almacén `config` (`playgamic+config@tu-dominio`). Deja
+   su permiso de entrada en **solo lectura** y añade como miembros con
+   escritura solo a los administradores. Así los usuarios pueden leer la
+   configuración, pero aunque cambien el scope a `:rw` en la URL de OAuth el
+   servidor comprueba su permiso real sobre ese almacén y lo rechaza.
+4. Desde su panel crea dentro del almacén de configuración el documento
+   `playgamic-config/bgg.json` si quieres que la búsqueda e importación de
+   BoardGameGeek funcione en tu instalación (ver más abajo). Es privado: sin
+   token no se puede leer.
+5. En Playgamic, al conectar, escribe la dirección del almacén de datos en
+   **Almacén del servidor** (o pulsa «Usar el servidor por defecto» solo si
+   quieres el de `playgamic@remotestorage.eines.net`). Después conecta tu
+   almacén personal; la app pedirá permiso `playgamic:rw` a ambos y lectura de
+   `playgamic-config` en el almacén de configuración.
 
 ### Qué debe cumplir cualquier servidor
 
@@ -54,11 +60,12 @@ permisos por carpeta. Es la opción que usamos habitualmente:
   debe devolver un enlace `rel="remotestorage"` con su `href` y su
   `auth-endpoint` (o la propiedad equivalente de OAuth).
 - **Autorización OAuth 2.0 con Authorization Code + PKCE (S256)**. La app pide
-  el scope `playgamic:rw` para los datos y lectura de `playgamic-config` en el
-  almacén del servidor (`@playgamic/playgamic-config:r` en el servidor
+  el scope `playgamic:rw` para los datos y lectura del almacén de configuración
+  `playgamic+config` (`@playgamic+config/playgamic-config:r` en el servidor
   combinado; `playgamic-config:r` al conectar la cuenta del servidor en
-  remoteStorage estándar). La contraseña se escribe siempre en la página del
-  servidor, nunca por Playgamic. El token se guarda en `localStorage` del
+  remoteStorage estándar). La escritura de la configuración queda para los
+  administradores de ese almacén. La contraseña se escribe siempre en la página
+  del servidor, nunca por Playgamic. El token se guarda en `localStorage` del
   navegador por almacén (`playgamic:almacenes`).
 - **Carpeta pública `public/` legible sin token** (al menos
   `public/playgamic/…`), con CORS abierto para que la app de GitHub Pages pueda
@@ -74,9 +81,10 @@ permisos por carpeta. Es la opción que usamos habitualmente:
 
 La API XML2 de BoardGameGeek exige un token de aplicación registrada y no admite
 llamadas anónimas. No hay ningún token en el repositorio. Para que la búsqueda y
-la importación de colecciones funcionen en tu despliegue, guarda el tuyo en tu
-almacén del servidor como `playgamic-config/bgg.json`, en la carpeta privada
-`playgamic-config` (los usuarios piden permiso de solo lectura sobre ella):
+la importación de colecciones funcionen en tu despliegue, guarda el tuyo en el
+almacén de configuración (`playgamic+config@tu-dominio`) como
+`playgamic-config/bgg.json`, en su carpeta privada `playgamic-config` (los
+usuarios piden permiso de solo lectura sobre ese almacén):
 
 ```json
 { "v": 1, "token": "TU_TOKEN_DE_BGG" }
@@ -89,20 +97,23 @@ navegador. Si no hay credencial, la búsqueda de juegos solo mira las listas
 locales de la persona.
 
 > **Privacidad:** `playgamic-config/bgg.json` no es público: sin token no se
-> puede leer. Cualquiera que tenga permiso de lectura sobre la carpeta
-> `playgamic-config` (los usuarios de la app lo piden) puede leerlo. Dedica una
-> cuenta al indexador, no pongas ahí datos personales y, si el token se filtra,
-> regenéralo en BGG y sustituye el documento.
+> puede leer. Cualquiera que tenga permiso de lectura sobre el almacén de
+> configuración (los usuarios de la app lo piden) puede leerlo; no lo guardes en
+> el almacén de datos, donde los usuarios tienen escritura. Si el token se
+> filtra, regenéralo en BGG y sustituye el documento.
 
 ## Cómo funciona por dentro este almacén
 
-El permiso `playgamic:rw` da acceso a dos zonas del almacén:
+El permiso `playgamic:rw` da acceso a dos zonas del almacén de datos:
 
 - `playgamic/` — parte privada (requiere token).
 - `public/playgamic/` — parte pública (lectura anónima).
 
-Además, el permiso `playgamic-config:r` da acceso de solo lectura a la carpeta
-privada `playgamic-config/` (requiere token).
+La configuración vive en otro almacén (`playgamic+config@…`), con su propio
+permiso: `playgamic-config:r` para los usuarios y escritura solo para los
+administradores. No se puede leer sin token. La app guarda el `configHref` del
+token combinado para leer `playgamic-config/bgg.json` directamente de ese
+almacén.
 
 ### Parte privada
 
@@ -112,11 +123,11 @@ privada `playgamic-config/` (requiere token).
 | `playgamic/indice/<id>.json` | **Ruta antigua** de referencia de partida; se sigue leyendo y se migra a la pública. |
 | `playgamic/apuntes/<id>/<claveUsuario>.json` | **Ruta antigua** de apunte; se sigue leyendo y se migra a la pública. |
 
-La credencial de BGG vive fuera de `playgamic/`, en la carpeta privada:
+La credencial de BGG vive fuera del almacén de datos, en el de configuración:
 
 | Ruta | Contenido |
 | --- | --- |
-| `playgamic-config/bgg.json` | Token opcional de BoardGameGeek; se lee con permiso de solo lectura sobre `playgamic-config` (ver arriba). |
+| `playgamic-config/bgg.json` (en `playgamic+config`) | Token opcional de BoardGameGeek; se lee con permiso de solo lectura sobre ese almacén (ver arriba). |
 
 `claveUsuario(direccion)` es la dirección en minúsculas sustituyendo cualquier
 carácter que no sea `a-z`, `0-9` por `_` y quitando guiones bajos al principio

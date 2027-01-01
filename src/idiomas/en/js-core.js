@@ -21,7 +21,7 @@ export default {
     rsHttpDetalle: 'HTTP {estado}: {detalle}',
     rsHttpEstado: 'HTTP {estado}',
     bggSinToken: 'There is no BGG token in the server private configuration (playgamic-config/bgg.json).',
-    bggSinPermiso: 'The BGG configuration cannot be read: permission for the playgamic-config folder is missing. Reconnect the server store to grant read access.',
+    bggSinPermiso: 'The BGG configuration cannot be read: permission for the configuration store (playgamic+config) is missing. Reconnect the server store to grant read access.',
     bggErrorLeerCredencial: 'Could not read the BGG credential: {motivo}.',
     bggSinTokenPeticion: 'There is no BGG token in the server storage.',
     bggHaRespondido: 'BGG responded {estado}.',

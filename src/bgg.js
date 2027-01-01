@@ -3,10 +3,11 @@ import { rs, leerTexto } from './rs.js'
 import { t } from './i18n.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
-// La credencial vive en la carpeta privada playgamic-config del almacén del
-// servidor (playgamic-config/bgg.json), fuera de la carpeta pública. Se lee con
-// el permiso de lectura específico de esa carpeta; sin token no se puede leer.
-// Si se filtra, se regenera en BGG y se cambia en el panel del servidor.
+// La credencial vive en el almacén de configuración del servidor
+// (playgamic+config), en la carpeta privada playgamic-config/bgg.json. Los
+// usuarios solo tienen permiso de lectura en ese almacén; así no pueden
+// escribir aunque cambien el scope en la URL de autorización. Sin token no se
+// puede leer. Si se filtra, se regenera en BGG y se cambia en el panel.
 
 const BASE = 'https://boardgamegeek.com/xmlapi2/'
 
@@ -39,11 +40,32 @@ const RUTA_BGG = '/playgamic-config/bgg.json'
 const RUTA_BGG_ANTIGUA = '/playgamic/bgg.json'
 let pidiendoCredencial = null
 
+// Lee del almacén de configuración (playgamic+config) usando el token del
+// almacén del servidor, que lleva el permiso extra de solo lectura. Si no hay
+// configHref (conexión estándar antigua), lee la misma ruta del servidor.
+async function leerTextoConfig(ruta) {
+  const a = rs.almacenes.servidor
+  if (!a?.token || !a.configHref) return leerTexto('servidor', ruta)
+  const base = String(a.configHref).replace(/\/+$/, '')
+  const limpia = String(ruta).replace(/^\/+/, '')
+  const r = await fetch(`${base}/${limpia}`, {
+    headers: { Authorization: `Bearer ${a.token}` },
+    cache: 'no-store',
+  })
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error(t('rsNoSePuedeLeer', { ruta: limpia, estado: r.status }))
+  return r.text()
+}
+
 async function buscarTokenEnAlmacen() {
   let primeroError = null
-  for (const ruta of [RUTA_BGG, RUTA_BGG_ANTIGUA]) {
+  const lecturas = [
+    { ruta: RUTA_BGG, leer: () => leerTextoConfig(RUTA_BGG) },
+    { ruta: RUTA_BGG_ANTIGUA, leer: () => leerTexto('servidor', RUTA_BGG_ANTIGUA) },
+  ]
+  for (const { ruta, leer } of lecturas) {
     try {
-      const texto = await leerTexto('servidor', ruta)
+      const texto = await leer()
       const token = extraerToken(texto)
       if (token) return { token, ruta }
     } catch (e) {

@@ -13,10 +13,16 @@ const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
 const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
 export const SCOPE = 'playgamic:rw'
-export const SCOPE_CONFIG_LECTURA = '@playgamic/playgamic-config:r'
-export const SCOPE_CONFIG_ESTANDAR_LECTURA = 'playgamic-config:r'
-export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_LECTURA}`
 export const SERVIDOR_BASE = 'remotestorage.eines.net'
+/* La configuración vive en otro almacén del servidor (playgamic+config), donde
+   los usuarios tienen permiso de solo lectura y solo los administradores de
+   escritura. Así, aunque cambien el scope en la URL a :rw, el servidor comprueba
+   su permiso real sobre ese almacén y no se lo concede. */
+export const DESTINO_CONFIG = 'playgamic+config'
+export const RUTA_CONFIG = 'playgamic-config'
+export const SCOPE_CONFIG_LECTURA = `@${DESTINO_CONFIG}/${RUTA_CONFIG}:r`
+export const SCOPE_CONFIG_ESTANDAR_LECTURA = `${RUTA_CONFIG}:r`
+export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_LECTURA}`
 export const SERVIDOR_POR_DEFECTO = `playgamic@${SERVIDOR_BASE}`
 export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servidor' }
 
@@ -250,6 +256,7 @@ export async function prepararPermiso(direccion, ambito) {
       href: srv.href,
       auth: srv.auth,
       tokenEndpoint: srv.tokenEndpoint || srv.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
+      configHref: `${String(srv.href || '').replace(/\/storage\/.*$/, '')}/storage/${DESTINO_CONFIG}`,
     }
   }
   const verifier = azar(32)
@@ -279,7 +286,7 @@ export async function prepararPermiso(direccion, ambito) {
     clientId: redirectUri,
     authorize: u.toString(),
     creado: Date.now(),
-    ...(servidor ? { servidor } : {}),
+    ...(servidor ? { servidor, configHref: servidor.configHref } : {}),
   }
   rs.pendiente = pendiente
   try { localStorage.setItem(CLAVE_PENDIENTE, JSON.stringify(pendiente)) } catch (e) { /* sin almacenamiento */ }
@@ -341,6 +348,7 @@ export async function procesarRetorno() {
         token: tokenImplicito,
         scope: pend.scope,
         conectado: new Date().toISOString(),
+        ...(pend.configHref ? { configHref: pend.configHref } : {}),
       }
       if (pend.ambito === 'usuario') {
         guardarCuenta(almacen)
@@ -408,6 +416,7 @@ export async function procesarRetorno() {
         href: pend.servidor.href,
         auth: pend.servidor.auth,
         tokenEndpoint: pend.servidor.tokenEndpoint || pend.tokenEndpoint,
+        configHref: pend.servidor.configHref || '',
         token: j.access_token,
         scope: j.scope || pend.scope,
         conectado: ahora,
@@ -441,6 +450,7 @@ export async function procesarRetorno() {
       token: j.access_token,
       scope: j.scope || pend.scope,
       conectado: new Date().toISOString(),
+      ...(pend.configHref ? { configHref: pend.configHref } : {}),
     }
     if (pend.ambito === 'usuario') {
       guardarCuenta(almacen)
