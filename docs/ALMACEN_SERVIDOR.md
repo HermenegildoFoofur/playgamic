@@ -38,10 +38,10 @@ permisos por carpeta. Es la opción que usamos habitualmente:
    una instancia ya disponible).
 2. Crea una cuenta para el indexador, por ejemplo `playgamic@tu-dominio`, o usa
    una cuenta propia dedicada.
-3. Desde su panel crea los documentos `playgamic-config/bgg.json` (credencial
-   de BoardGameGeek) y `playgamic-config/admins.json` (administradores) si quieres
-   que la búsqueda y sincronización de BoardGameGeek y la configuración de
-   administradores funcionen en tu instalación (ver más abajo).
+3. Desde su panel crea el documento `public/playgamic/config/bgg.json` (credencial
+   de BoardGameGeek) si quieres que la búsqueda y sincronización de BoardGameGeek
+   funcionen en tu instalación (ver más abajo). Es público (se lee sin token) y
+   solo lo pueden cambiar las cuentas con permiso de escritura en ese almacén.
 4. En Playgamic, al conectar, escribe esa dirección en **Almacén del servidor**
    (o pulsa «Usar el servidor por defecto» solo si quieres el de
    `playgamic@remotestorage.eines.net`). Después conecta tu almacén personal;
@@ -66,41 +66,31 @@ permisos por carpeta. Es la opción que usamos habitualmente:
 - No hace falta ninguna API propia de Playgamic: la app habla remoteStorage
   directamente.
 
-## Configuración del servidor: BGG y administradores
+## Configuración del servidor: BGG
 
-La configuración compartida vive en la carpeta `playgamic-config/` del almacén
-del servidor:
-
-- `playgamic-config/bgg.json` — token de BoardGameGeek.
-- `playgamic-config/admins.json` — lista de administradores. Formato:
-  `{ "v": 1, "admins": ["persona@servidor"] }` (también vale un array simple).
-  Hay que crearlo a mano antes de conectar la primera cuenta administradora.
-  Sin este archivo la app funciona sin administradores.
-
-Los usuarios normales piden el scope de solo lectura
-`@playgamic/playgamic-config:r` en el servidor combinado de Playgamic. En una
-cuenta remoteStorage estándar, al conectar la cuenta del servidor se piden
-`playgamic:rw` y `playgamic-config:r`. Las cuentas que aparecen en
-`admins.json` piden el scope de escritura (`@playgamic/playgamic-config:rw` o
-`playgamic-config:rw`, según el caso) y ven **Configuración del servidor** en
-Ajustes para cambiar el token de BGG y la lista de administradores.
-
-La API XML2 de BoardGameGeek exige un token de aplicación registrada y no admite
-llamadas anónimas. No hay ningún token en el repositorio. Para que la búsqueda y
-la sincronización de colecciones funcionen en tu despliegue, guarda el tuyo en
-tu almacén del servidor como `playgamic-config/bgg.json`:
+La configuración compartida vive en la parte pública del almacén del servidor:
+**`public/playgamic/config/bgg.json`** — token de BoardGameGeek.
 
 ```json
 { "v": 1, "token": "TU_TOKEN_DE_BGG" }
 ```
 
-También se acepta el token en texto plano o en un JSON con las claves
-`access_token`, `api_key`, `key`… (se puede crear desde el panel de
-RemoteMongo). La app lo lee de ahí y llama a BGG directamente desde el
-navegador. Si no hay credencial, la búsqueda de juegos solo mira las listas
-locales de la persona.
+- Es pública: se lee **sin token** (dentro de `public/`), y la cubre el mismo scope
+  `playgamic:rw` del almacén (`playgamic/` y `public/playgamic/`).
+- Escribir en ella exige un token con **permiso de escritura en el almacén del
+  servidor**. No hay lista de administradores en la app: el servidor decide quién
+  puede escribir (creador, cuentas con escritura o almacén abierto a escritura).
+  Quien tiene ese permiso ve **Configuración del servidor** en Ajustes; el resto
+  lee la configuración sin poder cambiarla.
+- Las rutas antiguas `playgamic-config/bgg.json` y `playgamic/bgg.json` se leen
+  como respaldo si la nueva no está.
 
-
+La API XML2 de BoardGameGeek exige un token de aplicación registrada y no admite
+llamadas anónimas. No hay ningún token en el repositorio. También se acepta el token
+en texto plano o en un JSON con las claves `access_token`, `api_key`, `key`… (se
+puede crear desde el panel de RemoteMongo). La app lo lee de ahí y llama a BGG
+directamente desde el navegador. Si no hay credencial, la búsqueda de juegos solo
+mira las listas locales de la persona.
 
 ## Cómo funciona por dentro este almacén
 
@@ -114,8 +104,6 @@ El permiso `playgamic:rw` da acceso a dos zonas del almacén:
 | Ruta | Contenido |
 | --- | --- |
 | `playgamic/usuarios/<claveUsuario>.json` | Alta de la persona en el índice: `v`, `direccion`, `alta`. |
-| `playgamic-config/bgg.json` | Token de BoardGameGeek (carpeta de configuración con scope aparte). |
-| `playgamic-config/admins.json` | Lista de administradores (se crea a mano en el servidor). |
 | `playgamic/indice/<id>.json` | **Ruta antigua** de referencia de partida; se sigue leyendo y se migra a la pública. |
 | `playgamic/apuntes/<id>/<claveUsuario>.json` | **Ruta antigua** de apunte; se sigue leyendo y se migra a la pública. |
 
@@ -127,6 +115,7 @@ y al final (por ejemplo `ana@ejemplo.org` → `ana_ejemplo_org`).
 
 | Ruta | Contenido |
 | --- | --- |
+| `public/playgamic/config/bgg.json` | Token de BoardGameGeek (público: se lee sin token; escribir exige permiso de escritura en el almacén). |
 | `public/playgamic/indice/<id>.json` | Referencia a una partida: `v`, `id`, `autor`, `ruta` (`public/playgamic/partidas/<id>.json`), `creada`. El documento real de la partida vive en el almacén de quien la organiza. |
 | `public/playgamic/apuntes/<id>/<claveUsuario>.json` | Apunte de una persona en una partida (`v`, `partida`, `autor`, `creado`). |
 | `public/playgamic/invitaciones/<claveInvitado>/<archivo>.json` | Invitación cifrada a una partida privada (`tipo: "invitacion"`, `partida`, `anfitrion`, `creada`, `de`, `para`, `sobre`). Solo la abre la persona invitada. |

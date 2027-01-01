@@ -70,41 +70,25 @@ seguimientos. El detalle completo de rutas, cómo montar tu propio servidor
 remoteStorage y cómo funciona por dentro está en
 **[docs/ALMACEN_SERVIDOR.md](docs/ALMACEN_SERVIDOR.md)**.
 
-### Configuración del servidor y administradores
+### Configuración del servidor
 
-En el almacén del servidor hay una carpeta `playgamic-config/` con la
-configuración compartida. Los usuarios normales la leen con el scope de solo
-lectura (`@playgamic/playgamic-config:r` en el servidor combinado de Playgamic;
-en una cuenta remoteStorage estándar, al conectar la cuenta del servidor se
-piden `playgamic:rw` y `playgamic-config:r`). Solo las cuentas incluidas en la
-lista de administradores reciben el scope de escritura
-(`@playgamic/playgamic-config:rw` o `playgamic-config:rw`, según el caso) y ven
-la sección **Configuración del servidor** en Ajustes.
-
-Antes de conectar la primera cuenta de administrador hay que crear a mano, en
-el panel del almacén del servidor, el documento
-**`playgamic-config/admins.json`** con la lista de administradores iniciales:
-
-```json
-{ "v": 1, "admins": ["persona@servidor"] }
-```
-
-Sustituye `persona@servidor` por la dirección completa de quien administre la
-instalación (se pueden poner varias). También se acepta un array JSON simple:
-`["persona@servidor", "otra@servidor"]`. Sin este archivo la app sigue
-funcionando, pero no habrá ningún administrador con permiso de escritura.
-
-La credencial de BoardGameGeek que usa la app se guarda en
-**`playgamic-config/bgg.json`** dentro de ese mismo almacén del servidor:
+La configuración compartida vive en la parte pública del almacén del servidor:
+**`public/playgamic/config/bgg.json`** (token de BoardGameGeek):
 
 ```json
 { "v": 1, "token": "TU_TOKEN_DE_BGG" }
 ```
 
-Se puede crear también desde el panel del almacén del servidor o, ya con una
-cuenta administradora conectada, editando el token desde Ajustes →
-Configuración del servidor. La ruta antigua `playgamic/bgg.json` se sigue
-leyendo como respaldo.
+- Se lee **sin token**: está en `public/`, y el mismo scope `playgamic:rw` la cubre
+  (`playgamic:rw` da `playgamic/` y `public/playgamic/`). Así la app puede leerla aunque no
+  haya sesión ni concesión de escritura.
+- **No hay lista de administradores en la app**: quién puede escribir lo decide el servidor
+  con los permisos de su almacén (creador, cuentas a las que deje escribir o almacén abierto a
+  escritura). Quien tiene permiso de escritura ve **Configuración del servidor** en Ajustes y
+  puede cambiar el token; el resto la lee sin poder escribir (`public/` no admite escritura sin
+  token con permiso de escritura).
+- Rutas antiguas `playgamic-config/bgg.json` y `playgamic/bgg.json` se siguen leyendo como
+  respaldo con el token guardado.
 
 ## Privacidad y criptografía
 

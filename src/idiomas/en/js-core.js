@@ -20,7 +20,7 @@ export default {
     rsNoSePuedeBorrar: 'cannot delete {ruta} (HTTP {estado})',
     rsHttpDetalle: 'HTTP {estado}: {detalle}',
     rsHttpEstado: 'HTTP {estado}',
-    bggSinToken: 'There is no BGG token in the server configuration (playgamic-config/bgg.json).',
+    bggSinToken: 'There is no BGG token in the server configuration (public/playgamic/config/bgg.json).',
     bggErrorLeerCredencial: 'Could not read the BGG credential: {motivo}.',
     bggSinTokenPeticion: 'There is no BGG token in the server storage.',
     bggHaRespondido: 'BGG responded {estado}.',

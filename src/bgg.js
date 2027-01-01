@@ -4,9 +4,9 @@ import { leerTextoBgg, extraerTokenConfig } from './configServidor.js'
 import { t } from './i18n.js'
 
 // BoardGameGeek (XML API2) llamado directamente desde el navegador.
-// La credencial vive en la configuración del servidor
-// (playgamic-config/bgg.json), legible con el scope de solo lectura. No está
-// en el repo. Si se filtra, se regenera en BGG y se cambia desde Ajustes.
+// La credencial vive en la configuración pública del servidor
+// (public/playgamic/config/bgg.json), legible sin token. No está en el repo.
+// Si se filtra, se regenera en BGG y se cambia desde Ajustes.
 
 const BASE = 'https://boardgamegeek.com/xmlapi2/'
 
@@ -29,7 +29,7 @@ async function buscarTokenEnAlmacen() {
   let texto = ''
   try { texto = await leerTextoBgg() } catch (e) { texto = '' }
   const token = extraerTokenConfig(texto)
-  return { token, ruta: token ? 'playgamic-config/bgg.json' : '' }
+  return { token, ruta: token ? 'public/playgamic/config/bgg.json' : '' }
 }
 
 export async function recargarCredencial() {
