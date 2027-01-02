@@ -540,7 +540,12 @@ onBeforeUnmount(() => {
               <ul v-else class="pila">
                 <template v-for="(m, i) in mensajes" :key="m.id || i">
                   <li v-if="m.tipo === 'sistema' && m.sistema" class="flex justify-center">
-                    <p class="rounded-full bg-superficie-2 px-3 py-1 text-center text-xs text-tenue break-words">
+                    <RouterLink
+                      v-if="m.sistema.evento === 'invitacion-partida' && m.sistema.ruta"
+                      :to="m.sistema.ruta"
+                      class="rounded-full bg-superficie-2 px-3 py-1 text-center text-xs font-semibold text-acento break-words hover:underline"
+                    >{{ textoSistema(m.sistema) }}</RouterLink>
+                    <p v-else class="rounded-full bg-superficie-2 px-3 py-1 text-center text-xs text-tenue break-words">
                       {{ textoSistema(m.sistema) }}
                     </p>
                   </li>

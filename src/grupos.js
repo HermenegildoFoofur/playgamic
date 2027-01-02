@@ -97,6 +97,7 @@ export function textoSistemaGrupo(s, resolver = null) {
   if (ev === 'expulsion') return t('{actor} ha expulsado a {sujeto} del grupo.', { actor: nombreDe(s.actor), sujeto: nombreDe(s.sujeto) })
   if (ev === 'propietario') return t('{actor} ha hecho propietario del grupo a {sujeto}.', { actor: nombreDe(s.actor), sujeto: nombreDe(s.sujeto) })
   if (ev === 'rechazo') return t('{nombre} ha rechazado la invitación al grupo.', { nombre: nombreDe(s.sujeto || s.actor) })
+  if (ev === 'invitacion-partida') return t('{actor} ha invitado a una partida: {titulo}', { actor: nombreDe(s.actor), titulo: String(s.titulo || t('Partida')) })
   if (ev === 'edicion') {
     const campos = Array.isArray(s.campos) ? s.campos : []
     const actor = nombreDe(s.actor)

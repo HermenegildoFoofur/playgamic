@@ -19,7 +19,7 @@ import CategoriaPastilla from '../componentes/CategoriaPastilla.vue'
 import { claseFondoPerfil, FONDO_PERFIL_DEFECTO, claseDibujoPartida, DIBUJO_PARTIDA_DEFECTO } from '../avatares.js'
 import EsqueletoPartida from '../componentes/EsqueletoPartida.vue'
 import AccionesJuego from '../componentes/AccionesJuego.vue'
-import { listarMisGrupos, leerGrupo, enviarMensajeGrupo, textoInvitacionPartida } from '../grupos.js'
+import { listarMisGrupos, leerGrupo, enviarSistemaGrupo } from '../grupos.js'
 
 const { t } = useI18n()
 const ruta = useRoute()
@@ -138,19 +138,16 @@ async function invitarGrupo(grupo) {
       } catch (e) { /* se sigue con el resto */ }
     }
     const cuando = [p.value.fecha ? formatearFecha(p.value.fecha) : '', p.value.hora || ''].filter(Boolean).join(' · ')
-    const texto = textoInvitacionPartida(p.value, cuando)
     let chatOk = true
     try {
-      await enviarMensajeGrupo(doc.id, texto, doc, {
-        tipo: 'invitacion-partida',
-        invitacion: {
-          partida: p.value.id,
-          titulo: p.value.titulo || t('Partida'),
-          cuando,
-          lugar: p.value.lugar || '',
-          ruta: rutaPrivada(p.value.id, p.value.anfitrion || p.value.autor || miDireccion.value),
-        },
-      })
+      await enviarSistemaGrupo(doc.id, 'invitacion-partida', {
+        actor: miDireccion.value,
+        partida: p.value.id,
+        titulo: p.value.titulo || t('Partida'),
+        cuando,
+        lugar: p.value.lugar || '',
+        ruta: rutaPrivada(p.value.id, p.value.anfitrion || p.value.autor || miDireccion.value),
+      }, doc)
     } catch (e) { chatOk = false }
     if (!gruposInvitados.value.includes(grupo.id)) gruposInvitados.value.push(grupo.id)
     if (enviadas > 0) {

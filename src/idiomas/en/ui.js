@@ -489,4 +489,5 @@ export default { idioma: 'en', mensajes: {
   'Pidiendo permiso…': 'Requesting permission…',
   'La configuración del servidor necesita reconectar el almacén. Vuelve a conectar el almacén del servidor.': 'The server configuration needs the store to be reconnected. Reconnect the server store.',
   'El token de BGG está vacío.': 'The BGG token is empty.',
+  '{actor} ha invitado a una partida: {titulo}': '{actor} invited you to a game: {titulo}',
 } }

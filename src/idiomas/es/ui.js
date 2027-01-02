@@ -228,5 +228,6 @@ export default {
     'Pidiendo permiso…': 'Pidiendo permiso…',
     'La configuración del servidor necesita reconectar el almacén. Vuelve a conectar el almacén del servidor.': 'La configuración del servidor necesita reconectar el almacén. Vuelve a conectar el almacén del servidor.',
     'El token de BGG está vacío.': 'El token de BGG está vacío.',
+    '{actor} ha invitado a una partida: {titulo}': '{actor} ha invitado a una partida: {titulo}',
   },
 }
