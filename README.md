@@ -82,9 +82,15 @@ remoteStorage, cómo funciona por dentro y la credencial de BGG está en
   las claves de época se reparten con sobres ECDH firmados.
 - **Mensajes 1 a 1**: clave derivada por ECDH P-256 entre ambas personas y
   cifrado AES-256-GCM autenticado.
-- **Conexión**: autorización OAuth con Authorization Code + PKCE (S256), scope
-  `playgamic:rw`. La contraseña se escribe en el servidor, nunca en Playgamic;
-  el token se guarda en `localStorage` por almacén.
+- **Conexión**: autorización OAuth con Authorization Code + PKCE (S256). Se pide
+  `playgamic:rw` para los datos y lectura del almacén de configuración
+  `playgamic+config` (`@playgamic+config/playgamic-config:r` en el servidor
+  combinado). La contraseña se escribe en el servidor, nunca en Playgamic; el
+  token se guarda en `localStorage` por almacén.
+- **Administración**: en Ajustes, «Acceder como administrador» pide permiso de
+  escritura `@playgamic+config/playgamic-config:rw`. Solo si el servidor lo
+  concede aparece la entrada **Administración**, donde se cambian el token de
+  BGG y la lista de administradores.
 
 ## Conexión con remoteStorage
 
