@@ -130,7 +130,7 @@ async function buscarJuegos() {
   }
   const enListas = encontrados.size
   if (!bgg.cargado) await cargarCredencial()
-  if (bgg.token) {
+  if (bgg.disponible) {
     try {
       const deBgg = await buscarBgg(q)
       for (const r of deBgg) if (!encontrados.has(r.id)) encontrados.set(r.id, { id: r.id, nombre: r.nombre, anio: r.anio || '' })

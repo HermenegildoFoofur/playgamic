@@ -18,8 +18,6 @@ import RegistrarJugada from './vistas/RegistrarJugada.vue'
 import DetalleJugada from './vistas/DetalleJugada.vue'
 import Logros from './vistas/Logros.vue'
 import Grupo from './vistas/Grupo.vue'
-import Administracion from './vistas/Administracion.vue'
-import { puedeEscribirConfig } from './configServidor.js'
 
 // Rutas limpias (/partida/…). En Pages, el build genera además 404.html con
 // la misma app para que recargar o entrar por un enlace directo no rompa.
@@ -32,7 +30,6 @@ const router = createRouter({
     { path: '/editar/:id', name: 'editar', component: Crear },
     { path: '/perfil', name: 'perfil', component: Perfil },
     { path: '/ajustes', name: 'ajustes', component: Ajustes },
-    { path: '/administracion', name: 'administracion', component: Administracion },
     { path: '/conectar', name: 'conectar', component: Conectar },
     { path: '/conectar/otro-servidor', name: 'conectar-otro', component: Conectar },
     { path: '/jugador/:host/:usuario', name: 'jugador', component: Jugador },
@@ -58,7 +55,6 @@ const router = createRouter({
 // El perfil público (lectura anónima de public/playgamic/…) sí se abre sin conectar.
 router.beforeEach((to) => {
   if (!configurado() && !['conectar', 'conectar-otro', 'jugador', 'jugador-partidas', 'historial-jugador', 'historial-jugada', 'partida', 'privada', 'acerca'].includes(to.name)) return { name: 'conectar' }
-  if (to.name === 'administracion' && !puedeEscribirConfig()) return { name: 'ajustes' }
   // Un mensaje a uno mismo no tiene sentido: al perfil privado.
   if (to.name === 'mensaje' && configurado()) {
     const destino = `${String(to.params.usuario || '').toLowerCase()}@${String(to.params.host || '').toLowerCase()}`

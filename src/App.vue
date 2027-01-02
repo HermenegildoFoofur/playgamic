@@ -32,14 +32,11 @@ import iconoSinColor from './assets/iconos/sin-color.svg?raw'
 const iconoCambiar = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>'
 import { IDIOMAS, idioma, cambiarIdioma, idiomaElegido } from './i18n.js'
 import { misPuntos, refrescarMisPuntos } from './gamificacion.js'
-import { puedeEscribirConfig } from './configServidor.js'
 
 const { t } = useI18n()
 const base = import.meta.env.BASE_URL
-const version = '0.36.100'
+const version = '0.36.101'
 const listo = computed(() => configurado())
-const puedeAdmin = computed(() => puedeEscribirConfig())
-const iconoAdmin = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>'
 const tema = ref(document.documentElement.getAttribute('data-theme') || 'light')
 const sinColor = ref(document.documentElement.getAttribute('data-sin-color') === '1')
 const pasoIdioma = ref(idiomaElegido() ? '' : 'elegir')
@@ -481,13 +478,6 @@ onMounted(() => {
                 active-class="boton-activo"
                 @click="menuAbierto = false"
               ><span class="icono-menu" v-html="iconoAjustes"></span> {{ $t('Ajustes') }}</RouterLink>
-              <RouterLink
-                v-if="puedeAdmin"
-                to="/administracion"
-                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-texto hover:bg-superficie-2"
-                active-class="boton-activo"
-                @click="menuAbierto = false"
-              ><span class="icono-menu" v-html="iconoAdmin"></span> {{ $t('Administración') }}</RouterLink>
             </template>
             <template v-if="puedeInstalar">
               <div class="my-1 border-t border-borde"></div>

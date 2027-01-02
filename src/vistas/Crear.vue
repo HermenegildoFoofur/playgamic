@@ -244,7 +244,7 @@ async function buscarJuegos() {
   }
   const enListas = encontrados.size
   if (!bgg.cargado) await cargarCredencial()
-  if (bgg.token) {
+  if (bgg.disponible) {
     try {
       const deBgg = await buscarBgg(q)
       for (const r of deBgg) {

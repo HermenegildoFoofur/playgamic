@@ -13,12 +13,8 @@ const CLAVE_PENDIENTE = 'playgamic:rs:pendiente'
 const CLAVE_USUARIO_SUGERIDO = 'playgamic:rs:usuario-sugerido'
 
 export const SCOPE = 'playgamic:rw'
+export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw`
 export const SERVIDOR_BASE = 'remotestorage.eines.net'
-export const DESTINO_CONFIG = 'playgamic+config'
-export const SCOPE_CONFIG_LECTURA = `@${DESTINO_CONFIG}/playgamic-config:r`
-export const SCOPE_CONFIG_ESCRITURA = `@${DESTINO_CONFIG}/playgamic-config:rw`
-export const SCOPE_COMBINADO = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_LECTURA}`
-export const SCOPE_COMBINADO_ADMIN = `${SCOPE} @playgamic/playgamic:rw ${SCOPE_CONFIG_ESCRITURA}`
 export const SERVIDOR_POR_DEFECTO = `playgamic@${SERVIDOR_BASE}`
 export const NOMBRES = { usuario: 'Tu almacén', servidor: 'Almacén del servidor' }
 
@@ -216,7 +212,7 @@ export async function descubrir(direccion) {
 
 // ---------------------------------------------------------------- permiso
 
-export async function prepararPermiso(direccion, ambito, opciones = {}) {
+export async function prepararPermiso(direccion, ambito) {
   const completo = ambito === 'completo'
   const soloServidor = completo && String(direccion || '').trim().toLowerCase()
     .replace(/^https?:\/\//, '').replace(/\/+$/, '') === SERVIDOR_BASE
@@ -234,9 +230,7 @@ export async function prepararPermiso(direccion, ambito, opciones = {}) {
     s = await descubrir(direccion)
     tokenEndpoint = s.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token')
   }
-  const scope = completo
-    ? (opciones.adminConfig ? SCOPE_COMBINADO_ADMIN : SCOPE_COMBINADO)
-    : SCOPE
+  const scope = completo ? SCOPE_COMBINADO : SCOPE
   let servidor = null
   if (completo) {
     const srv = soloServidor
@@ -252,7 +246,6 @@ export async function prepararPermiso(direccion, ambito, opciones = {}) {
       href: srv.href,
       auth: srv.auth,
       tokenEndpoint: srv.tokenEndpoint || srv.auth.replace(/\/oauth\/[^/]+$/, '/oauth/token'),
-      configHref: `${String(srv.href || '').replace(/\/storage\/.*$/, '')}/storage/${DESTINO_CONFIG}`,
     }
   }
   const verifier = azar(32)
@@ -344,7 +337,6 @@ export async function procesarRetorno() {
         token: tokenImplicito,
         scope: pend.scope,
         conectado: new Date().toISOString(),
-        ...(pend.servidor?.configHref ? { configHref: pend.servidor.configHref } : {}),
       }
       if (pend.ambito === 'usuario') {
         guardarCuenta(almacen)
@@ -412,7 +404,6 @@ export async function procesarRetorno() {
         href: pend.servidor.href,
         auth: pend.servidor.auth,
         tokenEndpoint: pend.servidor.tokenEndpoint || pend.tokenEndpoint,
-        configHref: pend.servidor.configHref || '',
         token: j.access_token,
         scope: j.scope || pend.scope,
         conectado: ahora,
@@ -446,7 +437,6 @@ export async function procesarRetorno() {
       token: j.access_token,
       scope: j.scope || pend.scope,
       conectado: new Date().toISOString(),
-      ...(pend.servidor?.configHref ? { configHref: pend.servidor.configHref } : {}),
     }
     if (pend.ambito === 'usuario') {
       guardarCuenta(almacen)

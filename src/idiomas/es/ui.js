@@ -229,5 +229,6 @@ export default {
     'La configuración del servidor necesita reconectar el almacén. Vuelve a conectar el almacén del servidor.': 'La configuración del servidor necesita reconectar el almacén. Vuelve a conectar el almacén del servidor.',
     'El token de BGG está vacío.': 'El token de BGG está vacío.',
     '{actor} ha invitado a una partida: {titulo}': '{actor} ha invitado a una partida: {titulo}',
+    'Sin conexión con el servicio de BoardGameGeek; vuelve a conectar tu almacén para buscar juegos e importar tu colección.': 'Sin conexión con el servicio de BoardGameGeek; vuelve a conectar tu almacén para buscar juegos e importar tu colección.',
   },
 }

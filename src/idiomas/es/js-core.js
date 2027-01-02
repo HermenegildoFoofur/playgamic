@@ -33,5 +33,8 @@ export default {
     clavesSinClavePublicada: '{de} no tiene clave pública publicada.',
     partidasErrorCargarIndice: 'No se han podido leer las partidas del índice: {motivo}.',
     partidasJuegoId: 'Juego {id}',
+    bggSinSesionProxy: 'No hay sesión de remoteStorage para consultar BoardGameGeek a través del proxy.',
+    bggProxySinSesion: 'El proxy de BoardGameGeek ha rechazado la sesión (401). Vuelve a conectar tu almacén.',
+    bggProxySinPermiso: 'El proxy de BoardGameGeek no ha permitido la consulta (403).',
   },
 }

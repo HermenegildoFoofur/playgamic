@@ -1,70 +1,41 @@
 import { reactive } from 'vue'
 import { rs } from './rs.js'
 import { t } from './i18n.js'
-import { leerTextoBgg, extraerTokenConfig } from './configServidor.js'
 
-// BoardGameGeek (XML API2) llamado directamente desde el navegador.
-// La credencial vive en el almacén de configuración playgamic+config, en
-// playgamic-config/bgg.json, con permiso de solo lectura para los usuarios.
-// Si se filtra, se regenera en BGG y se cambia desde Administración.
+// BoardGameGeek a través del gateway proxy de RemoteMongo:
+// https://remotestorage.eines.net/app/playgamic/bgg/{search,thing,collection}
+// El token BGG vive solo en el servidor (x-env del gateway); la app envía su
+// token de remoteStorage para autenticarse ante el gateway.
 
-const BASE = 'https://boardgamegeek.com/xmlapi2/'
+const BASE = 'https://remotestorage.eines.net/app/playgamic/bgg/'
 
 export const bgg = reactive({
   cargado: false,
-  token: '',
-  ruta: '',
+  disponible: false,
   error: '',
   probando: false,
   prueba: '',
 })
 
-export function tokenConfigurado() {
-  return Boolean(bgg.token)
+function tokenGateway() {
+  return String(rs.almacenes.usuario?.token || rs.almacenes.servidor?.token || '')
 }
 
-const RUTA_BGG = 'playgamic+config/playgamic-config/bgg.json'
-let pidiendoCredencial = null
-
-async function buscarTokenEnAlmacen() {
-  const texto = await leerTextoBgg()
-  const token = extraerTokenConfig(texto)
-  return { token, ruta: token ? RUTA_BGG : '' }
+export function tokenConfigurado() {
+  return Boolean(tokenGateway())
 }
 
 export async function recargarCredencial() {
-  bgg.cargado = false
-  bgg.token = ''
-  bgg.ruta = ''
-  bgg.error = ''
   return cargarCredencial()
 }
 
 export async function cargarCredencial() {
-  if (!rs.almacenes.servidor?.token) {
-    bgg.cargado = true
-    bgg.token = ''
-    bgg.ruta = ''
-    return
-  }
-  if (pidiendoCredencial) return pidiendoCredencial
-  if (bgg.cargado && bgg.token) return bgg.token
-  pidiendoCredencial = (async () => {
-    try {
-      const { token, ruta } = await buscarTokenEnAlmacen()
-      bgg.token = token
-      bgg.ruta = ruta
-      bgg.error = token
-        ? ''
-        : t('bggSinToken')
-    } catch (e) {
-      bgg.error = t('bggErrorLeerCredencial', { motivo: e.message || t('error desconocido') })
-    } finally {
-      bgg.cargado = true
-      pidiendoCredencial = null
-    }
-  })()
-  return pidiendoCredencial
+  bgg.disponible = Boolean(tokenGateway())
+  bgg.cargado = true
+  bgg.error = bgg.disponible
+    ? ''
+    : t('bggSinSesionProxy')
+  return bgg.disponible
 }
 
 
@@ -82,7 +53,8 @@ function esperarTurno() {
 }
 
 async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
-  if (!bgg.token) throw new Error(t('bggSinTokenPeticion'))
+  const token = tokenGateway()
+  if (!token) throw new Error(t('bggSinSesionProxy'))
   await esperarTurno()
   const url = new URL(BASE + recurso)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))
@@ -99,16 +71,16 @@ async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
   }
   let res
   try {
-    res = await fetch(url, { headers: { Authorization: `Bearer ${bgg.token}` } })
+    res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/xml' },
+    })
   } catch (e) {
     throw new Error(t('No se ha podido contactar con BoardGameGeek (red o bloqueo del navegador).'))
   }
   if (res.status === 202) return { esperando: true, estado: 202 }
-  if (res.status === 401) {
-    throw new Error(t('BGG rechaza el token (401). Revisa que la aplicación esté aprobada y el token sea el bueno.'))
-  }
+  if (res.status === 401) throw new Error(t('bggProxySinSesion'))
   if (res.status === 429) throw new Error(t('BGG pide esperar un poco (429). Prueba en unos segundos.'))
-  if (res.status === 403) throw new Error(t('BGG no deja hacer esa consulta (403).'))
+  if (res.status === 403) throw new Error(t('bggProxySinPermiso'))
   if (!res.ok) throw new Error(t('bggHaRespondido', { estado: res.status }))
   const texto = await res.text()
   const xml = new DOMParser().parseFromString(texto, 'application/xml')

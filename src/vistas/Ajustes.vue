@@ -2,8 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { rs, NOMBRES, SERVIDOR_BASE, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar, prepararPermiso } from '../rs.js'
-import { puedeEscribirConfig } from '../configServidor.js'
+import { rs, NOMBRES, SERVIDOR_POR_DEFECTO, probarAlmacen, desconectar } from '../rs.js'
 import { borrarCuenta } from '../cuenta.js'
 import SelectorIdioma from '../componentes/SelectorIdioma.vue'
 import SelectorCuenta from '../componentes/SelectorCuenta.vue'
@@ -15,23 +14,7 @@ const probando = reactive({ usuario: false, servidor: false })
 const borrando = ref(false)
 const resultadoBorrado = ref('')
 const errorBorrado = ref('')
-const esAdmin = computed(() => puedeEscribirConfig())
-const pidiendoAdmin = ref(false)
-const errorAdmin = ref('')
 
-async function pedirAdmin() {
-  if (pidiendoAdmin.value) return
-  pidiendoAdmin.value = true
-  errorAdmin.value = ''
-  try {
-    const pendiente = await prepararPermiso(SERVIDOR_BASE, 'completo', { adminConfig: true })
-    if (pendiente?.authorize) window.location.assign(pendiente.authorize)
-  } catch (e) {
-    errorAdmin.value = e.message || t('No se ha podido pedir el permiso de administración.')
-  } finally {
-    pidiendoAdmin.value = false
-  }
-}
 
 async function probar(ambito) {
   probando[ambito] = true
@@ -185,22 +168,5 @@ async function borrar(tambienAlmacen) {
       <ConfiguracionNotificaciones class="mt-1" />
     </div>
 
-    <div v-if="rs.almacenes.servidor?.token" class="caja">
-      <h2 class="text-lg font-bold">{{ $t('Acceder como administrador') }}</h2>
-      <template v-if="esAdmin">
-        <p class="ayuda mt-1">{{ $t('Ya tienes acceso de administración en este dispositivo.') }}</p>
-        <RouterLink to="/administracion" class="boton-suave mt-3">{{ $t('Ir a Administración') }}</RouterLink>
-      </template>
-      <template v-else>
-        <p class="ayuda mt-1">{{ $t('Pide permiso de escritura para la configuración del servidor. Solo se concederá si tu cuenta está autorizada.') }}</p>
-        <button
-          type="button"
-          class="boton-principal mt-3"
-          :disabled="pidiendoAdmin"
-          @click="pedirAdmin"
-        >{{ pidiendoAdmin ? $t('Pidiendo permiso…') : $t('Acceder como administrador') }}</button>
-        <p v-if="errorAdmin" class="mt-2 text-sm text-peligro" role="alert">{{ errorAdmin }}</p>
-      </template>
-    </div>
   </section>
 </template>

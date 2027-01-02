@@ -60,5 +60,8 @@ export default {
     'La partida no tiene identificador.': 'The game session has no identifier.',
     'No hay almacén de usuario conectado.': 'No user storage is connected.',
     'No hay almacén del servidor conectado.': 'No server storage is connected.',
+    bggSinSesionProxy: 'There is no remoteStorage session to query BoardGameGeek through the proxy.',
+    bggProxySinSesion: 'The BoardGameGeek proxy rejected the session (401). Reconnect your store.',
+    bggProxySinPermiso: 'The BoardGameGeek proxy did not allow the request (403).',
   },
 }

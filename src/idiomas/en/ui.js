@@ -490,4 +490,5 @@ export default { idioma: 'en', mensajes: {
   'La configuración del servidor necesita reconectar el almacén. Vuelve a conectar el almacén del servidor.': 'The server configuration needs the store to be reconnected. Reconnect the server store.',
   'El token de BGG está vacío.': 'The BGG token is empty.',
   '{actor} ha invitado a una partida: {titulo}': '{actor} invited you to a game: {titulo}',
+  'Sin conexión con el servicio de BoardGameGeek; vuelve a conectar tu almacén para buscar juegos e importar tu colección.': 'Not connected to BoardGameGeek; reconnect your store to search games and import your collection.',
 } }

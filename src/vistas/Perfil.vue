@@ -781,8 +781,8 @@ onBeforeUnmount(() => {
       <p v-if="!bgg.cargado" class="mt-3 text-sm text-tenue" aria-busy="true">
         {{ $t('Cargando credencial de BGG…') }}
       </p>
-      <p v-else-if="!bgg.token" class="mt-3 text-sm text-tenue">
-        {{ bgg.error || $t('Sin credencial de BGG en el almacén del servidor: cuando esté ahí podrás buscar juegos e importar tu colección.') }}
+      <p v-else-if="!bgg.disponible" class="mt-3 text-sm text-tenue">
+        {{ bgg.error || $t('Sin conexión con el servicio de BoardGameGeek; vuelve a conectar tu almacén para buscar juegos e importar tu colección.') }}
       </p>
 
       <template v-else>
