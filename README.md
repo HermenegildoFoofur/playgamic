@@ -86,9 +86,9 @@ remoteStorage, cómo funciona por dentro y la credencial de BGG está en
   `playgamic:rw`. La contraseña se escribe en el servidor, nunca en Playgamic;
   el token se guarda en `localStorage` por almacén.
 - **BoardGameGeek**: las búsquedas y colecciones pasan por el gateway proxy de
-  RemoteMongo en `https://remotestorage.eines.net/app/playgamic/bgg/`. El token
-  de BGG vive solo en el servidor; la app se identifica ante el gateway con su
-  token de remoteStorage.
+  RemoteMongo, derivado del almacén del servidor (`almacen@dominio` →
+  `https://dominio/app/almacen/bgg/`). El token de BGG vive solo en el
+  servidor; la app se identifica ante el gateway con su token de remoteStorage.
 
 ## Conexión con remoteStorage
 

@@ -68,9 +68,10 @@ permisos por carpeta. Es la opción que usamos habitualmente:
 
 La API XML2 de BoardGameGeek exige un token de aplicación registrada. La app no
 lo guarda ni lo lee de remoteStorage: las llamadas pasan por el gateway de
-RemoteMongo en `https://remotestorage.eines.net/app/playgamic/` con las rutas
-`/bgg/search`, `/bgg/thing` y `/bgg/collection`, y el token se inyecta en el
-servidor desde `x-env.BGG_TOKEN`. La app se identifica ante el gateway con su
+RemoteMongo, derivado del almacén del servidor (`almacen@dominio` →
+`https://dominio/app/almacen/`) con las rutas `/bgg/search`, `/bgg/thing` y
+`/bgg/collection`, y el token se inyecta en el servidor desde
+`x-env.BGG_TOKEN`. La app se identifica ante el gateway con su
 token Bearer de remoteStorage (`x-acceso: autenticados`). Si no hay sesión o el
 proxy no responde, la búsqueda de juegos solo mira las listas locales.
 

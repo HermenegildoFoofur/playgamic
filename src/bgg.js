@@ -2,12 +2,29 @@ import { reactive } from 'vue'
 import { rs } from './rs.js'
 import { t } from './i18n.js'
 
-// BoardGameGeek a través del gateway proxy de RemoteMongo:
-// https://remotestorage.eines.net/app/playgamic/bgg/{search,thing,collection}
+// BoardGameGeek a través del gateway proxy de RemoteMongo.
+// El gateway se deriva del almacén del servidor:
+//   almacen@dominio  →  https://dominio/app/almacen/bgg/
 // El token BGG vive solo en el servidor (x-env del gateway); la app envía su
 // token de remoteStorage para autenticarse ante el gateway.
 
-const BASE = 'https://remotestorage.eines.net/app/playgamic/bgg/'
+export function baseGatewayBgg() {
+  const servidor = rs.almacenes.servidor
+  const direccion = String(servidor?.direccion || '').trim().toLowerCase()
+  const arroba = direccion.indexOf('@')
+  if (arroba > 0) {
+    const usuario = direccion.slice(0, arroba)
+    const host = direccion.slice(arroba + 1)
+    if (usuario && host) return `https://${host}/app/${usuario}/bgg/`
+  }
+  try {
+    const u = new URL(servidor?.href || '')
+    const partes = u.pathname.split('/').filter(Boolean)
+    const usuario = partes[partes.length - 1] || ''
+    if (usuario) return `${u.origin}/app/${usuario}/bgg/`
+  } catch (e) { /* sin almacén del servidor */ }
+  return ''
+}
 
 export const bgg = reactive({
   cargado: false,
@@ -55,8 +72,10 @@ function esperarTurno() {
 async function peticion(recurso, params = {}, { ttl = 86400000 } = {}) {
   const token = tokenGateway()
   if (!token) throw new Error(t('bggSinSesionProxy'))
+  const base = baseGatewayBgg()
+  if (!base) throw new Error(t('bggSinSesionProxy'))
   await esperarTurno()
-  const url = new URL(BASE + recurso)
+  const url = new URL(base + recurso)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))
   // BGG pide minimizar llamadas: cada respuesta se guarda en el navegador.
   const clave = `playgamic:bgg:${url}`
