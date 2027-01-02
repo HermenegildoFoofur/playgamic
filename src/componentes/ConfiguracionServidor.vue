@@ -59,7 +59,7 @@ onMounted(cargar)
   <div v-if="puede">
     <p v-if="cargando" class="mt-2 text-sm text-tenue">{{ $t('Cargando…') }}</p>
     <template v-else>
-      <form class="mt-2 border-t border-borde pt-3" @submit.prevent="guardarToken">
+      <form class="mt-2" @submit.prevent="guardarToken">
         <h2 class="text-lg font-bold">{{ $t('Token de BoardGameGeek') }}</h2>
         <p class="mt-1 text-xs text-tenue">
           {{ bggConfigurado ? $t('Hay un token guardado. Escribe uno nuevo para cambiarlo.') : $t('No hay token guardado.') }}
