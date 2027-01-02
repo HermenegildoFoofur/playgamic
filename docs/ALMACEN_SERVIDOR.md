@@ -41,8 +41,7 @@ permisos por carpeta. Es la opción que usamos habitualmente:
 3. En el grupo del indexador crea el almacén `playgamic+config` con permiso de
    solo lectura para los usuarios y de escritura para los administradores que
    determines en el servidor. Dentro guarda `playgamic-config/bgg.json` (token
-   de BGG) y `playgamic-config/admins.json` (array de direcciones de
-   administradores).
+   de BGG).
 4. En Playgamic, al conectar, escribe esa dirección en **Almacén del servidor**
    (o pulsa «Usar el servidor por defecto» solo si quieres el de
    `playgamic@remotestorage.eines.net`). Después conecta tu almacén personal;
@@ -117,7 +116,6 @@ En el almacén de configuración `playgamic+config` viven:
 | Ruta | Contenido |
 | --- | --- |
 | `playgamic-config/bgg.json` | Token opcional de BoardGameGeek. |
-| `playgamic-config/admins.json` | Array de direcciones de administradores. |
 
 `claveUsuario(direccion)` es la dirección en minúsculas sustituyendo cualquier
 carácter que no sea `a-z`, `0-9` por `_` y quitando guiones bajos al principio

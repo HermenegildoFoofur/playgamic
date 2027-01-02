@@ -3,16 +3,13 @@ import { t } from './i18n.js'
 
 // Configuración compartida del servidor en el almacén playgamic+config:
 // - playgamic-config/bgg.json     → token de BoardGameGeek.
-// - playgamic-config/admins.json  → lista de administradores (array de direcciones).
 // Los usuarios normales leen con @playgamic+config/playgamic-config:r.
 // Los administradores piden además @playgamic+config/playgamic-config:rw.
 
 export const DESTINO_CONFIG = 'playgamic+config'
 export const RUTA_CONFIG = 'playgamic-config'
 export const RUTA_BGG_CONFIG = `${RUTA_CONFIG}/bgg.json`
-export const RUTA_ADMINS_CONFIG = `${RUTA_CONFIG}/admins.json`
 const RUTA_BGG_ANTIGUA = 'playgamic/bgg.json'
-const RE_DIRECCION = /^[a-z0-9._+-]+@[a-z0-9.-]+$/
 
 export function configHref() {
   return String(rs.almacenes.servidor?.configHref || '').replace(/\/+$/, '')
@@ -98,36 +95,6 @@ export async function leerTextoBgg() {
   } catch (e) { if (!primeroError) primeroError = e }
   if (primeroError) throw primeroError
   return ''
-}
-
-export function normalizarAdmins(doc) {
-  const lista = Array.isArray(doc)
-    ? doc
-    : (Array.isArray(doc?.admins) ? doc.admins : [])
-  const out = []
-  for (const x of lista) {
-    const d = String(x || '').trim().toLowerCase()
-    if (!RE_DIRECCION.test(d) || out.includes(d)) continue
-    out.push(d)
-  }
-  return out
-}
-
-export async function leerAdmins() {
-  if (!configHref()) return []
-  const texto = await leerTextoConfig(RUTA_ADMINS_CONFIG)
-  if (!texto) return []
-  try {
-    return normalizarAdmins(JSON.parse(String(texto).replace(/^\uFEFF/, '')))
-  } catch (e) {
-    return []
-  }
-}
-
-export async function guardarAdmins(admins) {
-  const lista = normalizarAdmins(Array.isArray(admins) ? admins : [])
-  await escribirJsonConfig(RUTA_ADMINS_CONFIG, lista)
-  return lista
 }
 
 export async function guardarTokenBgg(token) {

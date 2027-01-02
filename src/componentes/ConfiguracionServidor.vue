@@ -1,10 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { rs } from '../rs.js'
 import {
-  puedeEscribirConfig, leerTextoBgg, extraerTokenConfig,
-  leerAdmins, guardarAdmins, guardarTokenBgg,
+  puedeEscribirConfig, leerTextoBgg, extraerTokenConfig, guardarTokenBgg,
 } from '../configServidor.js'
 import { recargarCredencial } from '../bgg.js'
 
@@ -13,54 +11,21 @@ const puede = computed(() => puedeEscribirConfig())
 const cargando = ref(true)
 const error = ref('')
 const aviso = ref('')
-const adminsTexto = ref('')
-const guardandoAdmins = ref(false)
 const tokenNuevo = ref('')
 const guardandoBgg = ref(false)
 const bggConfigurado = ref(false)
-const miDireccion = computed(() => String(rs.almacenes.usuario?.direccion || '').toLowerCase())
 
 async function cargar() {
   if (!puede.value) { cargando.value = false; return }
   cargando.value = true
   error.value = ''
   try {
-    const [admins, textoBgg] = await Promise.all([
-      leerAdmins(),
-      leerTextoBgg().catch(() => ''),
-    ])
-    adminsTexto.value = admins.join('\n')
+    const textoBgg = await leerTextoBgg().catch(() => '')
     bggConfigurado.value = Boolean(extraerTokenConfig(textoBgg))
   } catch (e) {
     error.value = e.message || t('No se ha podido leer la configuración del servidor.')
   } finally {
     cargando.value = false
-  }
-}
-
-async function guardarListaAdmins() {
-  if (guardandoAdmins.value) return
-  aviso.value = ''
-  error.value = ''
-  const lineas = adminsTexto.value.split(/[\n,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean)
-  const malas = lineas.filter((d) => !/^[a-z0-9._+-]+@[a-z0-9.-]+$/.test(d))
-  if (malas.length) {
-    error.value = t('Revisa estas direcciones: {lista}', { lista: malas.join(', ') })
-    return
-  }
-  const unicas = [...new Set(lineas)]
-  if (miDireccion.value && !unicas.includes(miDireccion.value)) {
-    if (!window.confirm(t('Te has quitado de la lista de administradores. ¿Continuar?'))) return
-  }
-  guardandoAdmins.value = true
-  try {
-    const guardadas = await guardarAdmins(unicas)
-    adminsTexto.value = guardadas.join('\n')
-    aviso.value = t('Administradores guardados.')
-  } catch (e) {
-    error.value = e.message || t('No se han podido guardar los administradores.')
-  } finally {
-    guardandoAdmins.value = false
   }
 }
 
@@ -115,24 +80,6 @@ onMounted(cargar)
             :disabled="guardandoBgg || !tokenNuevo.trim()"
           >{{ guardandoBgg ? $t('Guardando…') : $t('Guardar token') }}</button>
         </div>
-      </form>
-
-      <form class="mt-5 border-t border-borde pt-3" @submit.prevent="guardarListaAdmins">
-        <h2 class="text-lg font-bold">{{ $t('Usuarios administradores') }}</h2>
-        <p class="mt-1 text-xs text-tenue">{{ $t('Una dirección por línea (usuario y servidor separados por arroba).') }}</p>
-        <textarea
-          id="admin-lista"
-          v-model="adminsTexto"
-          class="campo mt-2 font-mono text-xs"
-          rows="5"
-          spellcheck="false"
-          placeholder="usuario@servidor"
-        ></textarea>
-        <button
-          type="submit"
-          class="boton-principal mt-2"
-          :disabled="guardandoAdmins"
-        >{{ guardandoAdmins ? $t('Guardando…') : $t('Guardar administradores') }}</button>
       </form>
 
       <p v-if="error" class="mt-3 text-sm text-peligro" role="alert">{{ error }}</p>

@@ -89,8 +89,8 @@ remoteStorage, cómo funciona por dentro y la credencial de BGG está en
   token se guarda en `localStorage` por almacén.
 - **Administración**: en Ajustes, «Acceder como administrador» pide permiso de
   escritura `@playgamic+config/playgamic-config:rw`. Solo si el servidor lo
-  concede aparece la entrada **Administración**, donde se cambian el token de
-  BGG y la lista de administradores.
+  concede aparece la entrada **Administración**, donde se cambia el token de
+  BGG.
 
 ## Conexión con remoteStorage
 
