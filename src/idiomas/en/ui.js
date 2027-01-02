@@ -476,7 +476,7 @@ export default { idioma: 'en', mensajes: {
   'Nuevo token de BGG': 'New BGG token',
   'Guardar token': 'Save token',
   'Usuarios administradores': 'Administrator users',
-  'Una dirección por línea (usuario@servidor).': 'One address per line (user@server).',
+  'Una dirección por línea (usuario y servidor separados por arroba).': 'One address per line (user and server separated by an at sign).',
   'Guardar administradores': 'Save administrators',
   'Administración': 'Administration',
   'Necesitas permiso de escritura en la configuración del servidor para entrar aquí.': 'You need write permission on the server configuration to enter here.',

@@ -119,7 +119,7 @@ onMounted(cargar)
 
       <form class="mt-5 border-t border-borde pt-3" @submit.prevent="guardarListaAdmins">
         <h2 class="text-lg font-bold">{{ $t('Usuarios administradores') }}</h2>
-        <p class="mt-1 text-xs text-tenue">{{ $t('Una dirección por línea (usuario@servidor).') }}</p>
+        <p class="mt-1 text-xs text-tenue">{{ $t('Una dirección por línea (usuario y servidor separados por arroba).') }}</p>
         <textarea
           id="admin-lista"
           v-model="adminsTexto"

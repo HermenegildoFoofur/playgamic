@@ -215,7 +215,7 @@ export default {
     'Nuevo token de BGG': 'Nuevo token de BGG',
     'Guardar token': 'Guardar token',
     'Usuarios administradores': 'Usuarios administradores',
-    'Una dirección por línea (usuario@servidor).': 'Una dirección por línea (usuario@servidor).',
+    'Una dirección por línea (usuario y servidor separados por arroba).': 'Una dirección por línea (usuario y servidor separados por arroba).',
     'Guardar administradores': 'Guardar administradores',
     'Administración': 'Administración',
     'Necesitas permiso de escritura en la configuración del servidor para entrar aquí.': 'Necesitas permiso de escritura en la configuración del servidor para entrar aquí.',
